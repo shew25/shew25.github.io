@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Budget Log</title>
+<meta name="theme-color" content="#0b7a75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<style>
+:root{
+  --bg:#f4f6f6;--card:#fff;--ink:#14201f;--mute:#5f6f6e;--line:#dfe6e5;
+  --accent:#0b7a75;--accent-ink:#fff;--in:#0a7d3c;--out:#b3261e;--warn:#8a5a00;--chip:#e7f1f0;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1212;--card:#172020;--ink:#e8f0ef;--mute:#9fb1af;--line:#263332;
+    --accent:#35b8b0;--accent-ink:#04201e;--in:#52d487;--out:#ff8a80;--warn:#f0c060;--chip:#1f2f2e}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 32px) 16px}
+main{max-width:520px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
+h1{font-size:24px;margin:0}
+h2{font-size:13px;margin:0 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label.f{display:block;margin-bottom:10px}
+label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);
+  border-radius:10px;padding:11px 12px;min-height:46px;min-width:0}
+textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.amount{font-size:28px;font-weight:700;min-height:58px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.seg button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600}
+.seg button[aria-pressed=true].out{background:var(--out);border-color:var(--out);color:#fff}
+.seg button[aria-pressed=true].in{background:var(--in);border-color:var(--in);color:#fff}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed=true]{color:#04140c}}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:block;width:100%;min-height:48px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;padding:0 14px}
+.btn:disabled{opacity:.45}
+.btn.sec{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--out);border:1px solid var(--out)}
+.btn+.btn{margin-top:8px}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
+.muted{color:var(--mute);font-size:14px}
+.err{color:var(--out);min-height:1.2em;font-size:14px;margin:0 0 6px}
+.day{font-size:13px;color:var(--mute);margin:14px 2px 6px;font-weight:600}
+.entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);
+  border-radius:12px;padding:11px 12px;margin-bottom:6px;color:var(--ink);font:inherit;min-height:56px}
+.entry .main{flex:1;min-width:0}
+.entry .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry .s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.a.in{color:var(--in)}.a.out{color:var(--out)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--warn)}
+.dot.done{background:var(--line)}
+.chip{display:inline-block;font-size:12px;background:var(--chip);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--ink)}
+.tabs{display:flex;gap:6px;margin:4px 0 0}
+.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;min-height:36px}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet h3{margin:0 0 12px;font-size:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);background:#14201f;color:#fff;
+  padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;max-width:90vw;text-align:center}
+.empty{text-align:center;color:var(--mute);padding:26px 10px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* ---------- tiny helpers ---------- */
+const KEY = "budget-log-v1";
+const DEFAULT_ITEMS = ["Salary_Wesh","Salary_Liera","Car Amortization","House Amortization","Electricity","Water","Internet","Gas","Grocery","Skin Care Products","Tuition Fee","Netflix","Life Insurance_Wesh","Life Insurance_Liera","Credit Card_Liera","Baby No. 1","Savings","Investment (Mynt)","Spaylater"];
+const DEFAULT_PEOPLE = ["Wesh","Liera"];
+const nf = new Intl.NumberFormat("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const pad = n => String(n).padStart(2,"0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const money = c => nf.format(Math.abs(c)/100);
+const cleanText = s => String(s || "").replace(/[\t\r\n]+/g," ").trim();
+function toCents(text){
+  const t = String(text).replace(/[,\s₱]/g,"");
+  if (!/^\d*\.?\d{0,2}$/.test(t) || t === "" || t === ".") return null;
+  const c = Math.round(parseFloat(t) * 100);
+  return c > 0 && c < 1e12 ? c : null;
+}
+function niceDay(iso){
+  const [y,m,d] = iso.split("-").map(Number);
+  const dt = new Date(y, m-1, d), today = localISO(), yest = localISO(new Date(Date.now()-864e5));
+  const label = dt.toLocaleDateString("en-PH",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+  return iso === today ? "Today · " + label : iso === yest ? "Yesterday · " + label : label;
+}
+
+/* ---------- storage (every access guarded: it can throw in private windows) ---------- */
+let memoryOnly = false;
+function load(){
+  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null});
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return fresh();
+    const s = JSON.parse(raw);
+    if (!s || !Array.isArray(s.entries)) return fresh();
+    return Object.assign(fresh(), s);
+  } catch (e) { memoryOnly = true; return fresh(); }
+}
+let S = load();
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); memoryOnly = false; }
+  catch (e) { memoryOnly = true; }
+}
+
+/* ---------- toast ---------- */
+let toastEl, toastTimer;
+function toast(msg){
+  if (toastEl) toastEl.remove();
+  toastEl = h("div",{class:"toast",role:"status"},msg);
+  document.body.append(toastEl);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl && toastEl.remove(), 3200);
+}
+
+/* ---------- overlays ---------- */
+function openSheet(title, body){
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  const ov = h("div",{class:"overlay",onclick:e => { if (e.target === ov) close(); }},
+    h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title}, h("h3",{},title), body(close)));
+  document.addEventListener("keydown", onKey);
+  document.body.append(ov);
+  return close;
+}
+
+/* ---------- the entry form (used for adding and editing) ---------- */
+function entryForm(entry, done){
+  const editing = !!entry;
+  let type = editing ? (entry.cents < 0 ? "out" : "in") : S.type;
+  const err = h("p",{class:"err",role:"alert"});
+  const amount = h("input",{class:"amount",inputmode:"decimal",autocomplete:"off",placeholder:"0.00","aria-label":"Amount",
+    value: editing ? (Math.abs(entry.cents)/100).toFixed(2) : ""});
+  const item = h("select",{"aria-label":"Item"},
+    h("option",{value:""},"Unplanned (not on my list)"),
+    ...S.items.map(n => h("option",{value:n},n)));
+  if (editing && entry.item && !S.items.includes(entry.item)) item.append(h("option",{value:entry.item},entry.item));
+  if (editing) item.value = entry.item || "";
+  const desc = h("input",{maxlength:"200",autocomplete:"off",placeholder:"What was it? (optional)",value: editing ? entry.desc : ""});
+  const date = h("input",{type:"date",value: editing ? entry.date : (S.date || localISO())});
+  const paid = h("select",{"aria-label":"Paid by"}, h("option",{value:""},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
+  if (editing && entry.paidBy && !S.people.includes(entry.paidBy)) paid.append(h("option",{value:entry.paidBy},entry.paidBy));
+  if (editing) paid.value = entry.paidBy || "";
+  const settled = h("input",{type:"date",value: editing ? (entry.settledOn || "") : ""});
+  const settledWrap = h("label",{class:"f"}, h("span",{},"Settled on (when you were paid back)"), settled);
+  const copied = editing ? h("input",{type:"checkbox",checked:entry.copied ? "" : null,style:"width:22px;min-height:22px;margin-right:8px"}) : null;
+  if (copied) copied.checked = !!entry.copied;
+  const outBtn = h("button",{type:"button",class:"out","aria-pressed":"false"},"Expense (−)");
+  const inBtn = h("button",{type:"button",class:"in","aria-pressed":"false"},"Income (+)");
+  const syncType = () => { outBtn.setAttribute("aria-pressed", type === "out"); inBtn.setAttribute("aria-pressed", type === "in"); };
+  outBtn.onclick = () => { type = "out"; syncType(); };
+  inBtn.onclick = () => { type = "in"; syncType(); };
+  syncType();
+  const syncPaid = () => { settledWrap.style.display = paid.value ? "" : "none"; };
+  paid.addEventListener("change", syncPaid); syncPaid();
+
+  const form = h("form",{novalidate:"",onsubmit:ev => {
+    ev.preventDefault();
+    const c = toCents(amount.value);
+    if (c == null) { err.textContent = "Enter an amount above zero, like 1250 or 1,250.50."; amount.focus(); return; }
+    if (!date.value) { err.textContent = "Pick a date."; return; }
+    if (paid.value && settled.value && settled.value < date.value) { err.textContent = "“Settled on” can't be before the date."; return; }
+    const rec = {
+      date: date.value, cents: type === "out" ? -c : c, item: item.value, desc: cleanText(desc.value),
+      paidBy: paid.value, settledOn: paid.value && settled.value ? settled.value : "",
+    };
+    if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; }
+    else { S.entries.push({id: uid(), ts: Date.now(), copied: false, ...rec}); S.type = type; S.date = date.value; }
+    save(); err.textContent = ""; done(editing ? "Saved" : "Added");
+  }},
+    h("div",{class:"seg"}, outBtn, inBtn),
+    h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
+    h("label",{class:"f"}, h("span",{},"Item"), item),
+    h("label",{class:"f"}, h("span",{},"Description"), desc),
+    h("div",{class:"row2"},
+      h("label",{class:"f"}, h("span",{},"Date"), date),
+      h("label",{class:"f"}, h("span",{},"Paid by"), paid)),
+    settledWrap,
+    editing ? h("label",{class:"f",style:"display:flex;align-items:center"}, copied, "Already copied to the spreadsheet") : null,
+    err,
+    h("button",{class:"btn",type:"submit"}, editing ? "Save changes" : "Add entry"));
+  return form;
+}
+
+/* ---------- export ---------- */
+const sortedAsc = list => [...list].sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
+function rowTSV(e){
+  // Same column order as the Actuals tab: Date, Item, Description, Amount, Paid by, Settled on
+  return [e.date, cleanText(e.item), cleanText(e.desc), (e.cents/100).toFixed(2), cleanText(e.paidBy), e.settledOn || ""].join("\t");
+}
+const toTSV = list => sortedAsc(list).map(rowTSV).join("\n");
+function csvCell(s){ s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
+function toCSV(list){
+  const head = ["Date","Item","Description","Amount","Paid by","Settled on"];
+  return [head, ...sortedAsc(list).map(e => [e.date,e.item,e.desc,(e.cents/100).toFixed(2),e.paidBy,e.settledOn])].map(r => r.map(csvCell).join(",")).join("\r\n");
+}
+function download(name, text, type){
+  const url = URL.createObjectURL(new Blob([text],{type}));
+  const a = h("a",{href:url,download:name}); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+async function copyRows(list, label){
+  if (!list.length) { toast("Nothing to copy."); return; }
+  const text = toTSV(list);
+  const mark = () => { list.forEach(e => e.copied = true); save(); render(); };
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
+    await navigator.clipboard.writeText(text);
+    mark(); toast(`Copied ${list.length} row${list.length > 1 ? "s" : ""}. Paste into Actuals, column A.`);
+  } catch (e) {
+    // Fallback: show the text selected so it can be copied by hand
+    openSheet("Copy these rows", close => {
+      const ta = h("textarea",{readonly:"","aria-label":"Rows to copy",style:"min-height:180px;white-space:pre"}, text);
+      setTimeout(() => { ta.focus(); ta.select(); }, 50);
+      return h("div",{},
+        h("p",{class:"muted"},"Automatic copy isn't available here. Touch and hold the box, choose Select All, then Copy. Paste into Actuals, column A."),
+        ta,
+        h("button",{class:"btn",type:"button",style:"margin-top:10px",onclick:() => { mark(); close(); toast("Marked as copied."); }},"I copied them, mark as copied"),
+        h("button",{class:"btn sec",type:"button",onclick:close},"Close without marking"));
+    });
+  }
+}
+
+/* ---------- settings ---------- */
+function openSettings(){
+  openSheet("Settings", close => {
+    const items = h("textarea",{"aria-label":"Items, one per line"}, S.items.join("\n"));
+    const people = h("input",{value:S.people.join(", "),"aria-label":"People"});
+    const err = h("p",{class:"err",role:"alert"});
+    const restore = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => {
+      const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!d || !Array.isArray(d.entries)) throw new Error("not a backup");
+        if (!confirm(`Replace everything here with this backup (${d.entries.length} entries)?`)) return;
+        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null}, d);
+        save(); close(); render(); toast("Backup restored");
+      } catch (e) { err.textContent = "That file isn't a backup from this app."; }
+    }});
+    return h("div",{},
+      h("label",{class:"f"}, h("span",{},"Items (one per line, spelled exactly like the Items tab)"), items),
+      h("label",{class:"f"}, h("span",{},"People for “Paid by” (separate with commas)"), people),
+      err,
+      h("button",{class:"btn",type:"button",onclick:() => {
+        const list = [...new Set(items.value.split("\n").map(cleanText).filter(Boolean))];
+        const ppl = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))];
+        if (!ppl.length) { err.textContent = "Add at least one person."; return; }
+        S.items = list; S.people = ppl; save(); close(); render(); toast("Saved");
+      }},"Save lists"),
+      h("button",{class:"btn sec",type:"button",onclick:() => { download(`budget-log-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json"); }},"Download backup (JSON)"),
+      h("label",{class:"btn sec",style:"display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px"}, "Restore from backup", restore),
+      h("button",{class:"btn sec",type:"button",onclick:() => {
+        if (!confirm("Mark every entry as not copied? The next “Copy new rows” will include everything.")) return;
+        S.entries.forEach(e => e.copied = false); save(); close(); render(); toast("Reset");
+      }},"Mark everything as not copied"),
+      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:() => {
+        if (!confirm(`Delete ALL ${S.entries.length} entries from this phone? This cannot be undone.`)) return;
+        S.entries = []; save(); close(); render(); toast("Cleared");
+      }},"Delete all entries"),
+      h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:close},"Close"));
+  });
+}
+
+/* ---------- main screen ---------- */
+let view = "new"; // "new" = not copied yet, "all"
+function render(){
+  const app = document.getElementById("app");
+  const notCopied = S.entries.filter(e => !e.copied);
+  const shown = (view === "new" ? notCopied : S.entries).slice().sort((a,b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts);
+  const groups = [];
+  for (const e of shown) {
+    const g = groups[groups.length-1];
+    if (g && g.date === e.date) g.list.push(e); else groups.push({date:e.date, list:[e]});
+  }
+  const sum = notCopied.reduce((t,e) => t + e.cents, 0);
+
+  const form = entryForm(null, msg => { toast(msg); render(); });
+  app.replaceChildren(...[
+    h("header",{}, h("h1",{},"Budget Log"),
+      h("button",{class:"icon","aria-label":"Settings",onclick:openSettings},"⚙")),
+    memoryOnly ? h("div",{class:"card",style:"border-color:var(--warn)"},
+      h("strong",{},"Can't save on this device. "), "Private browsing or blocked storage means entries vanish when you close the page. Copy them out before leaving.") : null,
+    h("section",{class:"card","aria-label":"New entry"}, h("h2",{},"New entry"), form),
+    h("section",{class:"card","aria-label":"Export"}, h("h2",{},"Send to your spreadsheet"),
+      h("p",{class:"muted",style:"margin:0 0 10px"},
+        notCopied.length ? `${notCopied.length} not copied yet · net ${sum < 0 ? "−" : "+"}₱${money(sum)}` : "Everything has been copied."),
+      h("button",{class:"btn",type:"button",disabled:notCopied.length ? null : "",onclick:() => copyRows(notCopied)},
+        notCopied.length ? `Copy ${notCopied.length} new row${notCopied.length === 1 ? "" : "s"} for Actuals` : "Nothing new to copy"),
+      h("button",{class:"btn sec",type:"button",disabled:S.entries.length ? null : "",onclick:() => copyRows(S.entries)},"Copy all rows"),
+      h("button",{class:"btn sec",type:"button",disabled:S.entries.length ? null : "",onclick:() => download(`actuals-${localISO()}.csv`, toCSV(S.entries), "text/csv")},"Download as CSV")),
+    h("section",{"aria-label":"Entries"},
+      h("div",{class:"tabs"},
+        h("button",{type:"button","aria-pressed":view === "new",onclick:() => { view = "new"; render(); }},`Not copied (${notCopied.length})`),
+        h("button",{type:"button","aria-pressed":view === "all",onclick:() => { view = "all"; render(); }},`All (${S.entries.length})`)),
+      groups.length ? groups.map(g => h("div",{}, h("div",{class:"day"}, niceDay(g.date)),
+        g.list.map(e => h("button",{class:"entry",type:"button",onclick:() => openEdit(e)},
+          h("span",{class:"dot" + (e.copied ? " done" : ""),title:e.copied ? "Copied" : "Not copied yet"}),
+          h("span",{class:"main"},
+            h("div",{class:"t"}, e.item || "Unplanned", e.paidBy ? h("span",{class:"chip"},"Paid by " + e.paidBy + (e.settledOn ? " ✓" : "")) : null),
+            e.desc ? h("div",{class:"s"}, e.desc) : null),
+          h("span",{class:"a " + (e.cents < 0 ? "out" : "in")}, (e.cents < 0 ? "−" : "+") + "₱" + money(e.cents))))))
+        : h("p",{class:"empty"}, view === "new" ? (S.entries.length ? "All caught up. Nothing waiting to be copied." : "No entries yet. Add your first one above.") : "No entries yet."))
+  ].filter(Boolean));
+}
+function openEdit(e){
+  openSheet("Edit entry", close => h("div",{},
+    entryForm(e, msg => { close(); render(); toast(msg); }),
+    h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:() => {
+      if (!confirm("Delete this entry?")) return;
+      S.entries = S.entries.filter(x => x.id !== e.id); save(); close(); render(); toast("Deleted");
+    }},"Delete"),
+    h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:close},"Cancel")));
+}
+
+render();
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
