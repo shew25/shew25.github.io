@@ -36,6 +36,7 @@ input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);ba
   border-radius:10px;padding:11px 12px;min-height:46px;min-width:0}
 textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.notes{min-height:76px;font-family:inherit;font-size:16px;line-height:1.35}
 .amount{font-size:28px;font-weight:700;min-height:58px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .seg button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600}
@@ -119,6 +120,9 @@ const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const money = c => nf.format(Math.abs(c)/100);
 const cleanText = s => String(s || "").replace(/[\t\r\n]+/g," ").trim();
+// Notes may span lines; only tabs are flattened, and blank edges removed
+const normText = s => String(s || "").replace(/\r\n?/g,"\n").replace(/\t+/g," ").replace(/[ ]*\n[ ]*/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+const oneLine = s => normText(s).replace(/\n+/g," / ");
 function toCents(text){
   const t = String(text).replace(/[,\s₱]/g,"");
   if (!/^\d*\.?\d{0,2}$/.test(t) || t === "" || t === ".") return null;
@@ -135,7 +139,7 @@ function niceDay(iso){
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
 function load(){
-  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null});
+  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null, merchantCol:false});
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
@@ -184,7 +188,11 @@ function entryForm(entry, done){
   if (editing && entry.item && !S.items.includes(entry.item)) item.append(h("option",{value:entry.item},entry.item));
   if (editing) item.value = entry.item || "";
   const recent = editing ? [] : [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.item).filter(n => n && S.items.includes(n)))].slice(0,5);
-  const desc = h("input",{maxlength:"200",autocomplete:"off",placeholder:"What was it? (optional)",value: editing ? entry.desc : ""});
+  const merchants = [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.merchant).filter(Boolean))].slice(0,40);
+  const listId = "m" + uid();
+  const merchant = h("input",{maxlength:"80",autocomplete:"off",enterkeyhint:"next",list:listId,placeholder:"Where? e.g. Jollibee, Shopee (optional)",value: editing ? (entry.merchant || "") : ""});
+  const merchantList = h("datalist",{id:listId}, merchants.map(m => h("option",{value:m})));
+  const desc = h("textarea",{class:"notes",rows:"2",maxlength:"400",placeholder:"Notes (optional). Return adds a new line.",value: editing ? entry.desc : ""});
   const date = h("input",{type:"date",value: editing ? entry.date : (S.date || localISO())});
   const paid = h("select",{"aria-label":"Paid by"}, h("option",{value:""},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
   if (editing && entry.paidBy && !S.people.includes(entry.paidBy)) paid.append(h("option",{value:entry.paidBy},entry.paidBy));
@@ -209,7 +217,7 @@ function entryForm(entry, done){
     if (!date.value) { err.textContent = "Pick a date."; return; }
     if (paid.value && settled.value && settled.value < date.value) { err.textContent = "“Settled on” can't be before the date."; return; }
     const rec = {
-      date: date.value, cents: type === "out" ? -c : c, item: item.value, desc: cleanText(desc.value),
+      date: date.value, cents: type === "out" ? -c : c, item: item.value, merchant: cleanText(merchant.value), desc: normText(desc.value),
       paidBy: paid.value, settledOn: paid.value && settled.value ? settled.value : "",
     };
     if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; }
@@ -220,6 +228,7 @@ function entryForm(entry, done){
     h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
     h("label",{class:"f"}, h("span",{},"Item"), item),
     recent.length ? h("div",{class:"recent","aria-label":"Recent items"}, recent.map(n => h("button",{type:"button",onclick:() => { item.value = n; }}, n))) : null,
+    h("label",{class:"f"}, h("span",{},"Merchant"), merchant, merchantList),
     h("label",{class:"f"}, h("span",{},"Description"), desc),
     h("div",{class:"row2"},
       h("label",{class:"f"}, h("span",{},"Date"), date),
@@ -228,20 +237,32 @@ function entryForm(entry, done){
     editing ? h("label",{class:"f",style:"display:flex;align-items:center"}, copied, "Already copied to the spreadsheet") : null,
     err,
     h("button",{class:"btn",type:"submit"}, editing ? "Save changes" : "Add entry"));
+  form.addEventListener("keydown", ev => {
+    if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.type === "checkbox") return;
+    ev.preventDefault();
+    const fields = [...form.querySelectorAll("input:not([type=checkbox]),select,textarea")].filter(f => f.offsetParent !== null);
+    const next = fields[fields.indexOf(ev.target) + 1];
+    if (next) next.focus(); else ev.target.blur();
+  });
   return form;
 }
 
 /* ---------- export ---------- */
 const sortedAsc = list => [...list].sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
-function rowTSV(e){
-  // Same column order as the Actuals tab: Date, Item, Description, Amount, Paid by, Settled on
-  return [e.date, cleanText(e.item), cleanText(e.desc), (e.cents/100).toFixed(2), cleanText(e.paidBy), e.settledOn || ""].join("\t");
+function rowCells(e){
+  // Actuals column order: Date, Item, [Merchant,] Description, Amount, Paid by, Settled on
+  const merchant = cleanText(e.merchant), notes = normText(e.desc);
+  const mid = S.merchantCol ? [merchant, notes] : [[merchant, notes].filter(Boolean).join(merchant && notes ? ": " : "")];
+  return [e.date, cleanText(e.item), ...mid, (e.cents/100).toFixed(2), cleanText(e.paidBy), e.settledOn || ""];
 }
+// A cell with a line break or quote is wrapped in quotes, so Excel and Sheets keep it in ONE cell
+const tsvCell = c => /[\n"]/.test(c) ? '"' + c.replace(/"/g,'""') + '"' : c;
+const rowTSV = e => rowCells(e).map(tsvCell).join("\t");
 const toTSV = list => sortedAsc(list).map(rowTSV).join("\n");
 function csvCell(s){ s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
 function toCSV(list){
-  const head = ["Date","Item","Description","Amount","Paid by","Settled on"];
-  return [head, ...sortedAsc(list).map(e => [e.date,e.item,e.desc,(e.cents/100).toFixed(2),e.paidBy,e.settledOn])].map(r => r.map(csvCell).join(",")).join("\r\n");
+  const head = S.merchantCol ? ["Date","Item","Merchant","Description","Amount","Paid by","Settled on"] : ["Date","Item","Description","Amount","Paid by","Settled on"];
+  return [head, ...sortedAsc(list).map(rowCells)].map(r => r.map(csvCell).join(",")).join("\r\n");
 }
 function download(name, text, type){
   const url = URL.createObjectURL(new Blob([text],{type}));
@@ -275,6 +296,7 @@ function openSettings(){
   openSheet("Settings", close => {
     const items = h("textarea",{"aria-label":"Items, one per line"}, S.items.join("\n"));
     const people = h("input",{value:S.people.join(", "),"aria-label":"People"});
+    const merchantCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); merchantCol.checked = !!S.merchantCol;
     const err = h("p",{class:"err",role:"alert"});
     const restore = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => {
       const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
@@ -282,19 +304,21 @@ function openSettings(){
         const d = JSON.parse(await f.text());
         if (!d || !Array.isArray(d.entries)) throw new Error("not a backup");
         if (!confirm(`Replace everything here with this backup (${d.entries.length} entries)?`)) return;
-        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null}, d);
+        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null, merchantCol:false}, d);
         save(); close(); render(); toast("Backup restored");
       } catch (e) { err.textContent = "That file isn't a backup from this app."; }
     }});
     return h("div",{},
       h("label",{class:"f"}, h("span",{},"Items (one per line, spelled exactly like the Items tab)"), items),
       h("label",{class:"f"}, h("span",{},"People for “Paid by” (separate with commas)"), people),
+      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, merchantCol,
+        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Copy Merchant as its own column. First add a Merchant column between Item and Description in Actuals. Off = merchant is put in front of the description.")),
       err,
       h("button",{class:"btn",type:"button",onclick:() => {
         const list = [...new Set(items.value.split("\n").map(cleanText).filter(Boolean))];
         const ppl = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))];
         if (!ppl.length) { err.textContent = "Add at least one person."; return; }
-        S.items = list; S.people = ppl; save(); close(); render(); toast("Saved");
+        S.items = list; S.people = ppl; S.merchantCol = merchantCol.checked; save(); close(); render(); toast("Saved");
       }},"Save lists"),
       h("button",{class:"btn sec",type:"button",onclick:() => { download(`budget-log-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json"); }},"Download backup (JSON)"),
       h("label",{class:"btn sec",style:"display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px"}, "Restore from backup", restore),
@@ -321,7 +345,7 @@ function entryRow(e){
     h("span",{class:"dot" + (e.copied ? " done" : ""),title:e.copied ? "Copied" : "Not copied yet"}),
     h("span",{class:"main"},
       h("div",{class:"t"}, e.item || "Unplanned", e.paidBy ? h("span",{class:"chip"},"Paid by " + e.paidBy + (e.settledOn ? " ✓" : "")) : null),
-      e.desc ? h("div",{class:"s"}, e.desc) : null),
+      (e.merchant || e.desc) ? h("div",{class:"s"}, [e.merchant, oneLine(e.desc)].filter(Boolean).join(" · ")) : null),
     h("span",{class:"a " + (e.cents < 0 ? "out" : "in")}, (e.cents < 0 ? "−" : "+") + "₱" + money(e.cents)));
 }
 function dayList(list, emptyMsg){
@@ -364,7 +388,7 @@ function historyView(){
     const list = S.entries.filter(e =>
       (!hist.month || e.date.startsWith(hist.month)) &&
       (hist.kind === "all" || (hist.kind === "out") === (e.cents < 0)) &&
-      (!q || [e.item, e.desc, e.paidBy].join(" ").toLowerCase().includes(q)));
+      (!q || [e.item, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q)));
     const inc = list.filter(e => e.cents > 0).reduce((t,e) => t + e.cents, 0);
     const out = list.filter(e => e.cents < 0).reduce((t,e) => t + e.cents, 0);
     const net = inc + out;
@@ -379,7 +403,7 @@ function historyView(){
   const month = h("select",{"aria-label":"Month",onchange:ev => { hist.month = ev.target.value; update(); }},
     h("option",{value:""},"All time"), ...months.map(m => h("option",{value:m},monthLabel(m))));
   month.value = hist.month;
-  const search = h("input",{type:"search",placeholder:"Search item, note or person","aria-label":"Search",value:hist.q,autocomplete:"off",
+  const search = h("input",{type:"search",placeholder:"Search item, merchant, note or person","aria-label":"Search",value:hist.q,autocomplete:"off",
     oninput:ev => { hist.q = ev.target.value; update(); }});
   const kindBtn = (k, label) => h("button",{type:"button","aria-pressed":hist.kind === k,onclick:() => { hist.kind = k; render(); }}, label);
   update();
