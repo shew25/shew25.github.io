@@ -24,7 +24,7 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 32px) 16px}
+  padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 96px) 16px}
 main{max-width:520px;margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
 h1{font-size:24px;margin:0}
@@ -39,16 +39,21 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .amount{font-size:28px;font-weight:700;min-height:58px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 .seg button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600}
-.seg button[aria-pressed=true].out{background:var(--out);border-color:var(--out);color:#fff}
-.seg button[aria-pressed=true].in{background:var(--in);border-color:var(--in);color:#fff}
-@media (prefers-color-scheme:dark){.seg button[aria-pressed=true]{color:#04140c}}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button[aria-pressed=true].out{background:#c62828;border-color:#c62828;color:#fff}
+.seg button[aria-pressed=true].in{background:#1b7f45;border-color:#1b7f45;color:#fff}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row2>label{min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:46px;text-align:left;line-height:normal}
+input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+  background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
 .btn{display:block;width:100%;min-height:48px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;padding:0 14px}
 .btn:disabled{opacity:.45}
 .btn.sec{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:transparent;color:var(--out);border:1px solid var(--out)}
 .btn+.btn{margin-top:8px}
-.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px}
+.icon{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
 .muted{color:var(--mute);font-size:14px}
 .err{color:var(--out);min-height:1.2em;font-size:14px;margin:0 0 6px}
 .day{font-size:13px;color:var(--mute);margin:14px 2px 6px;font-weight:600}
@@ -62,6 +67,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--warn)}
 .dot.done{background:var(--line)}
 .chip{display:inline-block;font-size:12px;background:var(--chip);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--ink)}
+.recent{display:flex;gap:6px;overflow-x:auto;margin:-2px 0 10px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.recent button{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;min-height:34px}
 .tabs{display:flex;gap:6px;margin:4px 0 0}
 .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;min-height:36px}
 .tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -69,13 +76,23 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .sheet{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
   padding:16px 16px calc(env(safe-area-inset-bottom) + 20px)}
 .sheet h3{margin:0 0 12px;font-size:18px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);background:#14201f;color:#fff;
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);background:#14201f;color:#fff;
   padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;max-width:90vw;text-align:center}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabbar button[aria-current=page]{color:var(--accent)}
+.tabbar .g{font-size:20px;line-height:1}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sum small{display:block;color:var(--mute);font-size:12px}
+.sum b{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.sum b.in{color:var(--in)}.sum b.out{color:var(--out)}
 .empty{text-align:center;color:var(--mute);padding:26px 10px}
 </style>
 </head>
 <body>
 <main id="app"></main>
+<nav id="tabs" class="tabbar" aria-label="Sections"></nav>
 <script>
 "use strict";
 /* ---------- tiny helpers ---------- */
@@ -87,6 +104,7 @@ const nf = new Intl.NumberFormat("en-PH",{minimumFractionDigits:2,maximumFractio
 function h(tag, attrs, ...kids){
   const e = document.createElement(tag);
   for (const [k,v] of Object.entries(attrs || {})) {
+    if (k.startsWith("aria-") && typeof v === "boolean") { e.setAttribute(k, String(v)); continue; }
     if (v == null || v === false) continue;
     if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else if (k === "class") e.className = v;
@@ -165,6 +183,7 @@ function entryForm(entry, done){
     ...S.items.map(n => h("option",{value:n},n)));
   if (editing && entry.item && !S.items.includes(entry.item)) item.append(h("option",{value:entry.item},entry.item));
   if (editing) item.value = entry.item || "";
+  const recent = editing ? [] : [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.item).filter(n => n && S.items.includes(n)))].slice(0,5);
   const desc = h("input",{maxlength:"200",autocomplete:"off",placeholder:"What was it? (optional)",value: editing ? entry.desc : ""});
   const date = h("input",{type:"date",value: editing ? entry.date : (S.date || localISO())});
   const paid = h("select",{"aria-label":"Paid by"}, h("option",{value:""},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
@@ -200,6 +219,7 @@ function entryForm(entry, done){
     h("div",{class:"seg"}, outBtn, inBtn),
     h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
     h("label",{class:"f"}, h("span",{},"Item"), item),
+    recent.length ? h("div",{class:"recent","aria-label":"Recent items"}, recent.map(n => h("button",{type:"button",onclick:() => { item.value = n; }}, n))) : null,
     h("label",{class:"f"}, h("span",{},"Description"), desc),
     h("div",{class:"row2"},
       h("label",{class:"f"}, h("span",{},"Date"), date),
@@ -291,45 +311,99 @@ function openSettings(){
 }
 
 /* ---------- main screen ---------- */
-let view = "new"; // "new" = not copied yet, "all"
-function render(){
-  const app = document.getElementById("app");
-  const notCopied = S.entries.filter(e => !e.copied);
-  const shown = (view === "new" ? notCopied : S.entries).slice().sort((a,b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts);
+let tab = "log";                          // "log" or "history"
+const hist = {month:"", q:"", kind:"all"}; // History filters survive re-renders
+const byNewest = (a,b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts;
+const monthLabel = m => { const [y,mo] = m.split("-").map(Number); return new Date(y, mo-1, 1).toLocaleDateString("en-PH",{month:"long",year:"numeric"}); };
+
+function entryRow(e){
+  return h("button",{class:"entry",type:"button",onclick:() => openEdit(e)},
+    h("span",{class:"dot" + (e.copied ? " done" : ""),title:e.copied ? "Copied" : "Not copied yet"}),
+    h("span",{class:"main"},
+      h("div",{class:"t"}, e.item || "Unplanned", e.paidBy ? h("span",{class:"chip"},"Paid by " + e.paidBy + (e.settledOn ? " ✓" : "")) : null),
+      e.desc ? h("div",{class:"s"}, e.desc) : null),
+    h("span",{class:"a " + (e.cents < 0 ? "out" : "in")}, (e.cents < 0 ? "−" : "+") + "₱" + money(e.cents)));
+}
+function dayList(list, emptyMsg){
+  if (!list.length) return h("p",{class:"empty"}, emptyMsg);
   const groups = [];
-  for (const e of shown) {
+  for (const e of [...list].sort(byNewest)) {
     const g = groups[groups.length-1];
     if (g && g.date === e.date) g.list.push(e); else groups.push({date:e.date, list:[e]});
   }
-  const sum = notCopied.reduce((t,e) => t + e.cents, 0);
+  return h("div",{}, groups.map(g => h("div",{}, h("div",{class:"day"}, niceDay(g.date)), g.list.map(entryRow))));
+}
 
+function logView(){
+  const notCopied = S.entries.filter(e => !e.copied);
+  const sum = notCopied.reduce((t,e) => t + e.cents, 0);
   const form = entryForm(null, msg => { toast(msg); render(); });
-  app.replaceChildren(...[
-    h("header",{}, h("h1",{},"Budget Log"),
-      h("button",{class:"icon","aria-label":"Settings",onclick:openSettings},"⚙")),
-    memoryOnly ? h("div",{class:"card",style:"border-color:var(--warn)"},
-      h("strong",{},"Can't save on this device. "), "Private browsing or blocked storage means entries vanish when you close the page. Copy them out before leaving.") : null,
+  return [
     h("section",{class:"card","aria-label":"New entry"}, h("h2",{},"New entry"), form),
     h("section",{class:"card","aria-label":"Export"}, h("h2",{},"Send to your spreadsheet"),
-      h("p",{class:"muted",style:"margin:0 0 10px"},
-        notCopied.length ? `${notCopied.length} not copied yet · net ${sum < 0 ? "−" : "+"}₱${money(sum)}` : "Everything has been copied."),
-      h("button",{class:"btn",type:"button",disabled:notCopied.length ? null : "",onclick:() => copyRows(notCopied)},
-        notCopied.length ? `Copy ${notCopied.length} new row${notCopied.length === 1 ? "" : "s"} for Actuals` : "Nothing new to copy"),
-      h("button",{class:"btn sec",type:"button",disabled:S.entries.length ? null : "",onclick:() => copyRows(S.entries)},"Copy all rows"),
-      h("button",{class:"btn sec",type:"button",disabled:S.entries.length ? null : "",onclick:() => download(`actuals-${localISO()}.csv`, toCSV(S.entries), "text/csv")},"Download as CSV")),
-    h("section",{"aria-label":"Entries"},
-      h("div",{class:"tabs"},
-        h("button",{type:"button","aria-pressed":view === "new",onclick:() => { view = "new"; render(); }},`Not copied (${notCopied.length})`),
-        h("button",{type:"button","aria-pressed":view === "all",onclick:() => { view = "all"; render(); }},`All (${S.entries.length})`)),
-      groups.length ? groups.map(g => h("div",{}, h("div",{class:"day"}, niceDay(g.date)),
-        g.list.map(e => h("button",{class:"entry",type:"button",onclick:() => openEdit(e)},
-          h("span",{class:"dot" + (e.copied ? " done" : ""),title:e.copied ? "Copied" : "Not copied yet"}),
-          h("span",{class:"main"},
-            h("div",{class:"t"}, e.item || "Unplanned", e.paidBy ? h("span",{class:"chip"},"Paid by " + e.paidBy + (e.settledOn ? " ✓" : "")) : null),
-            e.desc ? h("div",{class:"s"}, e.desc) : null),
-          h("span",{class:"a " + (e.cents < 0 ? "out" : "in")}, (e.cents < 0 ? "−" : "+") + "₱" + money(e.cents))))))
-        : h("p",{class:"empty"}, view === "new" ? (S.entries.length ? "All caught up. Nothing waiting to be copied." : "No entries yet. Add your first one above.") : "No entries yet."))
+      notCopied.length
+        ? [h("p",{class:"muted",style:"margin:0 0 10px"}, `${notCopied.length} not copied yet · net ${sum < 0 ? "−" : "+"}₱${money(sum)}`),
+           h("button",{class:"btn",type:"button",onclick:() => copyRows(notCopied)},
+             `Copy ${notCopied.length} new row${notCopied.length === 1 ? "" : "s"} for Actuals`)]
+        : h("p",{class:"muted",style:"margin:0 0 10px"}, S.entries.length ? "Everything has been copied. ✓" : "Entries you add will show up here, ready to copy."),
+      h("div",{class:"row2",style:"margin-top:8px"},
+        h("button",{class:"btn sec",type:"button",style:"margin:0",disabled:S.entries.length ? null : "",onclick:() => copyRows(S.entries)},"Copy all"),
+        h("button",{class:"btn sec",type:"button",style:"margin:0",disabled:S.entries.length ? null : "",onclick:() => download(`actuals-${localISO()}.csv`, toCSV(S.entries), "text/csv")},"Download CSV"))),
+    h("section",{"aria-label":"Waiting to be copied"}, h("h2",{style:"margin-top:4px"},`Waiting to be copied (${notCopied.length})`),
+      dayList(notCopied, S.entries.length ? "All caught up. See the History tab for everything." : "No entries yet. Add your first one above."))
+  ];
+}
+
+function historyView(){
+  const months = [...new Set(S.entries.map(e => e.date.slice(0,7)))].sort().reverse();
+  if (hist.month && !months.includes(hist.month)) hist.month = "";
+  const totals = h("section",{class:"card","aria-label":"Totals"});
+  const listBox = h("div",{});
+  const update = () => {
+    const q = hist.q.trim().toLowerCase();
+    const list = S.entries.filter(e =>
+      (!hist.month || e.date.startsWith(hist.month)) &&
+      (hist.kind === "all" || (hist.kind === "out") === (e.cents < 0)) &&
+      (!q || [e.item, e.desc, e.paidBy].join(" ").toLowerCase().includes(q)));
+    const inc = list.filter(e => e.cents > 0).reduce((t,e) => t + e.cents, 0);
+    const out = list.filter(e => e.cents < 0).reduce((t,e) => t + e.cents, 0);
+    const net = inc + out;
+    totals.replaceChildren(
+      h("h2",{},`${list.length} transaction${list.length === 1 ? "" : "s"}`),
+      h("div",{class:"sum"},
+        h("div",{}, h("small",{},"Income"), h("b",{class:"in"},"+₱" + money(inc))),
+        h("div",{}, h("small",{},"Expenses"), h("b",{class:"out"},"−₱" + money(out))),
+        h("div",{}, h("small",{},"Net"), h("b",{class:net < 0 ? "out" : "in"}, (net < 0 ? "−" : "+") + "₱" + money(net)))));
+    listBox.replaceChildren(dayList(list, S.entries.length ? "Nothing matches these filters." : "No transactions yet. Add one on the Log tab."));
+  };
+  const month = h("select",{"aria-label":"Month",onchange:ev => { hist.month = ev.target.value; update(); }},
+    h("option",{value:""},"All time"), ...months.map(m => h("option",{value:m},monthLabel(m))));
+  month.value = hist.month;
+  const search = h("input",{type:"search",placeholder:"Search item, note or person","aria-label":"Search",value:hist.q,autocomplete:"off",
+    oninput:ev => { hist.q = ev.target.value; update(); }});
+  const kindBtn = (k, label) => h("button",{type:"button","aria-pressed":hist.kind === k,onclick:() => { hist.kind = k; render(); }}, label);
+  update();
+  return [
+    h("section",{class:"card","aria-label":"Filters"},
+      h("label",{class:"f"}, h("span",{},"Month"), month),
+      h("label",{class:"f"}, h("span",{},"Search"), search),
+      h("div",{class:"tabs",style:"margin:0"}, kindBtn("all","All"), kindBtn("out","Expenses"), kindBtn("in","Income"))),
+    totals, listBox
+  ];
+}
+
+function render(){
+  const app = document.getElementById("app");
+  app.replaceChildren(...[
+    h("header",{}, h("h1",{}, tab === "log" ? "Budget Log" : "History"),
+      h("button",{class:"icon","aria-label":"Settings",onclick:openSettings},"Settings")),
+    memoryOnly ? h("div",{class:"card",style:"border-color:var(--warn)"},
+      h("strong",{},"Can't save on this device. "), "Private browsing or blocked storage means entries vanish when you close the page. Copy them out before leaving.") : null,
+    ...(tab === "log" ? logView() : historyView())
   ].filter(Boolean));
+  const tb = (id, label, glyph) => h("button",{type:"button","aria-current":tab === id ? "page" : null,onclick:() => { if (tab !== id) { tab = id; render(); window.scrollTo(0,0); } }},
+    h("span",{class:"g","aria-hidden":"true"},glyph), label);
+  document.getElementById("tabs").replaceChildren(tb("log","Log","＋"), tb("history","History","☰"));
 }
 function openEdit(e){
   openSheet("Edit entry", close => h("div",{},
