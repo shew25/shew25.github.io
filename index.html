@@ -203,7 +203,8 @@ function entryForm(entry, done){
   const merchant = h("input",{maxlength:"80",autocomplete:"off",enterkeyhint:"next",list:listId,placeholder:"Where? e.g. Jollibee, Shopee (optional)",value: editing ? (entry.merchant || "") : ""});
   const merchantList = h("datalist",{id:listId}, merchants.map(m => h("option",{value:m})));
   const desc = h("textarea",{class:"notes",rows:"2",maxlength:"400",placeholder:"Notes (optional). Return adds a new line.",value: editing ? entry.desc : ""});
-  const date = h("input",{type:"date",value: editing ? entry.date : (S.date || localISO())});
+  const date = h("input",{type:"date",value: editing ? entry.date : localISO()});   // new entries always start on today
+  if (!editing) date.addEventListener("input", () => { date.dataset.touched = "1"; });
   const paid = h("select",{"aria-label":"Paid by","aria-required":"true"}, h("option",{value:""},"Select…"), h("option",{value:SHARED},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
   if (editing && entry.paidBy && !S.people.includes(entry.paidBy)) paid.append(h("option",{value:entry.paidBy},entry.paidBy));
   if (editing) paid.value = entry.paidBy || SHARED;
@@ -234,7 +235,7 @@ function entryForm(entry, done){
       paidBy: isPerson() ? paid.value : "", settledOn: isPerson() && settled.value ? settled.value : "",
     };
     if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; }
-    else { S.entries.push({id: uid(), ts: Date.now(), copied: false, ...rec}); S.type = type; S.date = date.value; }
+    else { S.entries.push({id: uid(), ts: Date.now(), copied: false, ...rec}); S.type = type; }
     save(); err.textContent = ""; done(editing ? "Saved" : "Added");
   }},
     h("div",{class:"seg"}, outBtn, inBtn),
@@ -453,6 +454,13 @@ function openEdit(e){
 }
 
 render();
+// If the app stays open past midnight, an untouched Date box moves on to the new day
+function refreshToday(){
+  const d = document.querySelector("#app form input[type=date]");
+  if (d && !d.dataset.touched && d.value !== localISO()) d.value = localISO();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshToday(); });
+window.addEventListener("pageshow", refreshToday);
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
