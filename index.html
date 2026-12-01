@@ -69,6 +69,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;
 .dot.done{background:var(--line)}
 .chip{display:inline-block;font-size:12px;background:var(--chip);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--ink)}
 .recent{display:flex;gap:6px;overflow-x:auto;margin:-2px 0 10px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.recent button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .recent button{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;min-height:34px}
 .tabs{display:flex;gap:6px;margin:4px 0 0}
 .tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;min-height:36px}
@@ -99,6 +100,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;
 /* ---------- tiny helpers ---------- */
 const KEY = "budget-log-v1";
 const DEFAULT_ITEMS = ["Salary_Person1","Salary_Person2","Car Amortization","House Amortization","Electricity","Water","Internet","Gas","Grocery","Skin Care Products","Tuition Fee","Netflix","Life Insurance_Person1","Life Insurance_Person2","Credit Card_Person2","Baby No. 1","Savings","Investment (Mynt)","Spaylater"];
+const UNPLANNED = "__unplanned__", SHARED = "__shared__";   // form values for "no item" and "shared account"; both are saved/copied as a blank cell
+const QUICK_ITEMS = [["Grocery","Grocery"],["Unplanned",UNPLANNED],["Gas","Gas"]];   // fixed one-tap choices above the Item box
 const DEFAULT_PEOPLE = ["Person1","Person2"];
 const nf = new Intl.NumberFormat("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
 
@@ -182,21 +185,28 @@ function entryForm(entry, done){
   const err = h("p",{class:"err",role:"alert"});
   const amount = h("input",{class:"amount",inputmode:"decimal",autocomplete:"off",placeholder:"0.00","aria-label":"Amount",
     value: editing ? (Math.abs(entry.cents)/100).toFixed(2) : ""});
-  const item = h("select",{"aria-label":"Item"},
-    h("option",{value:""},"Unplanned (not on my list)"),
+  const item = h("select",{"aria-label":"Item","aria-required":"true"},
+    h("option",{value:""},"Select an item…"),
+    h("option",{value:UNPLANNED},"Unplanned (not on my list)"),
     ...S.items.map(n => h("option",{value:n},n)));
   if (editing && entry.item && !S.items.includes(entry.item)) item.append(h("option",{value:entry.item},entry.item));
-  if (editing) item.value = entry.item || "";
-  const recent = editing ? [] : [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.item).filter(n => n && S.items.includes(n)))].slice(0,5);
+  if (editing) item.value = entry.item || UNPLANNED;
+  const quickBtns = editing ? [] : QUICK_ITEMS.map(([label, value]) => {
+    if (value !== UNPLANNED && !S.items.includes(value)) item.append(h("option",{value},value));   // keep the chip working even if the item was renamed in Settings
+    const bt = h("button",{type:"button","aria-pressed":"false",onclick:() => { item.value = value; syncQuick(); }}, label);
+    bt.dataset.value = value; return bt;
+  });
+  const syncQuick = () => quickBtns.forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.value === item.value)));
+  item.addEventListener("change", syncQuick);
   const merchants = [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.merchant).filter(Boolean))].slice(0,40);
   const listId = "m" + uid();
   const merchant = h("input",{maxlength:"80",autocomplete:"off",enterkeyhint:"next",list:listId,placeholder:"Where? e.g. Jollibee, Shopee (optional)",value: editing ? (entry.merchant || "") : ""});
   const merchantList = h("datalist",{id:listId}, merchants.map(m => h("option",{value:m})));
   const desc = h("textarea",{class:"notes",rows:"2",maxlength:"400",placeholder:"Notes (optional). Return adds a new line.",value: editing ? entry.desc : ""});
   const date = h("input",{type:"date",value: editing ? entry.date : (S.date || localISO())});
-  const paid = h("select",{"aria-label":"Paid by"}, h("option",{value:""},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
+  const paid = h("select",{"aria-label":"Paid by","aria-required":"true"}, h("option",{value:""},"Select…"), h("option",{value:SHARED},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
   if (editing && entry.paidBy && !S.people.includes(entry.paidBy)) paid.append(h("option",{value:entry.paidBy},entry.paidBy));
-  if (editing) paid.value = entry.paidBy || "";
+  if (editing) paid.value = entry.paidBy || SHARED;
   const settled = h("input",{type:"date",value: editing ? (entry.settledOn || "") : ""});
   const settledWrap = h("label",{class:"f"}, h("span",{},"Settled on (when you were paid back)"), settled);
   const copied = editing ? h("input",{type:"checkbox",checked:entry.copied ? "" : null,style:"width:22px;min-height:22px;margin-right:8px"}) : null;
@@ -207,18 +217,21 @@ function entryForm(entry, done){
   outBtn.onclick = () => { type = "out"; syncType(); };
   inBtn.onclick = () => { type = "in"; syncType(); };
   syncType();
-  const syncPaid = () => { settledWrap.style.display = paid.value ? "" : "none"; };
+  const isPerson = () => paid.value !== "" && paid.value !== SHARED;
+  const syncPaid = () => { settledWrap.style.display = isPerson() ? "" : "none"; };
   paid.addEventListener("change", syncPaid); syncPaid();
 
   const form = h("form",{novalidate:"",onsubmit:ev => {
     ev.preventDefault();
     const c = toCents(amount.value);
     if (c == null) { err.textContent = "Enter an amount above zero, like 1250 or 1,250.50."; amount.focus(); return; }
+    if (!item.value) { err.textContent = "Choose an item (or Unplanned)."; item.focus(); return; }
     if (!date.value) { err.textContent = "Pick a date."; return; }
-    if (paid.value && settled.value && settled.value < date.value) { err.textContent = "“Settled on” can't be before the date."; return; }
+    if (!paid.value) { err.textContent = "Choose who paid (or Shared)."; paid.focus(); return; }
+    if (isPerson() && settled.value && settled.value < date.value) { err.textContent = "“Settled on” can't be before the date."; return; }
     const rec = {
-      date: date.value, cents: type === "out" ? -c : c, item: item.value, merchant: cleanText(merchant.value), desc: normText(desc.value),
-      paidBy: paid.value, settledOn: paid.value && settled.value ? settled.value : "",
+      date: date.value, cents: type === "out" ? -c : c, item: item.value === UNPLANNED ? "" : item.value, merchant: cleanText(merchant.value), desc: normText(desc.value),
+      paidBy: isPerson() ? paid.value : "", settledOn: isPerson() && settled.value ? settled.value : "",
     };
     if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; }
     else { S.entries.push({id: uid(), ts: Date.now(), copied: false, ...rec}); S.type = type; S.date = date.value; }
@@ -226,13 +239,13 @@ function entryForm(entry, done){
   }},
     h("div",{class:"seg"}, outBtn, inBtn),
     h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
-    h("label",{class:"f"}, h("span",{},"Item"), item),
-    recent.length ? h("div",{class:"recent","aria-label":"Recent items"}, recent.map(n => h("button",{type:"button",onclick:() => { item.value = n; }}, n))) : null,
+    h("label",{class:"f"}, h("span",{},"Item *"), item),
+    quickBtns.length ? h("div",{class:"recent","aria-label":"Quick items"}, quickBtns) : null,
     h("label",{class:"f"}, h("span",{},"Merchant"), merchant, merchantList),
     h("label",{class:"f"}, h("span",{},"Description"), desc),
     h("div",{class:"row2"},
       h("label",{class:"f"}, h("span",{},"Date"), date),
-      h("label",{class:"f"}, h("span",{},"Paid by"), paid)),
+      h("label",{class:"f"}, h("span",{},"Paid by *"), paid)),
     settledWrap,
     editing ? h("label",{class:"f",style:"display:flex;align-items:center"}, copied, "Already copied to the spreadsheet") : null,
     err,
