@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only the two accounts you create may read or write the log. Replace both emails.
+    match /log/{doc} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email in ['you@budgetlog.app', 'partner@budgetlog.app'];
+    }
+  }
+}

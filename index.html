@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<script src="config.js"></script>
 <style>
 :root{
   --bg:#f4f6f6;--card:#fff;--ink:#14201f;--mute:#5f6f6e;--line:#dfe6e5;
@@ -89,6 +90,8 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;
 .sum small{display:block;color:var(--mute);font-size:12px}
 .sum b{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
 .sum b.in{color:var(--in)}.sum b.out{color:var(--out)}
+.sync{display:block;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;padding:0;margin-top:2px;text-align:left}
+.sync.bad{color:var(--warn);font-weight:600}
 .empty{text-align:center;color:var(--mute);padding:26px 10px}
 </style>
 </head>
@@ -142,7 +145,7 @@ function niceDay(iso){
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
 function load(){
-  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null, merchantCol:false});
+  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", type:"out", date:null, merchantCol:false});
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
@@ -152,10 +155,12 @@ function load(){
   } catch (e) { memoryOnly = true; return fresh(); }
 }
 let S = load();
-function save(){
+if (!S.cfgUpd && (JSON.stringify(S.items) !== JSON.stringify(DEFAULT_ITEMS) || JSON.stringify(S.people) !== JSON.stringify(DEFAULT_PEOPLE))) S.cfgUpd = Date.now();   // lists customised before sync existed
+function saveLocal(){
   try { localStorage.setItem(KEY, JSON.stringify(S)); memoryOnly = false; }
   catch (e) { memoryOnly = true; }
 }
+function save(){ saveLocal(); scheduleSync(); }
 
 /* ---------- toast ---------- */
 let toastEl, toastTimer;
@@ -234,8 +239,8 @@ function entryForm(entry, done){
       date: date.value, cents: type === "out" ? -c : c, item: item.value === UNPLANNED ? "" : item.value, merchant: cleanText(merchant.value), desc: normText(desc.value),
       paidBy: isPerson() ? paid.value : "", settledOn: isPerson() && settled.value ? settled.value : "",
     };
-    if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; }
-    else { S.entries.push({id: uid(), ts: Date.now(), copied: false, ...rec}); S.type = type; }
+    if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now(); }
+    else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, ...rec}); S.type = type; }
     save(); err.textContent = ""; done(editing ? "Saved" : "Added");
   }},
     h("div",{class:"seg"}, outBtn, inBtn),
@@ -286,7 +291,7 @@ function download(name, text, type){
 async function copyRows(list, label){
   if (!list.length) { toast("Nothing to copy."); return; }
   const text = toTSV(list);
-  const mark = () => { list.forEach(e => e.copied = true); save(); render(); };
+  const mark = () => { const n = Date.now(); list.forEach(e => { e.copied = true; e.upd = n; }); save(); render(); };
   try {
     if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("no clipboard");
     await navigator.clipboard.writeText(text);
@@ -318,7 +323,10 @@ function openSettings(){
         const d = JSON.parse(await f.text());
         if (!d || !Array.isArray(d.entries)) throw new Error("not a backup");
         if (!confirm(`Replace everything here with this backup (${d.entries.length} entries)?`)) return;
-        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], type:"out", date:null, merchantCol:false}, d);
+        const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
+        S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
+        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
+        S.entries.forEach(x => { x.upd = now; delete S.dead[x.id]; });
         save(); close(); render(); toast("Backup restored");
       } catch (e) { err.textContent = "That file isn't a backup from this app."; }
     }});
@@ -332,18 +340,19 @@ function openSettings(){
         const list = [...new Set(items.value.split("\n").map(cleanText).filter(Boolean))];
         const ppl = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))];
         if (!ppl.length) { err.textContent = "Add at least one person."; return; }
-        S.items = list; S.people = ppl; S.merchantCol = merchantCol.checked; save(); close(); render(); toast("Saved");
+        S.items = list; S.people = ppl; S.merchantCol = merchantCol.checked; S.cfgUpd = Date.now(); save(); close(); render(); toast("Saved");
       }},"Save lists"),
       h("button",{class:"btn sec",type:"button",onclick:() => { download(`budget-log-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json"); }},"Download backup (JSON)"),
       h("label",{class:"btn sec",style:"display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px"}, "Restore from backup", restore),
       h("button",{class:"btn sec",type:"button",onclick:() => {
         if (!confirm("Mark every entry as not copied? The next “Copy new rows” will include everything.")) return;
-        S.entries.forEach(e => e.copied = false); save(); close(); render(); toast("Reset");
+        const n = Date.now(); S.entries.forEach(e => { e.copied = false; e.upd = n; }); save(); close(); render(); toast("Reset");
       }},"Mark everything as not copied"),
       h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:() => {
-        if (!confirm(`Delete ALL ${S.entries.length} entries from this phone? This cannot be undone.`)) return;
-        S.entries = []; save(); close(); render(); toast("Cleared");
+        if (!confirm(`Delete ALL ${S.entries.length} entries, on every phone? This cannot be undone.`)) return;
+        const n = Date.now(); S.entries.forEach(e => { S.dead[e.id] = n; }); S.entries = []; save(); close(); render(); toast("Cleared");
       }},"Delete all entries"),
+      sync.auth ? h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:() => { signOut(); close(); toast("Signed out of sync"); }},"Sign out of sync on this phone") : null,
       h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:close},"Close"));
   });
 }
@@ -431,9 +440,10 @@ function historyView(){
 }
 
 function render(){
+  sync.pendingRender = false;
   const app = document.getElementById("app");
   app.replaceChildren(...[
-    h("header",{}, h("h1",{}, tab === "log" ? "Budget Log" : "History"),
+    h("header",{}, h("div",{}, h("h1",{}, tab === "log" ? "Budget Log" : "History"), syncStatusEl()),
       h("button",{class:"icon","aria-label":"Settings",onclick:openSettings},"Settings")),
     memoryOnly ? h("div",{class:"card",style:"border-color:var(--warn)"},
       h("strong",{},"Can't save on this device. "), "Private browsing or blocked storage means entries vanish when you close the page. Copy them out before leaving.") : null,
@@ -448,18 +458,241 @@ function openEdit(e){
     entryForm(e, msg => { close(); render(); toast(msg); }),
     h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:() => {
       if (!confirm("Delete this entry?")) return;
-      S.entries = S.entries.filter(x => x.id !== e.id); save(); close(); render(); toast("Deleted");
+      S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted");
     }},"Delete"),
     h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:close},"Cancel")));
 }
 
+/* ---------- shared sync through Firebase (Firestore + sign-in), plain REST calls, no library ---------- */
+const FB = window.FIREBASE || {};
+const fbOn = !!(FB.apiKey && FB.projectId) && /^https?:$/.test(location.protocol);
+const AUTH_KEY = "budget-log-auth";
+const IDENTITY = FB.identityUrl || "https://identitytoolkit.googleapis.com";
+const SECURETOKEN = FB.tokenUrl || "https://securetoken.googleapis.com";
+const DOCS = (FB.firestoreUrl || "https://firestore.googleapis.com") + "/v1/projects/" + encodeURIComponent(FB.projectId || "x") + "/databases/(default)/documents";
+const DOCPATH = "projects/" + (FB.projectId || "x") + "/databases/(default)/documents";
+const COLL = "log", CFGID = "_cfg";
+const sync = {state: fbOn ? "idle" : "off", auth: null, idToken: "", exp: 0, busy: false, again: false, timer: 0, pendingRender: false, asked: false};
+try { sync.auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
+const STATUS = {idle:["",false], syncing:["Syncing…",false], ok:["Synced ✓",false], offline:["Offline · saved on this phone, will sync later",true], login:["Tap to sign in and sync",true], denied:["This account isn't allowed. Tap to sign in again",true], off:["",false]};
+function syncStatusEl(){
+  const [label, bad] = STATUS[sync.state];
+  if (!label) return null;
+  return h("button",{type:"button",id:"syncstat",class:"sync" + (bad ? " bad" : ""),onclick:() => (sync.state === "login" || sync.state === "denied") ? openLogin() : syncNow()}, label);
+}
+function setSync(state){
+  sync.state = state;
+  const old = document.getElementById("syncstat"), next = syncStatusEl();
+  if (old && next) old.replaceWith(next);
+  else if (old) old.remove();
+  else if (next) { const hd = document.querySelector("#app header > div"); if (hd) hd.append(next); }
+}
+function scheduleSync(){
+  if (sync.state === "off") return;
+  clearTimeout(sync.timer); sync.timer = setTimeout(syncNow, 700);
+}
+function signOut(){
+  sync.auth = null; sync.idToken = ""; sync.exp = 0;
+  try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  setSync("login");
+}
+class NeedLogin extends Error {}
+class Denied extends Error {}
+const post = (url, body, headers) => fetch(url, {method:"POST", headers: Object.assign({"Content-Type":"application/json"}, headers || {}), body: JSON.stringify(body)});
+function friendlyAuthError(code){
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(code)) return "Wrong email or password.";
+  if (/TOO_MANY_ATTEMPTS/.test(code)) return "Too many tries. Wait a few minutes.";
+  if (/USER_DISABLED/.test(code)) return "That account is disabled.";
+  return "Couldn't sign in (" + code + ").";
+}
+async function fbSignIn(email, password){
+  const r = await post(IDENTITY + "/v1/accounts:signInWithPassword?key=" + encodeURIComponent(FB.apiKey), {email, password, returnSecureToken:true});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(friendlyAuthError((d.error && d.error.message) || String(r.status)));
+  sync.idToken = d.idToken; sync.exp = Date.now() + (Number(d.expiresIn) || 3600) * 1000;
+  sync.auth = {refresh: d.refreshToken, email};
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(sync.auth)); } catch (e) {}
+}
+async function getToken(force){
+  if (!sync.auth) throw new NeedLogin();
+  if (!force && sync.idToken && Date.now() < sync.exp - 60000) return sync.idToken;
+  const r = await fetch(SECURETOKEN + "/v1/token?key=" + encodeURIComponent(FB.apiKey), {method:"POST",
+    headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"grant_type=refresh_token&refresh_token=" + encodeURIComponent(sync.auth.refresh)});
+  if (r.status === 400 || r.status === 401) throw new NeedLogin();        // password changed, account removed, token revoked
+  if (!r.ok) throw new Error("token " + r.status);
+  const d = await r.json();
+  sync.idToken = d.id_token; sync.exp = Date.now() + (Number(d.expires_in) || 3600) * 1000;
+  if (d.refresh_token && d.refresh_token !== sync.auth.refresh) {
+    sync.auth.refresh = d.refresh_token;
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(sync.auth)); } catch (e) {}
+  }
+  return sync.idToken;
+}
+async function api(path, body){
+  for (let tries = 0; tries < 2; tries++) {
+    const tok = await getToken(tries > 0);
+    const r = await post(DOCS + path, body, {Authorization: "Bearer " + tok});
+    if (r.status === 401 && tries === 0) continue;
+    if (r.status === 401) throw new NeedLogin();
+    if (r.status === 403) throw new Denied();
+    if (!r.ok) throw new Error("firestore " + r.status);
+    return r.json();
+  }
+}
+/* Firestore value encoding */
+const sv = v => ({stringValue: String(v || "")});
+const iv = v => ({integerValue: String(Math.trunc(v || 0))});
+function entryFields(e){
+  return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
+    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), deleted:{booleanValue:false}};
+}
+const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
+const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol},
+  items:{arrayValue:{values:S.items.map(sv)}}, people:{arrayValue:{values:S.people.map(sv)}}});
+const fStr = (f, k) => f[k] && f[k].stringValue != null ? f[k].stringValue : "";
+const fNum = (f, k) => f[k] && f[k].integerValue != null ? Number(f[k].integerValue) : 0;
+const fArr = (f, k) => ((f[k] && f[k].arrayValue && f[k].arrayValue.values) || []).map(x => x.stringValue || "");
+function decodeDoc(doc){
+  const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop();
+  if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), upd:fNum(f,"upd")}};
+  if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
+  return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+}
+const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
+
+/* Pull everything changed since the last sync. Delivery uses the server's own clock (srv), so phones with wrong clocks still receive each other's entries. */
+async function pull(){
+  const got = [];
+  let after = S.cursor ? Date.parse(S.cursor) - 5000 : 0, maxSrv = S.cursor ? Date.parse(S.cursor) : 0;
+  for (let page = 0; page < 40; page++) {
+    const q = {from:[{collectionId:COLL}], orderBy:[{field:{fieldPath:"srv"},direction:"ASCENDING"}], limit:500};
+    if (after) q.where = {fieldFilter:{field:{fieldPath:"srv"},op:"GREATER_THAN",value:{timestampValue:new Date(after).toISOString()}}};
+    const rows = (await api(":runQuery", {structuredQuery:q})).filter(x => x.document);
+    let top = after;
+    for (const x of rows) { got.push(decodeDoc(x.document)); top = Math.max(top, srvMs(x.document)); maxSrv = Math.max(maxSrv, srvMs(x.document)); }
+    if (rows.length < 500 || top <= after) break;
+    after = top;
+  }
+  if (maxSrv) S.cursor = new Date(maxSrv).toISOString();
+  return got;
+}
+async function pushLocal(){
+  const writes = [], marks = [];
+  const add = (id, fields, upd) => {
+    writes.push({update:{name:`${DOCPATH}/${COLL}/${id}`, fields}, updateTransforms:[{fieldPath:"srv", setToServerValue:"REQUEST_TIME"}]});
+    marks.push([id, upd]);
+  };
+  const byId = new Map(S.entries.map(e => [e.id, e]));
+  for (const e of S.entries) {
+    const d = S.dead[e.id];
+    if (d != null && d >= (e.upd || 0)) continue;                 // a newer deletion wins; sent below
+    if (S.pushed[e.id] !== (e.upd || 0)) add(e.id, entryFields(Object.assign({}, e, {upd: e.upd || 0})), e.upd || 0);
+  }
+  for (const [id, upd] of Object.entries(S.dead)) {
+    const e = byId.get(id);
+    if (e && (e.upd || 0) > upd) continue;
+    if (S.pushed[id] !== upd) add(id, tombFields(id, upd), upd);
+  }
+  if (S.cfgUpd > 0 && S.pushed[CFGID] !== S.cfgUpd) add(CFGID, cfgFields(), S.cfgUpd);
+  for (let i = 0; i < writes.length; i += 200) {
+    await api(":commit", {writes: writes.slice(i, i + 200)});
+    marks.slice(i, i + 200).forEach(([id, upd]) => { S.pushed[id] = upd; });
+  }
+}
+async function syncNow(){
+  if (sync.state === "off") return;
+  if (sync.busy) { sync.again = true; return; }
+  sync.busy = true; setSync("syncing");
+  let next = "offline";
+  try {
+    const docs = await pull();
+    const m = {entries:[], dead:{}, cfg:null};
+    for (const d of docs) {
+      S.pushed[d.id] = d.upd;
+      if (d.kind === "entry") m.entries.push(d.entry);
+      else if (d.kind === "dead") m.dead[d.id] = d.upd;
+      else if (d.cfg.people.length) m.cfg = d.cfg;
+    }
+    applyRemote(m);
+    await pushLocal();
+    saveLocal();
+    next = "ok";
+  } catch (e) {
+    if (e instanceof NeedLogin) { next = "login"; if (sync.auth) signOut(); if (!sync.asked) { sync.asked = true; setTimeout(openLogin, 0); } }
+    else if (e instanceof Denied) next = "denied";
+    else next = "offline";
+  }
+  sync.busy = false;
+  setSync(next);
+  if (sync.again) { sync.again = false; scheduleSync(); }
+  else if (sync.pendingRender) renderIfIdle();
+}
+
+// Merge the server's copy into ours. Newer `upd` wins; a deletion beats an older edit. Local objects are updated in place so an open edit sheet keeps working.
+function applyRemote(m){
+  if (!m || !Array.isArray(m.entries)) return;
+  const byId = new Map(S.entries.map(e => [e.id, e]));
+  let changed = false;
+  for (const r of m.entries) {
+    const l = byId.get(r.id);
+    if (!l) { byId.set(r.id, r); changed = true; }
+    else if ((r.upd || 0) > (l.upd || 0)) { Object.assign(l, r); changed = true; }
+  }
+  const dead = Object.assign({}, S.dead);
+  for (const [k, v] of Object.entries(m.dead || {})) if ((dead[k] || 0) < v) dead[k] = v;
+  for (const [k, t] of Object.entries(dead)) {
+    const e = byId.get(k);
+    if (e && t >= (e.upd || 0)) { byId.delete(k); changed = true; }
+  }
+  const c = m.cfg;
+  if (c && Array.isArray(c.items) && Array.isArray(c.people) && c.people.length && (c.upd || 0) > (S.cfgUpd || 0)) {
+    S.items = c.items; S.people = c.people; S.merchantCol = !!c.merchantCol; S.cfgUpd = c.upd; changed = true;
+  }
+  S.entries = [...byId.values()]; S.dead = dead;
+  saveLocal();
+  if (changed) renderIfIdle();
+}
+// Don't rebuild the screen under someone's thumb: wait while a sheet is open, a field is focused or the new-entry form has text in it.
+function renderIfIdle(){
+  const a = document.activeElement;
+  const typing = a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
+  const dirty = [...document.querySelectorAll("#app form .amount, #app form textarea, #app form input[maxlength]")].some(f => f.value);
+  if (document.querySelector(".overlay") || typing || dirty) { sync.pendingRender = true; return; }
+  render();
+}
+function openLogin(){
+  if (document.querySelector(".overlay")) return;
+  openSheet("Sign in", close => {
+    const err = h("p",{class:"err",role:"alert"});
+    const email = h("input",{type:"email",autocomplete:"username",autocapitalize:"none",autocorrect:"off",spellcheck:"false",enterkeyhint:"next","aria-label":"Email",value:(sync.auth && sync.auth.email) || ""});
+    const pass = h("input",{type:"password",autocomplete:"current-password",enterkeyhint:"go","aria-label":"Password"});
+    const go = async ev => {
+      ev.preventDefault();
+      if (!email.value.trim() || !pass.value) { err.textContent = "Enter the email and password."; return; }
+      err.textContent = "";
+      try { await fbSignIn(email.value.trim(), pass.value); close(); toast("Signed in"); syncNow(); }
+      catch (e) { err.textContent = /Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? "Can't reach the internet." : e.message; }
+    };
+    return h("form",{onsubmit:go},
+      h("p",{class:"muted",style:"margin-top:0"},"Sign in with the account you made in Firebase. Entries stay on this phone and sync once you're signed in."),
+      h("label",{class:"f"}, h("span",{},"Email"), email),
+      h("label",{class:"f"}, h("span",{},"Password"), pass), err,
+      h("button",{class:"btn",type:"submit"},"Sign in"),
+      h("button",{class:"btn sec",type:"button",onclick:close},"Not now"));
+  });
+}
+
 render();
+syncNow();
+setInterval(() => { if (!document.hidden) syncNow(); }, 30000);
+window.addEventListener("online", () => syncNow());
 // If the app stays open past midnight, an untouched Date box moves on to the new day
 function refreshToday(){
   const d = document.querySelector("#app form input[type=date]");
   if (d && !d.dataset.touched && d.value !== localISO()) d.value = localISO();
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshToday(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshToday(); syncNow(); } });
 window.addEventListener("pageshow", refreshToday);
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
