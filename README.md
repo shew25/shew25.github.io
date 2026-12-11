@@ -73,6 +73,11 @@ first time you sign in.
   and copied as a final column "Added by", after "Logged at". It's separate from "Paid by". Turn it off in Settings if you don't want the column.
   Entries made before this update have it blank.
 
+* **Sub Category:** when the Item is Unplanned, a Sub Category box appears (it suggests ones you used before). It is copied as its own
+  column right after Item, so the copied rows follow: Date, Item, Sub Category, Description, Amount, Paid by, Settled on, Logged at, Added by.
+* **Settled on** is no longer asked for. The column stays in the copied rows (blank for new entries) so the paste still lines up with Actuals.
+* A small confirmation card ("Added" with the amount and item) appears for about a second and a half after you add or save an entry.
+
 ## How it behaves
 
 * Entries are saved on the phone first, so logging works with no signal. They sync when the phone is online.

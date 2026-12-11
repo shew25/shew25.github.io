@@ -81,6 +81,13 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;
 .sheet h3{margin:0 0 12px;font-size:18px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);background:#14201f;color:#fff;
   padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;max-width:90vw;text-align:center}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#14201f;color:#fff;border-radius:22px;padding:18px 28px;z-index:30;text-align:center;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);pointer-events:none;max-width:80vw;animation:popin .18s ease-out}
+.pop .tick{font-size:36px;line-height:1;color:#7be0a8}
+.pop b{display:block;font-size:17px;margin-top:6px}
+.pop span{display:block;font-size:14px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}
+@keyframes popin{from{opacity:0;transform:translate(-50%,-46%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom)}
 .tabbar button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -172,6 +179,18 @@ function toast(msg){
   toastTimer = setTimeout(() => toastEl && toastEl.remove(), 3200);
 }
 
+// Small confirmation card in the middle of the screen, gone after about 1.6 seconds. It never blocks taps.
+let popEl = null, popTimer = 0;
+function popup(title, line){
+  if (popEl) popEl.remove();
+  popEl = h("div",{class:"pop",role:"status","aria-live":"polite"}, h("div",{class:"tick","aria-hidden":"true"},"✓"), h("b",{},title), line ? h("span",{},line) : null);
+  document.body.append(popEl);
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+  clearTimeout(popTimer);
+  popTimer = setTimeout(() => { if (popEl) popEl.remove(); popEl = null; }, 1600);
+}
+const entryLine = e => `${e.cents < 0 ? "−" : "+"}₱${money(e.cents)} · ${e.item || "Unplanned"}${e.sub ? " · " + e.sub : ""}`;
+
 /* ---------- overlays ---------- */
 function openSheet(title, body){
   const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
@@ -201,12 +220,19 @@ function entryForm(entry, done){
     const bt = h("button",{type:"button","aria-pressed":"false",onclick:() => { item.value = value; syncQuick(); }}, label);
     bt.dataset.value = value; return bt;
   });
-  const syncQuick = () => quickBtns.forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.value === item.value)));
+  const syncQuick = () => { quickBtns.forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.value === item.value))); syncSub(); };
   item.addEventListener("change", syncQuick);
   const merchants = [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.merchant).filter(Boolean))].slice(0,40);
   const listId = "m" + uid();
   const merchant = h("input",{maxlength:"80",autocomplete:"off",enterkeyhint:"next",list:listId,placeholder:"Where? e.g. Jollibee, Shopee (optional)",value: editing ? (entry.merchant || "") : ""});
   const merchantList = h("datalist",{id:listId}, merchants.map(m => h("option",{value:m})));
+  const subs = [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.sub).filter(Boolean))].slice(0,40);
+  const subListId = "s" + uid();
+  const sub = h("input",{maxlength:"60",autocomplete:"off",enterkeyhint:"next",list:subListId,placeholder:"e.g. Dining out, Medical, Gift",value: editing ? (entry.sub || "") : ""});
+  const subList = h("datalist",{id:subListId}, subs.map(m => h("option",{value:m})));
+  const subWrap = h("label",{class:"f"}, h("span",{},"Subcategory (for Unplanned)"), sub, subList);
+  const syncSub = () => { subWrap.style.display = item.value === UNPLANNED ? "" : "none"; };
+  item.addEventListener("change", syncSub);
   const desc = h("textarea",{class:"notes",rows:"2",maxlength:"400",placeholder:"Notes (optional). Return adds a new line.",value: editing ? entry.desc : ""});
   const date = h("input",{type:"date",value: editing ? entry.date : localISO()});   // new entries always start on today
   if (!editing) date.addEventListener("input", () => { date.dataset.touched = "1"; });
@@ -214,8 +240,6 @@ function entryForm(entry, done){
   if (editing && entry.paidBy && !S.people.includes(entry.paidBy)) paid.append(h("option",{value:entry.paidBy},entry.paidBy));
   if (editing) paid.value = entry.paidBy || SHARED;
   else if (S.me && S.people.includes(S.me)) paid.value = S.me;     // this phone's owner is the default payer
-  const settled = h("input",{type:"date",value: editing ? (entry.settledOn || "") : ""});
-  const settledWrap = h("label",{class:"f"}, h("span",{},"Settled on (when you were paid back)"), settled);
   const copied = editing ? h("input",{type:"checkbox",checked:entry.copied ? "" : null,style:"width:22px;min-height:22px;margin-right:8px"}) : null;
   if (copied) copied.checked = !!entry.copied;
   const outBtn = h("button",{type:"button",class:"out","aria-pressed":"false"},"Expense (−)");
@@ -225,8 +249,7 @@ function entryForm(entry, done){
   inBtn.onclick = () => { type = "in"; syncType(); };
   syncType();
   const isPerson = () => paid.value !== "" && paid.value !== SHARED;
-  const syncPaid = () => { settledWrap.style.display = isPerson() ? "" : "none"; };
-  paid.addEventListener("change", syncPaid); syncPaid();
+  syncSub();
 
   const form = h("form",{novalidate:"",onsubmit:ev => {
     ev.preventDefault();
@@ -235,25 +258,26 @@ function entryForm(entry, done){
     if (!item.value) { err.textContent = "Choose an item (or Unplanned)."; item.focus(); return; }
     if (!date.value) { err.textContent = "Pick a date."; return; }
     if (!paid.value) { err.textContent = "Choose who paid (or Shared)."; paid.focus(); return; }
-    if (isPerson() && settled.value && settled.value < date.value) { err.textContent = "“Settled on” can't be before the date."; return; }
     const rec = {
       date: date.value, cents: type === "out" ? -c : c, item: item.value === UNPLANNED ? "" : item.value, merchant: cleanText(merchant.value), desc: normText(desc.value),
-      paidBy: isPerson() ? paid.value : "", settledOn: isPerson() && settled.value ? settled.value : "",
+      paidBy: isPerson() ? paid.value : "", settledOn: editing && isPerson() ? (entry.settledOn || "") : "",   // the field is gone; old values are kept
+      sub: item.value === UNPLANNED ? cleanText(sub.value) : "",
     };
     if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now(); }
     else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, addedBy: S.me && S.people.includes(S.me) ? S.me : "", ...rec}); S.type = type; }
-    save(); err.textContent = ""; done(editing ? "Saved" : "Added");
+    const saved = editing ? entry : S.entries[S.entries.length - 1];
+    save(); err.textContent = ""; done(editing ? "Saved" : "Added", saved);
   }},
     h("div",{class:"seg"}, outBtn, inBtn),
     h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
     h("label",{class:"f"}, h("span",{},"Item *"), item),
     quickBtns.length ? h("div",{class:"recent","aria-label":"Quick items"}, quickBtns) : null,
+    subWrap,
     h("label",{class:"f"}, h("span",{},"Merchant"), merchant, merchantList),
     h("label",{class:"f"}, h("span",{},"Description"), desc),
     h("div",{class:"row2"},
       h("label",{class:"f"}, h("span",{},"Date"), date),
       h("label",{class:"f"}, h("span",{},"Paid by *"), paid)),
-    settledWrap,
     editing ? h("label",{class:"f",style:"display:flex;align-items:center"}, copied, "Already copied to the spreadsheet") : null,
     err,
     h("button",{class:"btn",type:"submit"}, editing ? "Save changes" : "Add entry"));
@@ -270,9 +294,11 @@ function entryForm(entry, done){
 /* ---------- export ---------- */
 const sortedAsc = list => [...list].sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
 function rowCells(e){
-  // Actuals column order: Date, Item, [Merchant,] Description, Amount, Paid by, Settled on
+  // Actuals column order: Date, Item, Sub Category, [Merchant,] Description, Amount, Paid by, Settled on, Logged at, Added by
   const merchant = cleanText(e.merchant), notes = normText(e.desc);
-  const mid = S.merchantCol ? [merchant, notes] : [[merchant, notes].filter(Boolean).join(merchant && notes ? ": " : "")];
+  const sub = cleanText(e.sub);
+  const text = [S.merchantCol ? "" : merchant, notes].filter(Boolean).join(": ");   // with no Merchant column, the merchant goes in front of the description
+  const mid = S.merchantCol ? [sub, merchant, text] : [sub, text];
   return [e.date, cleanText(e.item) || (S.tagUnplanned ? "Unplanned" : ""), ...mid, (e.cents/100).toFixed(2), cleanText(e.paidBy), e.settledOn || "", ...(S.loggedCol ? [loggedAt(e.ts)] : []), ...(S.addedByCol ? [cleanText(e.addedBy)] : [])];
 }
 // When the entry was typed in, in this phone's local time, e.g. 2026-12-09 13:54 (Excel and Sheets read it as a date and time)
@@ -287,7 +313,7 @@ const rowTSV = e => rowCells(e).map(tsvCell).join("\t");
 const toTSV = list => sortedAsc(list).map(rowTSV).join("\n");
 function csvCell(s){ s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
 function toCSV(list){
-  const head = (S.merchantCol ? ["Date","Item","Merchant","Description","Amount","Paid by","Settled on"] : ["Date","Item","Description","Amount","Paid by","Settled on"]).concat(S.loggedCol ? ["Logged at"] : [], S.addedByCol ? ["Added by"] : []);
+  const head = (S.merchantCol ? ["Date","Item","Sub Category","Merchant","Description","Amount","Paid by","Settled on"] : ["Date","Item","Sub Category","Description","Amount","Paid by","Settled on"]).concat(S.loggedCol ? ["Logged at"] : [], S.addedByCol ? ["Added by"] : []);
   return [head, ...sortedAsc(list).map(rowCells)].map(r => r.map(csvCell).join(",")).join("\r\n");
 }
 function download(name, text, type){
@@ -346,7 +372,7 @@ function openSettings(){
       h("label",{class:"f"}, h("span",{},"Items (one per line, spelled exactly like the Items tab)"), items),
       h("label",{class:"f"}, h("span",{},"People for “Paid by” (separate with commas)"), people),
       h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, merchantCol,
-        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Copy Merchant as its own column. First add a Merchant column between Item and Description in Actuals. Off = merchant is put in front of the description.")),
+        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Copy Merchant as its own column. First add a Merchant column between Sub Category and Description in Actuals. Off = merchant is put in front of the description.")),
       h("label",{class:"f"}, h("span",{},"This phone belongs to (the default for “Paid by”)"), meSel),
       h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, tagUnp,
         h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Write “Unplanned” in the Item column for entries that aren't on your list. Off = leave that cell blank.")),
@@ -387,7 +413,7 @@ function entryRow(e){
   return h("button",{class:"entry",type:"button",onclick:() => openEdit(e)},
     h("span",{class:"dot" + (e.copied ? " done" : ""),title:e.copied ? "Copied" : "Not copied yet"}),
     h("span",{class:"main"},
-      h("div",{class:"t"}, e.item || "Unplanned", e.paidBy ? h("span",{class:"chip"},"Paid by " + e.paidBy + (e.settledOn ? " ✓" : "")) : null),
+      h("div",{class:"t"}, e.item || ("Unplanned" + (e.sub ? " · " + e.sub : "")), e.paidBy ? h("span",{class:"chip"},"Paid by " + e.paidBy + (e.settledOn ? " ✓" : "")) : null),
       (e.merchant || e.desc) ? h("div",{class:"s"}, [e.merchant, oneLine(e.desc)].filter(Boolean).join(" · ")) : null),
     h("span",{class:"a " + (e.cents < 0 ? "out" : "in")}, (e.cents < 0 ? "−" : "+") + "₱" + money(e.cents)));
 }
@@ -404,7 +430,7 @@ function dayList(list, emptyMsg){
 function logView(){
   const notCopied = S.entries.filter(e => !e.copied);
   const sum = notCopied.reduce((t,e) => t + e.cents, 0);
-  const form = entryForm(null, msg => { toast(msg); render(); });
+  const form = entryForm(null, (msg, e) => { render(); popup(msg, e ? entryLine(e) : ""); });
   return [
     h("section",{class:"card","aria-label":"New entry"}, h("h2",{},"New entry"), form),
     h("section",{class:"card","aria-label":"Export"}, h("h2",{},"Send to your spreadsheet"),
@@ -476,7 +502,7 @@ function render(){
 function openEdit(e){
   openSheet("Edit entry", close => h("div",{},
     e.ts ? h("p",{class:"muted",style:"margin:-6px 0 12px"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "")) : null,
-    entryForm(e, msg => { close(); render(); toast(msg); }),
+    entryForm(e, (msg, ent) => { close(); render(); popup(msg, ent ? entryLine(ent) : ""); }),
     h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:() => {
       if (!confirm("Delete this entry?")) return;
       S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted");
@@ -493,11 +519,12 @@ const SECURETOKEN = FB.tokenUrl || "https://securetoken.googleapis.com";
 const DOCS = (FB.firestoreUrl || "https://firestore.googleapis.com") + "/v1/projects/" + encodeURIComponent(FB.projectId || "x") + "/databases/(default)/documents";
 const DOCPATH = "projects/" + (FB.projectId || "x") + "/databases/(default)/documents";
 const COLL = "log", CFGID = "_cfg";
-const sync = {state: fbOn ? "idle" : "off", auth: null, idToken: "", exp: 0, busy: false, again: false, timer: 0, pendingRender: false, asked: false};
+const sync = {state: fbOn ? "idle" : "off", err: "", auth: null, idToken: "", exp: 0, busy: false, again: false, timer: 0, pendingRender: false, asked: false};
 try { sync.auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
 const STATUS = {idle:["",false], syncing:["Syncing…",false], ok:["Synced ✓",false], offline:["Offline · saved on this phone, will sync later",true], login:["Tap to sign in and sync",true], denied:["This account isn't allowed. Tap to sign in again",true], off:["",false]};
 function syncStatusEl(){
-  const [label, bad] = STATUS[sync.state];
+  let [label, bad] = STATUS[sync.state] || ["", false];
+  if (sync.state === "error") [label, bad] = [`Sync problem: ${sync.err}. Tap to retry`, true];
   if (!label) return null;
   return h("button",{type:"button",id:"syncstat",class:"sync" + (bad ? " bad" : ""),onclick:() => (sync.state === "login" || sync.state === "denied") ? openLogin() : syncNow()}, label);
 }
@@ -564,7 +591,11 @@ async function api(path, body){
     if (r.status === 401 && tries === 0) continue;
     if (r.status === 401) throw new NeedLogin();
     if (r.status === 403) throw new Denied();
-    if (!r.ok) throw new Error("firestore " + r.status);
+    if (!r.ok) {
+      let why = "";
+      try { const j = await r.json(); why = (j.error && (j.error.message || j.error.status)) || ""; } catch (e) {}
+      throw new Error(("Firestore " + r.status + (why ? " " + why : "")).slice(0, 110));
+    }
     return r.json();
   }
 }
@@ -573,7 +604,7 @@ const sv = v => ({stringValue: String(v || "")});
 const iv = v => ({integerValue: String(Math.trunc(v || 0))});
 function entryFields(e){
   return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
-    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), deleted:{booleanValue:false}};
+    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), sub:sv(e.sub), deleted:{booleanValue:false}};
 }
 const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
 const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol},
@@ -586,7 +617,7 @@ function decodeDoc(doc){
   if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), upd:fNum(f,"upd")}};
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
-    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
 
@@ -650,7 +681,8 @@ async function syncNow(){
   } catch (e) {
     if (e instanceof NeedLogin) { next = "login"; if (sync.auth) signOut(); if (!sync.asked) { sync.asked = true; setTimeout(openLogin, 0); } }
     else if (e instanceof Denied) next = "denied";
-    else next = "offline";
+    else if (e instanceof TypeError || !navigator.onLine) next = "offline";      // no connection
+    else { next = "error"; sync.err = String(e && e.message || e).slice(0, 110); }   // the server answered with an error: show it
   }
   sync.busy = false;
   setSync(next);

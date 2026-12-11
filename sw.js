@@ -1,5 +1,5 @@
 // Keeps the app opening offline: serve the saved copy first, refresh it in the background.
-const CACHE = "budget-log-fb4";
+const CACHE = "budget-log-fb7";
 const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/icon.svg"];
 
 self.addEventListener("install", e => {
