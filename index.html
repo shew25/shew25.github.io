@@ -145,7 +145,7 @@ function niceDay(iso){
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
 function load(){
-  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", type:"out", date:null, merchantCol:false});
+  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, type:"out", date:null, merchantCol:false});
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
@@ -213,6 +213,7 @@ function entryForm(entry, done){
   const paid = h("select",{"aria-label":"Paid by","aria-required":"true"}, h("option",{value:""},"Select…"), h("option",{value:SHARED},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
   if (editing && entry.paidBy && !S.people.includes(entry.paidBy)) paid.append(h("option",{value:entry.paidBy},entry.paidBy));
   if (editing) paid.value = entry.paidBy || SHARED;
+  else if (S.me && S.people.includes(S.me)) paid.value = S.me;     // this phone's owner is the default payer
   const settled = h("input",{type:"date",value: editing ? (entry.settledOn || "") : ""});
   const settledWrap = h("label",{class:"f"}, h("span",{},"Settled on (when you were paid back)"), settled);
   const copied = editing ? h("input",{type:"checkbox",checked:entry.copied ? "" : null,style:"width:22px;min-height:22px;margin-right:8px"}) : null;
@@ -240,7 +241,7 @@ function entryForm(entry, done){
       paidBy: isPerson() ? paid.value : "", settledOn: isPerson() && settled.value ? settled.value : "",
     };
     if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now(); }
-    else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, ...rec}); S.type = type; }
+    else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, addedBy: S.me && S.people.includes(S.me) ? S.me : "", ...rec}); S.type = type; }
     save(); err.textContent = ""; done(editing ? "Saved" : "Added");
   }},
     h("div",{class:"seg"}, outBtn, inBtn),
@@ -272,7 +273,13 @@ function rowCells(e){
   // Actuals column order: Date, Item, [Merchant,] Description, Amount, Paid by, Settled on
   const merchant = cleanText(e.merchant), notes = normText(e.desc);
   const mid = S.merchantCol ? [merchant, notes] : [[merchant, notes].filter(Boolean).join(merchant && notes ? ": " : "")];
-  return [e.date, cleanText(e.item), ...mid, (e.cents/100).toFixed(2), cleanText(e.paidBy), e.settledOn || ""];
+  return [e.date, cleanText(e.item) || (S.tagUnplanned ? "Unplanned" : ""), ...mid, (e.cents/100).toFixed(2), cleanText(e.paidBy), e.settledOn || "", ...(S.loggedCol ? [loggedAt(e.ts)] : []), ...(S.addedByCol ? [cleanText(e.addedBy)] : [])];
+}
+// When the entry was typed in, in this phone's local time, e.g. 2026-12-09 13:54 (Excel and Sheets read it as a date and time)
+function loggedAt(ts){
+  if (!ts) return "";
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 // A cell with a line break or quote is wrapped in quotes, so Excel and Sheets keep it in ONE cell
 const tsvCell = c => /[\n"]/.test(c) ? '"' + c.replace(/"/g,'""') + '"' : c;
@@ -280,7 +287,7 @@ const rowTSV = e => rowCells(e).map(tsvCell).join("\t");
 const toTSV = list => sortedAsc(list).map(rowTSV).join("\n");
 function csvCell(s){ s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
 function toCSV(list){
-  const head = S.merchantCol ? ["Date","Item","Merchant","Description","Amount","Paid by","Settled on"] : ["Date","Item","Description","Amount","Paid by","Settled on"];
+  const head = (S.merchantCol ? ["Date","Item","Merchant","Description","Amount","Paid by","Settled on"] : ["Date","Item","Description","Amount","Paid by","Settled on"]).concat(S.loggedCol ? ["Logged at"] : [], S.addedByCol ? ["Added by"] : []);
   return [head, ...sortedAsc(list).map(rowCells)].map(r => r.map(csvCell).join(",")).join("\r\n");
 }
 function download(name, text, type){
@@ -316,6 +323,11 @@ function openSettings(){
     const items = h("textarea",{"aria-label":"Items, one per line"}, S.items.join("\n"));
     const people = h("input",{value:S.people.join(", "),"aria-label":"People"});
     const merchantCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); merchantCol.checked = !!S.merchantCol;
+    const meSel = h("select",{"aria-label":"This phone belongs to"}, h("option",{value:""},"Nobody (choose each time)"), ...S.people.map(n => h("option",{value:n},n)));
+    meSel.value = S.people.includes(S.me) ? S.me : "";
+    const loggedCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); loggedCol.checked = !!S.loggedCol;
+    const tagUnp = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); tagUnp.checked = !!S.tagUnplanned;
+    const addedCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); addedCol.checked = !!S.addedByCol;
     const err = h("p",{class:"err",role:"alert"});
     const restore = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => {
       const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
@@ -325,7 +337,7 @@ function openSettings(){
         if (!confirm(`Replace everything here with this backup (${d.entries.length} entries)?`)) return;
         const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
         S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
-        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
+        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
         S.entries.forEach(x => { x.upd = now; delete S.dead[x.id]; });
         save(); close(); render(); toast("Backup restored");
       } catch (e) { err.textContent = "That file isn't a backup from this app."; }
@@ -335,8 +347,16 @@ function openSettings(){
       h("label",{class:"f"}, h("span",{},"People for “Paid by” (separate with commas)"), people),
       h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, merchantCol,
         h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Copy Merchant as its own column. First add a Merchant column between Item and Description in Actuals. Off = merchant is put in front of the description.")),
+      h("label",{class:"f"}, h("span",{},"This phone belongs to (the default for “Paid by”)"), meSel),
+      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, tagUnp,
+        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Write “Unplanned” in the Item column for entries that aren't on your list. Off = leave that cell blank.")),
+      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, addedCol,
+        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add an “Added by” column after “Logged at” (who typed the entry in: the person chosen in “This phone belongs to”).")),
+      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, loggedCol,
+        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add a “Logged at” column at the end of copied rows (the date and time you typed the entry in). Turn off if your sheet has no spare column there.")),
       err,
       h("button",{class:"btn",type:"button",onclick:() => {
+        S.me = meSel.value; S.loggedCol = loggedCol.checked; S.tagUnplanned = tagUnp.checked; S.addedByCol = addedCol.checked;
         const list = [...new Set(items.value.split("\n").map(cleanText).filter(Boolean))];
         const ppl = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))];
         if (!ppl.length) { err.textContent = "Add at least one person."; return; }
@@ -455,6 +475,7 @@ function render(){
 }
 function openEdit(e){
   openSheet("Edit entry", close => h("div",{},
+    e.ts ? h("p",{class:"muted",style:"margin:-6px 0 12px"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "")) : null,
     entryForm(e, msg => { close(); render(); toast(msg); }),
     h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:() => {
       if (!confirm("Delete this entry?")) return;
@@ -505,6 +526,13 @@ function friendlyAuthError(code){
   if (/USER_DISABLED/.test(code)) return "That account is disabled.";
   return "Couldn't sign in (" + code + ").";
 }
+// First sign-in on a phone: if the email contains one of the names in your People list, that person becomes the default payer
+function guessMe(){
+  if (S.me || !sync.auth || !sync.auth.email) return;
+  const em = sync.auth.email.toLowerCase();
+  const hit = S.people.filter(n => n.length > 1 && em.includes(n.toLowerCase()));
+  if (hit.length === 1) { S.me = hit[0]; saveLocal(); }
+}
 async function fbSignIn(email, password){
   const r = await post(IDENTITY + "/v1/accounts:signInWithPassword?key=" + encodeURIComponent(FB.apiKey), {email, password, returnSecureToken:true});
   const d = await r.json().catch(() => ({}));
@@ -512,6 +540,7 @@ async function fbSignIn(email, password){
   sync.idToken = d.idToken; sync.exp = Date.now() + (Number(d.expiresIn) || 3600) * 1000;
   sync.auth = {refresh: d.refreshToken, email};
   try { localStorage.setItem(AUTH_KEY, JSON.stringify(sync.auth)); } catch (e) {}
+  guessMe();
 }
 async function getToken(force){
   if (!sync.auth) throw new NeedLogin();
@@ -544,7 +573,7 @@ const sv = v => ({stringValue: String(v || "")});
 const iv = v => ({integerValue: String(Math.trunc(v || 0))});
 function entryFields(e){
   return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
-    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), deleted:{booleanValue:false}};
+    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), deleted:{booleanValue:false}};
 }
 const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
 const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol},
@@ -557,7 +586,7 @@ function decodeDoc(doc){
   if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), upd:fNum(f,"upd")}};
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
-    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
 
@@ -683,6 +712,7 @@ function openLogin(){
   });
 }
 
+guessMe();
 render();
 syncNow();
 setInterval(() => { if (!document.hidden) syncNow(); }, 30000);

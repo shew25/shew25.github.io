@@ -10,6 +10,8 @@ Time needed: about 20 minutes. You need a Google account and the GitHub site you
 
 ## Part 1: Create the Firebase project
 
+Note: Google has reorganised the console menu. There may be no "Build" item. Look under **Security > Authentication** and **Databases & Storage > Firestore Database**, or use the "Search for products" box.
+
 1. Go to https://console.firebase.google.com and sign in with a Google account.
 2. **Create a project** (or "Add project"). Name it anything, for example `budget-log`. Turn **off** Google Analytics. Create.
 3. **Turn on sign-in.** Left menu: **Build > Authentication > Get started > Sign-in method > Email/Password > Enable > Save.**
@@ -56,6 +58,20 @@ first time you sign in.
 2. A "Sign in" box appears. Enter your email and password from Part 1.
 3. Under the title you should see **Synced ✓**. Do the same on your partner's phone with her account.
 4. Try it: add an entry on one phone, wait a few seconds, then reopen the app on the other phone. It should appear.
+
+## Default payer and the "Logged at" time
+
+* **Settings > This phone belongs to:** choose your name. New entries then start with you in "Paid by". The app also guesses it
+  at sign-in when your email contains one of the names in the People list. This is saved on each phone separately.
+* Every entry records the date and time it was typed in. It appears at the top of the Edit screen, and is copied as a
+  last column called "Logged at" (for example `2026-12-09 13:54`). Turn it off in Settings if your sheet has no spare column there.
+
+* **Unplanned tag:** entries logged as Unplanned are copied with the word "Unplanned" in the Item column (CSV and paste).
+  Turn it off in Settings to leave that cell blank instead.
+
+* **Added by:** each new entry remembers who typed it in (the person chosen in "This phone belongs to"). It is shown on the Edit screen
+  and copied as a final column "Added by", after "Logged at". It's separate from "Paid by". Turn it off in Settings if you don't want the column.
+  Entries made before this update have it blank.
 
 ## How it behaves
 
