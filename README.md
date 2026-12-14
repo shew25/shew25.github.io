@@ -78,6 +78,9 @@ first time you sign in.
 * **Settled on** is no longer asked for. The column stays in the copied rows (blank for new entries) so the paste still lines up with Actuals.
 * A small confirmation card ("Added" with the amount and item) appears for about a second and a half after you add or save an entry.
 
+* **Delete copied entries** (Settings): removes only the entries already marked as copied, on every phone, and keeps the ones you haven't copied yet.
+  "Delete all entries" is still there for a full clear.
+
 ## How it behaves
 
 * Entries are saved on the phone first, so logging works with no signal. They sync when the phone is online.

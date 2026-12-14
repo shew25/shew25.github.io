@@ -395,6 +395,12 @@ function openSettings(){
         const n = Date.now(); S.entries.forEach(e => { e.copied = false; e.upd = n; }); save(); close(); render(); toast("Reset");
       }},"Mark everything as not copied"),
       h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:() => {
+        const done = S.entries.filter(e => e.copied);
+        if (!done.length) { toast("No copied entries to delete."); return; }
+        if (!confirm(`Delete the ${done.length} entr${done.length > 1 ? "ies" : "y"} already marked as copied, on every phone? Entries not yet copied are kept. This cannot be undone.`)) return;
+        const n = Date.now(); done.forEach(e => { S.dead[e.id] = n; }); S.entries = S.entries.filter(e => !e.copied); save(); close(); render(); toast(`Deleted ${done.length} copied`);
+      }},`Delete copied entries (${S.entries.filter(e => e.copied).length})`),
+      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:() => {
         if (!confirm(`Delete ALL ${S.entries.length} entries, on every phone? This cannot be undone.`)) return;
         const n = Date.now(); S.entries.forEach(e => { S.dead[e.id] = n; }); S.entries = []; save(); close(); render(); toast("Cleared");
       }},"Delete all entries"),
