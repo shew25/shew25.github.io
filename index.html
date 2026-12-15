@@ -152,7 +152,7 @@ function niceDay(iso){
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
 function load(){
-  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, type:"out", date:null, merchantCol:false});
+  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, type:"out", date:null, merchantCol:false});
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
@@ -263,8 +263,10 @@ function entryForm(entry, done){
       paidBy: isPerson() ? paid.value : "", settledOn: editing && isPerson() ? (entry.settledOn || "") : "",   // the field is gone; old values are kept
       sub: item.value === UNPLANNED ? cleanText(sub.value) : "",
     };
-    if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now(); }
-    else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, addedBy: S.me && S.people.includes(S.me) ? S.me : "", ...rec}); S.type = type; }
+    if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now();
+      entry.modAt = Date.now();
+      entry.modBy = S.me && S.people.includes(S.me) ? S.me : (entry.modBy || entry.addedBy || ""); }     // who last changed it (this phone's owner)
+    else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, addedBy: S.me && S.people.includes(S.me) ? S.me : "", modBy: S.me && S.people.includes(S.me) ? S.me : "", modAt: Date.now(), ...rec}); S.type = type; }
     const saved = editing ? entry : S.entries[S.entries.length - 1];
     save(); err.textContent = ""; done(editing ? "Saved" : "Added", saved);
   }},
@@ -291,15 +293,85 @@ function entryForm(entry, done){
   return form;
 }
 
+/* ---------- automatic backups: the last 20 snapshots, kept on this phone (IndexedDB). The 21st replaces the oldest. ---------- */
+const BK_MAX = 20;
+const bkOpen = () => new Promise((res, rej) => {
+  const r = indexedDB.open("budget-log-backups", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("snaps", {keyPath: "slot"});
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const bkReq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function bkAll(){
+  const db = await bkOpen();
+  try { return (await bkReq(db.transaction("snaps").objectStore("snaps").getAll())).sort((a, b) => b.at - a.at); }
+  finally { db.close(); }
+}
+function bkSig(){      // a fingerprint of the data, so identical snapshots aren't stored twice
+  const core = JSON.stringify({i: S.items, p: S.people, e: [...S.entries].sort((a, b) => a.id < b.id ? -1 : 1), d: S.dead});
+  let x = 2166136261;
+  for (let i = 0; i < core.length; i++) { x ^= core.charCodeAt(i); x = Math.imul(x, 16777619); }
+  return core.length + ":" + (x >>> 0);
+}
+async function backupNow(label, force){
+  try {
+    if (!window.indexedDB) return false;
+    if (!force && !S.entries.length) return false;
+    const all = await bkAll(), sig = bkSig();
+    if (!force && all[0] && Date.now() - all[0].at < 864e5) return false;      // automatic ones: at most one a day
+    if (all[0] && all[0].sig === sig) return false;                           // nothing changed since the last one
+    const used = new Set(all.map(x => x.slot));
+    let slot = 0;
+    if (all.length >= BK_MAX) slot = all[all.length - 1].slot;                // full: replace the oldest
+    else while (used.has(slot)) slot++;
+    const db = await bkOpen();
+    try { await bkReq(db.transaction("snaps", "readwrite").objectStore("snaps").put({slot, at: Date.now(), label, sig, count: S.entries.length, json: JSON.stringify(S)})); }
+    finally { db.close(); }
+    return true;
+  } catch (e) { return false; }
+}
+let bkChain = Promise.resolve();
+const backup = (label, force) => (bkChain = bkChain.then(() => backupNow(label, force)));   // one at a time, so two can't pick the same slot
+
+// Replace everything on this phone with a backup (and on every other phone, through sync)
+async function applyBackup(d){
+  await backup("Before restore", true);
+  const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
+  S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
+  S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
+  S.entries.forEach(x => { x.upd = now; delete S.dead[x.id]; });
+  save();
+}
+async function fillBackups(box, close){
+  let list = [];
+  try { if (!window.indexedDB) throw 0; list = await bkAll(); }
+  catch (e) { box.replaceChildren(h("p",{class:"muted",style:"margin:0"},"Automatic backups aren't available in this browser.")); return; }
+  if (!list.length) { box.replaceChildren(h("p",{class:"muted",style:"margin:0"},"None yet. The first one is made the next time you open the app with entries in it.")); return; }
+  box.replaceChildren(...list.map(x => h("div",{style:"display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"},
+    h("div",{style:"flex:1;min-width:0;font-size:14px"},
+      new Date(x.at).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}),
+      h("div",{class:"muted",style:"font-size:12px"}, `${x.count} entr${x.count === 1 ? "y" : "ies"} · ${x.label}`)),
+    h("button",{class:"btn sec",type:"button",style:"width:auto;min-height:36px;padding:6px 12px;font-size:14px",onclick:async () => {
+      if (!confirm(`Replace everything with the backup from ${new Date(x.at).toLocaleString("en-PH")} (${x.count} entries)? The current data is backed up first.`)) return;
+      try { await applyBackup(JSON.parse(x.json)); close(); render(); toast("Backup restored"); } catch (e) { toast("Couldn't restore that one."); }
+    }},"Restore"),
+    h("button",{class:"btn sec",type:"button",style:"width:auto;min-height:36px;padding:6px 12px;font-size:14px",onclick:() => download(`budget-log-backup-${new Date(x.at).toISOString().slice(0,16).replace(/[:T]/g,"-")}.json`, x.json, "application/json")},"Save file"))));
+}
+
 /* ---------- export ---------- */
 const sortedAsc = list => [...list].sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
 function rowCells(e){
-  // Actuals column order: Date, Item, Sub Category, [Merchant,] Description, Amount, Paid by, Settled on, Logged at, Added by
+  // Actuals column order: Date, Item, Sub Category, [Merchant,] Description, Amount, Paid by, Logged at, Added by, Modified by
   const merchant = cleanText(e.merchant), notes = normText(e.desc);
   const sub = cleanText(e.sub);
   const text = [S.merchantCol ? "" : merchant, notes].filter(Boolean).join(": ");   // with no Merchant column, the merchant goes in front of the description
   const mid = S.merchantCol ? [sub, merchant, text] : [sub, text];
-  return [e.date, cleanText(e.item) || (S.tagUnplanned ? "Unplanned" : ""), ...mid, (e.cents/100).toFixed(2), cleanText(e.paidBy), e.settledOn || "", ...(S.loggedCol ? [loggedAt(e.ts)] : []), ...(S.addedByCol ? [cleanText(e.addedBy)] : [])];
+  return [e.date, cleanText(e.item) || (S.tagUnplanned ? "Unplanned" : ""), ...mid, (e.cents/100).toFixed(2), cleanText(e.paidBy), ...(S.loggedCol ? [loggedAt(e.ts)] : []), ...(S.addedByCol ? [cleanText(e.addedBy)] : []), ...(S.modByCol ? [modifiedBy(e)] : [])];
+}
+// "Person - 2026-12-15 17:20": who last changed the entry and when. An entry never edited shows who created it and when.
+// ("Logged at" is always the original time and never changes.)
+function modifiedBy(e){
+  const who = cleanText(e.modBy || e.addedBy), when = loggedAt(e.modAt || e.ts);
+  return [who, when].filter(Boolean).join(" - ");
 }
 // When the entry was typed in, in this phone's local time, e.g. 2026-12-09 13:54 (Excel and Sheets read it as a date and time)
 function loggedAt(ts){
@@ -313,7 +385,7 @@ const rowTSV = e => rowCells(e).map(tsvCell).join("\t");
 const toTSV = list => sortedAsc(list).map(rowTSV).join("\n");
 function csvCell(s){ s = String(s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s; }
 function toCSV(list){
-  const head = (S.merchantCol ? ["Date","Item","Sub Category","Merchant","Description","Amount","Paid by","Settled on"] : ["Date","Item","Sub Category","Description","Amount","Paid by","Settled on"]).concat(S.loggedCol ? ["Logged at"] : [], S.addedByCol ? ["Added by"] : []);
+  const head = (S.merchantCol ? ["Date","Item","Sub Category","Merchant","Description","Amount","Paid by"] : ["Date","Item","Sub Category","Description","Amount","Paid by"]).concat(S.loggedCol ? ["Logged at"] : [], S.addedByCol ? ["Added by"] : [], S.modByCol ? ["Modified by"] : []);
   return [head, ...sortedAsc(list).map(rowCells)].map(r => r.map(csvCell).join(",")).join("\r\n");
 }
 function download(name, text, type){
@@ -354,6 +426,7 @@ function openSettings(){
     const loggedCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); loggedCol.checked = !!S.loggedCol;
     const tagUnp = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); tagUnp.checked = !!S.tagUnplanned;
     const addedCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); addedCol.checked = !!S.addedByCol;
+    const modCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); modCol.checked = !!S.modByCol;
     const err = h("p",{class:"err",role:"alert"});
     const restore = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => {
       const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
@@ -361,13 +434,12 @@ function openSettings(){
         const d = JSON.parse(await f.text());
         if (!d || !Array.isArray(d.entries)) throw new Error("not a backup");
         if (!confirm(`Replace everything here with this backup (${d.entries.length} entries)?`)) return;
-        const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
-        S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
-        S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
-        S.entries.forEach(x => { x.upd = now; delete S.dead[x.id]; });
-        save(); close(); render(); toast("Backup restored");
+        await applyBackup(d);
+        close(); render(); toast("Backup restored");
       } catch (e) { err.textContent = "That file isn't a backup from this app."; }
     }});
+    const bkBox = h("div",{}, h("p",{class:"muted",style:"margin:0"},"Loading…"));
+    fillBackups(bkBox, close);
     return h("div",{},
       h("label",{class:"f"}, h("span",{},"Items (one per line, spelled exactly like the Items tab)"), items),
       h("label",{class:"f"}, h("span",{},"People for “Paid by” (separate with commas)"), people),
@@ -376,32 +448,40 @@ function openSettings(){
       h("label",{class:"f"}, h("span",{},"This phone belongs to (the default for “Paid by”)"), meSel),
       h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, tagUnp,
         h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Write “Unplanned” in the Item column for entries that aren't on your list. Off = leave that cell blank.")),
+      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, modCol,
+        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add a “Modified by” column as the very last column (who last edited the entry and when, like “Person2 - 2026-12-15 17:20”; if it was never edited, who created it and when).")),
       h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, addedCol,
         h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add an “Added by” column after “Logged at” (who typed the entry in: the person chosen in “This phone belongs to”).")),
       h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, loggedCol,
         h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add a “Logged at” column at the end of copied rows (the date and time you typed the entry in). Turn off if your sheet has no spare column there.")),
       err,
       h("button",{class:"btn",type:"button",onclick:() => {
-        S.me = meSel.value; S.loggedCol = loggedCol.checked; S.tagUnplanned = tagUnp.checked; S.addedByCol = addedCol.checked;
+        S.me = meSel.value; S.loggedCol = loggedCol.checked; S.tagUnplanned = tagUnp.checked; S.addedByCol = addedCol.checked; S.modByCol = modCol.checked;
         const list = [...new Set(items.value.split("\n").map(cleanText).filter(Boolean))];
         const ppl = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))];
         if (!ppl.length) { err.textContent = "Add at least one person."; return; }
         S.items = list; S.people = ppl; S.merchantCol = merchantCol.checked; S.cfgUpd = Date.now(); save(); close(); render(); toast("Saved");
       }},"Save lists"),
-      h("button",{class:"btn sec",type:"button",onclick:() => { download(`budget-log-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json"); }},"Download backup (JSON)"),
+      h("h3",{style:"margin:18px 0 4px;font-size:16px"},"Automatic backups on this phone"),
+      h("p",{class:"muted",style:"margin:0 0 6px;font-size:13px"},"A backup is made about once a day when you open the app, and before any delete or restore. The last 20 are kept; the 21st replaces the oldest."),
+      bkBox,
+      h("button",{class:"btn sec",type:"button",style:"margin-top:10px",onclick:() => { download(`budget-log-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json"); }},"Download backup (JSON)"),
       h("label",{class:"btn sec",style:"display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px"}, "Restore from backup", restore),
-      h("button",{class:"btn sec",type:"button",onclick:() => {
+      h("button",{class:"btn sec",type:"button",onclick:async () => {
         if (!confirm("Mark every entry as not copied? The next “Copy new rows” will include everything.")) return;
+        await backup("Before marking all as not copied", true);
         const n = Date.now(); S.entries.forEach(e => { e.copied = false; e.upd = n; }); save(); close(); render(); toast("Reset");
       }},"Mark everything as not copied"),
-      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:() => {
+      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:async () => {
         const done = S.entries.filter(e => e.copied);
         if (!done.length) { toast("No copied entries to delete."); return; }
         if (!confirm(`Delete the ${done.length} entr${done.length > 1 ? "ies" : "y"} already marked as copied, on every phone? Entries not yet copied are kept. This cannot be undone.`)) return;
+        await backup("Before deleting copied entries", true);
         const n = Date.now(); done.forEach(e => { S.dead[e.id] = n; }); S.entries = S.entries.filter(e => !e.copied); save(); close(); render(); toast(`Deleted ${done.length} copied`);
       }},`Delete copied entries (${S.entries.filter(e => e.copied).length})`),
-      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:() => {
+      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:async () => {
         if (!confirm(`Delete ALL ${S.entries.length} entries, on every phone? This cannot be undone.`)) return;
+        await backup("Before deleting all entries", true);
         const n = Date.now(); S.entries.forEach(e => { S.dead[e.id] = n; }); S.entries = []; save(); close(); render(); toast("Cleared");
       }},"Delete all entries"),
       sync.auth ? h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:() => { signOut(); close(); toast("Signed out of sync"); }},"Sign out of sync on this phone") : null,
@@ -507,7 +587,7 @@ function render(){
 }
 function openEdit(e){
   openSheet("Edit entry", close => h("div",{},
-    e.ts ? h("p",{class:"muted",style:"margin:-6px 0 12px"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "")) : null,
+    e.ts ? h("p",{class:"muted",style:"margin:-6px 0 12px"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "") + (e.modAt && e.modAt - e.ts > 60000 ? " · last edited " + (e.modBy ? "by " + e.modBy + " " : "") + "on " + new Date(e.modAt).toLocaleString("en-PH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "")) : null,
     entryForm(e, (msg, ent) => { close(); render(); popup(msg, ent ? entryLine(ent) : ""); }),
     h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:() => {
       if (!confirm("Delete this entry?")) return;
@@ -610,7 +690,7 @@ const sv = v => ({stringValue: String(v || "")});
 const iv = v => ({integerValue: String(Math.trunc(v || 0))});
 function entryFields(e){
   return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
-    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), sub:sv(e.sub), deleted:{booleanValue:false}};
+    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), sub:sv(e.sub), deleted:{booleanValue:false}};
 }
 const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
 const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol},
@@ -623,7 +703,7 @@ function decodeDoc(doc){
   if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), upd:fNum(f,"upd")}};
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
-    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
 
@@ -752,6 +832,7 @@ function openLogin(){
 
 guessMe();
 render();
+backup("Automatic");
 syncNow();
 setInterval(() => { if (!document.hidden) syncNow(); }, 30000);
 window.addEventListener("online", () => syncNow());
@@ -760,7 +841,7 @@ function refreshToday(){
   const d = document.querySelector("#app form input[type=date]");
   if (d && !d.dataset.touched && d.value !== localISO()) d.value = localISO();
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshToday(); syncNow(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshToday(); backup("Automatic"); syncNow(); } });
 window.addEventListener("pageshow", refreshToday);
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -74,12 +74,20 @@ first time you sign in.
   Entries made before this update have it blank.
 
 * **Sub Category:** when the Item is Unplanned, a Sub Category box appears (it suggests ones you used before). It is copied as its own
-  column right after Item, so the copied rows follow: Date, Item, Sub Category, Description, Amount, Paid by, Settled on, Logged at, Added by.
-* **Settled on** is no longer asked for. The column stays in the copied rows (blank for new entries) so the paste still lines up with Actuals.
+  column right after Item, so the copied rows follow: Date, Item, Sub Category, Description, Amount, Paid by, Logged at, Added by, Modified by.
+* **Settled on** is gone: it is no longer asked for and no longer copied. The copied rows follow: Date, Item, Sub Category, Description, Amount, Paid by, Logged at, Added by, Modified by.
 * A small confirmation card ("Added" with the amount and item) appears for about a second and a half after you add or save an entry.
 
 * **Delete copied entries** (Settings): removes only the entries already marked as copied, on every phone, and keeps the ones you haven't copied yet.
   "Delete all entries" is still there for a full clear.
+
+* **Automatic backups (Settings):** about once a day when you open the app, and just before any delete or restore, the app saves a
+  snapshot on that phone. It keeps the last 20; the 21st replaces the oldest. Each one can be restored or saved as a file. They live in the
+  phone's browser storage, so they are per phone, and they are lost if you delete the Home Screen app or clear the site's data. Use
+  "Download backup (JSON)" now and then for a copy outside the app.
+
+* **Modified by:** the very last column. It shows who last edited the entry and when, like `Person2 - 2026-12-15 17:20`. If the entry
+  was never edited, it shows who created it and when. **Logged at** always stays the original time and never changes.
 
 ## How it behaves
 
