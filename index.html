@@ -136,6 +136,15 @@ const cleanText = s => String(s || "").replace(/[\t\r\n]+/g," ").trim();
 // Notes may span lines; only tabs are flattened, and blank edges removed
 const normText = s => String(s || "").replace(/\r\n?/g,"\n").replace(/\t+/g," ").replace(/[ ]*\n[ ]*/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
 const oneLine = s => normText(s).replace(/\n+/g," / ");
+// Amount box: commas for thousands while typing, e.g. 1250 -> 1,250 and 12345.5 -> 12,345.5 (at most 2 decimals).
+function fmtAmount(text){
+  const clean = String(text).replace(/[^\d.]/g,"");
+  const dot = clean.indexOf(".");
+  const whole = (dot < 0 ? clean : clean.slice(0, dot)).replace(/^0+(?=\d)/,"");
+  const dec = dot < 0 ? null : clean.slice(dot + 1).replace(/\./g,"").slice(0, 2);
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return dec === null ? grouped : grouped + "." + dec;
+}
 function toCents(text){
   const t = String(text).replace(/[,\s₱]/g,"");
   if (!/^\d*\.?\d{0,2}$/.test(t) || t === "" || t === ".") return null;
@@ -152,7 +161,7 @@ function niceDay(iso){
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
 function load(){
-  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, type:"out", date:null, merchantCol:false});
+  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false});
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fresh();
@@ -191,6 +200,78 @@ function popup(title, line){
 }
 const entryLine = e => `${e.cents < 0 ? "−" : "+"}₱${money(e.cents)} · ${e.item || "Unplanned"}${e.sub ? " · " + e.sub : ""}`;
 
+/* ---------- quick entry: "56 bus" -> amount + category, with keyword rules and learned phrases (no AI, no cost) ---------- */
+// Rules are one per line: "Target: word, word". A target that is one of your Items goes to that Item;
+// any other target goes to Unplanned with that target as the Sub Category.
+const DEFAULT_RULES = [
+  "Grocery: grocery, groceries, rice, kanin, eggs, itlog, bread, tinapay, vegetables, gulay, meat, fish, milk",
+  "Gas: gas, gasoline, fuel, petrol",
+  "Electricity: meralco, kuryente, electric, electricity",
+  "Water: water, maynilad",
+  "Internet: internet, wifi, pldt, converge, globe at home",
+  "Netflix: netflix",
+  "Transport: bus, jeep, jeepney, taxi, grab, angkas, tricycle, mrt, lrt, train, toll, parking",
+  "Food: lunch, dinner, breakfast, coffee, jollibee, mcdo, mcdonalds, milk tea, snack",
+  "Pharmacy: medicine, gamot, mercury, watsons, vitamins"
+];
+const normWords = s => String(s || "").toLowerCase().replace(/[^a-z0-9ñ\s]+/g, " ").replace(/\s+/g, " ").trim();
+function parseRules(text){
+  const map = [];
+  String(text || "").split("\n").forEach(line => {
+    const i = line.indexOf(":"); if (i < 1) return;
+    const target = line.slice(0, i).trim(); if (!target) return;
+    const words = line.slice(i + 1).split(",").map(normWords).filter(Boolean);
+    if (words.length) map.push({target, words});
+  });
+  return map;
+}
+// "56 bus" -> {cents:-5600, rest:"bus"}; "bus 56.50" works too; a leading "+" means income. Returns null if there is no amount.
+function parseQuick(input){
+  const s = String(input || "").trim();
+  let m = s.match(/^([+-]?)\s*(?:₱|php|p)?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(.*)$/i) || s.match(/^(.*?)\s*(?:₱|php|p)?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*$/i);
+  if (!m) return null;
+  let sign = "", num, rest;
+  if (m.length === 4 && /^[+-]?$/.test(m[1]) && s.match(/^[+-]?\s*(?:₱|php|p)?\s*\d/i)) { sign = m[1]; num = m[2]; rest = m[3]; }
+  else { rest = m[1]; num = m[2]; }
+  const cents = toCents(num.replace(/,/g, ""));
+  if (cents == null || cents === 0) return null;
+  return {cents: sign === "+" ? cents : -cents, rest: String(rest || "").trim()};
+}
+// Decide where an entry goes. Order: a phrase you corrected before, then keyword rules, then Unplanned.
+function classify(rest){
+  const text = " " + normWords(rest) + " ";
+  const learned = Object.entries(S.learned || {}).filter(([k]) => k && (text.includes(" " + k + " ")))
+    .sort((a, b) => b[0].length - a[0].length);
+  let target = learned.length ? learned[0][1] : null, how = learned.length ? "learned" : "";
+  if (!target) {          // the longest matching word or phrase wins, so "milk tea" beats "milk"
+    let best = 0;
+    for (const r of parseRules(S.rules || DEFAULT_RULES.join("\n"))) for (const w of r.words)
+      if (w.length > best && text.includes(" " + w + " ")) { best = w.length; target = r.target; how = "rule"; }
+  }
+  if (!target) return {item: "", sub: rest.slice(0, 60), how: "none", target: ""};
+  const isItem = S.items.includes(target);
+  return isItem ? {item: target, sub: "", how, target} : {item: "", sub: target.slice(0, 60), how, target};
+}
+// Remember a correction: the phrase the entry was typed as now goes to the category you chose.
+function learnPhrase(raw, target){
+  const k = normWords(raw); if (!k) return;
+  S.learned = Object.assign({}, S.learned || {}, {[k]: target});
+  S.cfgUpd = Date.now();
+}
+function quickAdd(text){
+  const q = parseQuick(text);
+  if (!q) return {error: "Start with an amount, like “56 bus” or “bus 56”."};
+  const c = classify(q.rest);
+  const paidBy = S.me && S.people.includes(S.me) ? S.me : "";
+  const now = Date.now();
+  const e = {id: uid(), ts: now, upd: now, modAt: now, copied: false, date: localISO(), cents: q.cents,
+    item: c.item, sub: c.sub, merchant: "", desc: c.item ? q.rest.slice(0, 400) : "", paidBy, settledOn: "",
+    addedBy: paidBy, modBy: paidBy, raw: normWords(q.rest), how: c.how};
+  S.entries.push(e);
+  save();
+  return {entry: e, how: c.how, target: c.target};
+}
+
 /* ---------- overlays ---------- */
 function openSheet(title, body){
   const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
@@ -208,7 +289,16 @@ function entryForm(entry, done){
   let type = editing ? (entry.cents < 0 ? "out" : "in") : S.type;
   const err = h("p",{class:"err",role:"alert"});
   const amount = h("input",{class:"amount",inputmode:"decimal",autocomplete:"off",placeholder:"0.00","aria-label":"Amount",
-    value: editing ? (Math.abs(entry.cents)/100).toFixed(2) : ""});
+    value: editing ? fmtAmount((Math.abs(entry.cents)/100).toFixed(2)) : ""});
+  amount.addEventListener("input", () => {        // keep the cursor at the same digit after commas are added
+    const atEnd = amount.selectionStart === amount.value.length;
+    const before = amount.value.slice(0, amount.selectionStart).replace(/[^\d.]/g,"");
+    amount.value = fmtAmount(amount.value);
+    if (atEnd) { amount.setSelectionRange(amount.value.length, amount.value.length); return; }
+    let pos = 0, seen = 0;   // otherwise keep the cursor after the same digits and dot
+    while (pos < amount.value.length && seen < before.length) { if (/[\d.]/.test(amount.value[pos])) seen++; pos++; }
+    amount.setSelectionRange(pos, pos);
+  });
   const item = h("select",{"aria-label":"Item","aria-required":"true"},
     h("option",{value:""},"Select an item…"),
     h("option",{value:UNPLANNED},"Unplanned (not on my list)"),
@@ -263,7 +353,11 @@ function entryForm(entry, done){
       paidBy: isPerson() ? paid.value : "", settledOn: editing && isPerson() ? (entry.settledOn || "") : "",   // the field is gone; old values are kept
       sub: item.value === UNPLANNED ? cleanText(sub.value) : "",
     };
-    if (editing) { Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now();
+    if (editing) {
+      const was = entry.item ? entry.item : entry.sub;
+      const now2 = rec.item ? rec.item : rec.sub;
+      if (entry.raw && now2 && was !== now2) learnPhrase(entry.raw, now2);          // a corrected quick entry is remembered
+      Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now();
       entry.modAt = Date.now();
       entry.modBy = S.me && S.people.includes(S.me) ? S.me : (entry.modBy || entry.addedBy || ""); }     // who last changed it (this phone's owner)
     else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, addedBy: S.me && S.people.includes(S.me) ? S.me : "", modBy: S.me && S.people.includes(S.me) ? S.me : "", modAt: Date.now(), ...rec}); S.type = type; }
@@ -337,7 +431,7 @@ async function applyBackup(d){
   await backup("Before restore", true);
   const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
   S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
-  S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
+  S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
   S.entries.forEach(x => { x.upd = now; delete S.dead[x.id]; });
   save();
 }
@@ -419,6 +513,8 @@ async function copyRows(list, label){
 function openSettings(){
   openSheet("Settings", close => {
     const items = h("textarea",{"aria-label":"Items, one per line"}, S.items.join("\n"));
+    const rulesBox = h("textarea",{"aria-label":"Keyword rules",rows:"6",style:"font-size:14px"}, S.rules || DEFAULT_RULES.join("\n"));
+    const learnedCount = Object.keys(S.learned || {}).length;
     const people = h("input",{value:S.people.join(", "),"aria-label":"People"});
     const merchantCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); merchantCol.checked = !!S.merchantCol;
     const meSel = h("select",{"aria-label":"This phone belongs to"}, h("option",{value:""},"Nobody (choose each time)"), ...S.people.map(n => h("option",{value:n},n)));
@@ -454,12 +550,20 @@ function openSettings(){
         h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add an “Added by” column after “Logged at” (who typed the entry in: the person chosen in “This phone belongs to”).")),
       h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, loggedCol,
         h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add a “Logged at” column at the end of copied rows (the date and time you typed the entry in). Turn off if your sheet has no spare column there.")),
+      h("label",{class:"f"}, h("span",{},"Quick entry keywords (“Category: word, word”, one per line). Words are matched whole, ignoring capitals."), rulesBox),
+      h("p",{class:"muted",style:"margin:-4px 0 10px;font-size:13px"}, `${learnedCount} phrase${learnedCount === 1 ? "" : "s"} learned from your corrections.`),
+      h("button",{class:"btn sec",type:"button",style:"margin:0 0 10px",onclick:() => {
+        if (!confirm("Forget every phrase learned from your corrections?")) return;
+        S.learned = {}; S.cfgUpd = Date.now(); save(); toast("Learned phrases cleared"); render(); close();
+      }}, "Clear learned phrases"),
       err,
       h("button",{class:"btn",type:"button",onclick:() => {
         S.me = meSel.value; S.loggedCol = loggedCol.checked; S.tagUnplanned = tagUnp.checked; S.addedByCol = addedCol.checked; S.modByCol = modCol.checked;
         const list = [...new Set(items.value.split("\n").map(cleanText).filter(Boolean))];
         const ppl = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))];
         if (!ppl.length) { err.textContent = "Add at least one person."; return; }
+        const rulesText = rulesBox.value.trim();
+        S.rules = rulesText === DEFAULT_RULES.join("\n") ? "" : rulesText;        // unchanged defaults are not stored
         S.items = list; S.people = ppl; S.merchantCol = merchantCol.checked; S.cfgUpd = Date.now(); save(); close(); render(); toast("Saved");
       }},"Save lists"),
       h("h3",{style:"margin:18px 0 4px;font-size:16px"},"Automatic backups on this phone"),
@@ -513,11 +617,42 @@ function dayList(list, emptyMsg){
   return h("div",{}, groups.map(g => h("div",{}, h("div",{class:"day"}, niceDay(g.date)), g.list.map(entryRow))));
 }
 
+function quickBar(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const box = h("input",{type:"text",inputmode:"text",autocomplete:"off",autocapitalize:"none",enterkeyhint:"done",placeholder:"e.g. 56 bus",maxlength:"120","aria-label":"Quick entry: amount and what it was for"});
+  const msg = h("p",{class:"err",role:"alert",style:"min-height:1em"});
+  const go = () => {
+    msg.textContent = "";
+    const r = quickAdd(box.value);
+    if (r.error) { msg.textContent = r.error; box.focus(); return; }
+    box.value = "";
+    const label = r.entry.item || r.entry.sub || "Unplanned";
+    const how = r.how === "learned" ? " (remembered)" : r.how === "rule" ? "" : " · not sure, check it later";
+    render(); popup("Added", `${r.entry.cents < 0 ? "−" : "+"}₱${money(r.entry.cents)} · ${label}${how}`);
+  };
+  box.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
+  const mic = h("button",{class:"btn sec",type:"button",style:"margin:0;width:auto;min-height:44px;padding:0 14px",
+    "aria-label":"Speak the entry",onclick:() => {
+      const rec = new SR(); rec.lang = "en-PH"; rec.interimResults = false; rec.maxAlternatives = 1;
+      mic.setAttribute("aria-pressed", "true"); msg.textContent = "Listening… say the amount, then what it was for.";
+      rec.onresult = ev => { box.value = ev.results[0][0].transcript.replace(/[.,!?]$/, ""); msg.textContent = "Heard “" + box.value + "”. Tap Add, or say it again."; };
+      rec.onerror = () => { msg.textContent = "Didn't catch that. Try again, or type it."; };
+      rec.onend = () => mic.setAttribute("aria-pressed", "false");
+      try { rec.start(); } catch (e) { msg.textContent = "Voice isn't available right now."; mic.setAttribute("aria-pressed", "false"); }
+    }}, "🎤");
+  if (!SR) mic.style.display = "none";
+  const add = h("button",{class:"btn",type:"button",style:"margin:0;width:auto;min-height:44px;padding:0 16px",onclick:go},"Add");
+  return h("section",{class:"card","aria-label":"Quick entry"}, h("h2",{},"Quick entry"),
+    h("p",{class:"muted",style:"margin:0 0 8px"},"Type the amount and what it was for, then Add. Unclear ones stay Unplanned for you to sort."),
+    h("div",{style:"display:flex;gap:8px;align-items:center"}, box, mic, add),
+    msg);
+}
 function logView(){
   const notCopied = S.entries.filter(e => !e.copied);
   const sum = notCopied.reduce((t,e) => t + e.cents, 0);
   const form = entryForm(null, (msg, e) => { render(); popup(msg, e ? entryLine(e) : ""); });
   return [
+    quickBar(),
     h("section",{class:"card","aria-label":"New entry"}, h("h2",{},"New entry"), form),
     h("section",{class:"card","aria-label":"Export"}, h("h2",{},"Send to your spreadsheet"),
       notCopied.length
@@ -690,20 +825,20 @@ const sv = v => ({stringValue: String(v || "")});
 const iv = v => ({integerValue: String(Math.trunc(v || 0))});
 function entryFields(e){
   return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
-    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), sub:sv(e.sub), deleted:{booleanValue:false}};
+    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), raw:sv(e.raw), sub:sv(e.sub), deleted:{booleanValue:false}};
 }
 const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
-const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol},
+const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol}, learned:sv(JSON.stringify(S.learned || {})), rules:sv(S.rules || ""),
   items:{arrayValue:{values:S.items.map(sv)}}, people:{arrayValue:{values:S.people.map(sv)}}});
 const fStr = (f, k) => f[k] && f[k].stringValue != null ? f[k].stringValue : "";
 const fNum = (f, k) => f[k] && f[k].integerValue != null ? Number(f[k].integerValue) : 0;
 const fArr = (f, k) => ((f[k] && f[k].arrayValue && f[k].arrayValue.values) || []).map(x => x.stringValue || "");
 function decodeDoc(doc){
   const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop();
-  if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), upd:fNum(f,"upd")}};
+  if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), learned:fStr(f,"learned"), rules:fStr(f,"rules"), upd:fNum(f,"upd")}};
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
-    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), raw:fStr(f,"raw"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
 
@@ -795,6 +930,7 @@ function applyRemote(m){
   const c = m.cfg;
   if (c && Array.isArray(c.items) && Array.isArray(c.people) && c.people.length && (c.upd || 0) > (S.cfgUpd || 0)) {
     S.items = c.items; S.people = c.people; S.merchantCol = !!c.merchantCol; S.cfgUpd = c.upd; changed = true;
+    S.rules = c.rules || ""; try { S.learned = JSON.parse(c.learned || "{}") || {}; } catch (e) { S.learned = {}; }
   }
   S.entries = [...byId.values()]; S.dead = dead;
   saveLocal();

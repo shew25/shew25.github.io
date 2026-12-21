@@ -89,6 +89,16 @@ first time you sign in.
 * **Modified by:** the very last column. It shows who last edited the entry and when, like `Person2 - 2026-12-15 17:20`. If the entry
   was never edited, it shows who created it and when. **Logged at** always stays the original time and never changes.
 
+* **Quick entry (top of the Log screen):** type the amount and what it was for, like `56 bus` or `bus 56`, then Add (or press Enter).
+  A leading `+` makes it income. It's sorted by keyword rules: `Transport` (bus, jeep, grab…) is saved as Unplanned with Sub Category
+  Transport, and words that match one of your Items (Grocery, Gas, Electricity…) go straight to that Item.
+  Anything unclear is saved as Unplanned with your words as the Sub Category, so you can sort it later.
+* **Learning:** when you correct an entry's Item or Sub Category on the Edit screen, the phrase is remembered (and shared with your partner's phone).
+  Next time that phrase is matched first, without any rule change. Settings > Clear learned phrases forgets them.
+* **Keyword rules (Settings):** edit the list, one category per line, like `Grocery: rice, eggs`. Leave it alone to use the built-in list.
+* **Voice:** the 🎤 button fills the quick entry box from speech (only on phones whose browser supports it). Check it, then tap Add.
+* No AI is used, so there is no cost. Unclear entries stay Unplanned for you to review.
+
 ## How it behaves
 
 * Entries are saved on the phone first, so logging works with no signal. They sync when the phone is online.
