@@ -201,7 +201,7 @@ function niceDay(iso){
    S.budget = {upd, meta:{paydays:[15,31], set:"date set up", upd}, bal:{cents, at, date, upd},
                lines:{id:{id, kind, name, cents (a month, always positive), due (day of month), slot, ord, upd, del}},
                skips:{"lineId|due":{on, upd}}}
-   kinds: in = money in, bill, save = savings, inv = investments (both may have no set amount: cents 0), day = everyday spending.
+   kinds: in = money in, bill, save = savings, inv = investments (both may have no set amount: cents 0), day = everyday spending (cents 0: no allowance, only tracked).
    The budget runs by calendar month. Paydays are used for salaries and for the cash forecast. Day 31 means the last day of the month. */
 const BUDID = "_budget";
 const emptyBudget = () => ({upd:0, meta:{paydays:[15,31], set:"", upd:0}, bal:{cents:0, at:0, date:"", upd:0}, lines:{}, skips:{}, recs:{}});
@@ -389,13 +389,15 @@ function importPlan(d){
   if (JSON.stringify(S.people) === JSON.stringify(DEFAULT_PEOPLE)) S.people = d.people;
   S.items = [...new Set([...(JSON.stringify(S.items) === JSON.stringify(DEFAULT_ITEMS) ? [] : S.items), ...d.items])].filter(i => !(d.drop || []).includes(i) || lineByName(i) || S.entries.some(e => e.item === i)); if (d.rules && !S.rules) S.rules = d.rules; S.cfgUpd = Date.now();
   if (!hasBudget()) S.budget.meta = {paydays:d.paydays, set:localISO(), upd:n};
+  // An amount the file has since changed is updated, unless someone already set their own
+  d.lines.forEach(l => { const x = lineByName(l.name); if (x && l.wasCents != null && x.cents === l.wasCents && x.cents !== l.cents) putLine({id:x.id, name:x.name, cents:l.cents}); });
   d.lines.forEach((l, i) => { if (!lineByName(l.name)) putLine({id:"x" + normWords(l.name).replace(/ /g,"-"), kind:l.kind, name:l.name, cents:l.cents, due:l.due || 15, slot:0, ord:i + 1, del:false}); });
   saveBudget(); return {added, same, moved};
 }
 
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
-const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, budget:emptyBudget()});
+const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, reconDraft:null, budget:emptyBudget()});
 function load(){
   if (DEMO) return freshState();
   try {
@@ -516,9 +518,9 @@ function quickAdd(text){
 }
 
 /* ---------- sheets ---------- */
-function openSheet(title, body, keep){          // keep: a tap outside doesn't close it (setup)
+function openSheet(title, body, keep, onClose){          // keep: a tap outside doesn't close it (setup)
   const back = document.activeElement;
-  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (back && back.isConnected) back.focus({preventScroll:true}); };
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (back && back.isConnected) back.focus({preventScroll:true}); if (onClose) onClose(); };
   const onKey = e => { if (e.key === "Escape" && [...document.querySelectorAll(".overlay")].pop() === ov) { e.stopImmediatePropagation(); close(); } };
   const sheet = h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title,tabindex:"-1"});
   const ov = h("div",{class:"overlay",onclick:e => { if (e.target === ov && !keep) close(); }}, sheet);
@@ -825,13 +827,16 @@ function homeView(){
     h("span",{class:"ck","aria-hidden":"true"}), h("span",{class:"m"}, h("div",{class:"t"},o.cents < 0 ? `${o.who} holds shared money` : "Pay back " + o.who), h("div",{class:"d"}, `From ${o.list.length} entr${o.list.length === 1 ? "y" : "ies"}. Tap to see.`)), h("span",{class:"a"},peso(Math.abs(o.cents))))),
     batches.length ? h("details",{}, h("summary",{},`Already paid back (${batches.length})`), h("div",{style:"padding:0"}, batches.map(b => h("button",{class:"r done",type:"button",onclick:() => openBatch(b)},
       h("span",{class:"ck","aria-hidden":"true"},"✓"), h("span",{class:"m"}, h("div",{class:"t"},b.who), h("div",{class:"d"},`${shortDay(b.on)}. Tap to see or undo.`)), h("span",{class:"a"},peso(Math.abs(b.cents))))))) : null));
-  const dayRows = s.day.map(x => {
+  // No allowance: shown only in months with spending, as a plain total
+  const tracked = s.day.filter(x => !x.plan && x.got.length).map(x => h("button",{class:"r",type:"button",onclick:() => openList(x.line, x.got, x)}, h("span",{class:"m"}, h("div",{class:"t"},x.line.name), h("div",{class:"d"},`${x.got.length} entr${x.got.length === 1 ? "y" : "ies"}, no allowance`)), h("span",{class:"a"},peso(x.spent))));
+  const dayRows = s.day.filter(x => x.plan).map(x => {
     const left = x.plan - x.spent, w = x.plan > 0 ? x.spent / x.plan * 100 : x.spent > 0 ? 100 : 0;
     return h("button",{class:"r",type:"button",onclick:() => openList(x.line, x.got, x)}, h("span",{class:"m"},
       h("div",{style:"display:flex;justify-content:space-between;gap:10px;align-items:baseline"}, h("span",{class:"t"},x.line.name), h("span",{class:"a" + (left < 0 ? " bad" : "")}, left < 0 ? `${peso(-left)} over` : `${peso(left)} left`)),
       h("div",{class:"bar"}, h("i",{class:left < 0 ? "over" : "",style:`width:${Math.max(0,Math.min(100,w))}%`})),
       h("div",{class:"d",style:"margin-top:4px"}, `${peso(x.spent)} of ${peso(x.plan)}`)));
   });
+  dayRows.push(...tracked);
   if (s.extra.length) dayRows.push(h("button",{class:"r",type:"button",onclick:() => openList(null, s.extra)}, h("span",{class:"m"}, h("div",{class:"t"},"Not in the plan"), h("div",{class:"d"}, `${s.extra.length} entr${s.extra.length === 1 ? "y" : "ies"}. Tap to sort.`)), h("span",{class:"a" + (s.extraIn > s.extraOut ? " good" : "")}, s.extraIn > s.extraOut ? "+" + peso(s.extraIn - s.extraOut) : peso(s.extraOut - s.extraIn))));
   body.push(sect("Everyday spending", null, dayRows.length ? dayRows : h("p",{class:"empty"},"Add groceries, transport and the like in Plan.")));
   if (incomeSect && !waiting) body.push(incomeSect);
@@ -911,7 +916,7 @@ function openPay(line, cents, due, b){
 }
 function openList(line, list, x){
   openSheet(line ? line.name : "Not in the plan", close => h("div",{},
-    x ? h("p",{class:"muted",style:"margin-top:0"}, `${peso(x.spent)} spent of ${peso(x.plan)} this month`) : !line ? h("p",{class:"muted",style:"margin-top:0"},"Tap one to give it a category. The app remembers it for next time.") : null,
+    x ? h("p",{class:"muted",style:"margin-top:0"}, x.plan ? `${peso(x.spent)} spent of ${peso(x.plan)} this month` : `${peso(x.spent)} spent this month. No allowance, just tracking.`) : !line ? h("p",{class:"muted",style:"margin-top:0"},"Tap one to give it a category. The app remembers it for next time.") : null,
     list.length ? [...list].sort(byNewest).map(e => { const r = entryRow(e, true); r.addEventListener("click", close); return r; }) : h("p",{class:"empty"},"Nothing logged yet."),
     h("div",{style:"height:16px"}),
     line ? h("button",{class:"btn",type:"button",onclick:() => { close(); openAdd(line.name, line.kind === "in" ? "in" : "out"); }},"Add another") : null,
@@ -949,15 +954,18 @@ function openBalanceOn(iso){
 const overShort = d => d === 0 ? "Matches" : d > 0 ? `${peso(d)} over` : `${peso(-d)} short`;
 const openBalance = () => openRecon(localISO());
 function openRecon(iso){
+  // What's typed is kept on this phone until it's saved, so closing the window loses nothing
+  const kept = S.reconDraft, draft = kept && (iso === localISO() || kept.date === iso) ? kept : null; let done = false;
   openSheet("Cash recon", close => {
     const today = localISO(), last = Object.values(S.budget.recs).filter(r => !r.del).sort((a, b) => a.date < b.date ? 1 : -1)[0];
-    const date = h("input",{type:"date","aria-label":"Date",value:iso,max:today}), rowsBox = h("div",{}), out = h("div",{}), err = h("p",{class:"err",role:"alert"}), btns = h("div",{style:"margin-top:16px"});
+    const date = h("input",{type:"date","aria-label":"Date",value:draft ? draft.date : iso,max:today}), rowsBox = h("div",{}), out = h("div",{}), err = h("p",{class:"err",role:"alert"}), btns = h("div",{style:"margin-top:16px"});
     let rows = [];
+    const keep = () => { S.reconDraft = rows.some(r => r.amt.value.trim()) ? {date:date.value, rows:rows.map(r => [r.n.value, r.amt.value])} : null; saveLocal(); };
     const saved = () => { const r = S.budget.recs[date.value]; return r && !r.del ? r : null; };
     const val = r => /^[0.,]+$/.test(r.amt.value) && !toCents(r.amt.value) ? 0 : toCents(r.amt.value);
     const addRow = (name, cents) => { const n = h("input",{maxlength:"30",autocomplete:"off","aria-label":"Account",placeholder:"Bank or cash",value:name}), a = amountInput(cents || 0, (name || "New account") + " amount");
-      if (cents === 0) a.value = "0"; a.addEventListener("input", draw);
-      const r = {n, amt:a}; rows.push(r); r.el = h("div",{class:"lr"}, n, a, h("button",{class:"x",type:"button","aria-label":"Remove " + (name || "account"),onclick:() => { rows = rows.filter(x => x !== r); r.el.remove(); draw(); }},"×")); rowsBox.append(r.el); return r; };
+      if (cents === 0) a.value = "0"; a.addEventListener("input", () => { draw(); keep(); }); n.addEventListener("input", () => keep());
+      const r = {n, amt:a}; rows.push(r); r.el = h("div",{class:"lr"}, n, a, h("button",{class:"x",type:"button","aria-label":"Remove " + (name || "account"),onclick:() => { rows = rows.filter(x => x !== r); r.el.remove(); draw(); keep(); }},"×")); rowsBox.append(r.el); return r; };
     const fill = () => { rows = []; rowsBox.replaceChildren(); const s = saved(); (s ? s.accts : last ? last.accts.map(x => [x[0], null]) : [["Bank", null],["Cash on hand", null]]).forEach(x => addRow(x[0], x[1])); };
     const make = () => { const d = date.value, s = saved(), old = s && d !== today, filled = rows.filter(r => r.amt.value.trim());
       if (!d || d > today) return {error:"Pick today or an earlier date."};
@@ -969,7 +977,7 @@ function openRecon(iso){
     const save = (r, logIt, diff) => {
       if (logIt) addEntry({date:r.date, cents:diff, item:"", sub:"Cash difference", desc:"From the recon", paidBy:""});
       if (!r.eod && r.date === today) r.at = Date.now();
-      S.budget.recs[r.date] = Object.assign(r, {upd:Date.now()}); saveBudget(); close(); render(); toast(logIt ? "Saved, and the difference is logged" : "Recon saved");
+      done = true; S.reconDraft = null; S.budget.recs[r.date] = Object.assign(r, {upd:Date.now()}); saveBudget(); close(); render(); toast(logIt ? "Saved, and the difference is logged" : "Recon saved");
     };
     const draw = () => {
       const r = make(); err.textContent = "";
@@ -983,19 +991,21 @@ function openRecon(iso){
         c.owed ? h("p",{class:"muted",style:"margin:10px 0 0"}, `${c.owed > 0 ? `Of this, ${peso(c.owed)} still has to be paid back` : `Another ${peso(-c.owed)} is still held by one of you`}, so ${peso(r.cents - c.owed)} is really yours.`) : null].filter(Boolean));
       btns.replaceChildren(...[h("button",{class:"btn",type:"button",onclick:() => { const x = make(); if (x.error) err.textContent = x.error; else save(x); }},"Save recon"),
         ok && c.diff ? h("button",{class:"btn sec",type:"button",onclick:() => { const x = make(); if (!x.error) save(x, true, c.diff); }},"Save and log the difference") : null,
-        saved() ? h("button",{class:"btn danger",type:"button",onclick:async () => { const d = date.value; if (!await ask("Delete this recon?", "Your entries stay.", "Delete", true)) return; S.budget.recs[d] = {date:d, del:true, upd:Date.now()}; saveBudget(); close(); render(); toast("Deleted"); }},"Delete this recon") : null].filter(Boolean));
+        saved() ? h("button",{class:"btn danger",type:"button",onclick:async () => { const d = date.value; if (!await ask("Delete this recon?", "Your entries stay.", "Delete", true)) return; done = true; S.reconDraft = null; S.budget.recs[d] = {date:d, del:true, upd:Date.now()}; saveBudget(); close(); render(); toast("Deleted"); }},"Delete this recon") : null].filter(Boolean));
     };
-    date.addEventListener("change", () => { const s = saved(); if (s || !rows.some(r => r.amt.value.trim())) fill(); draw(); });
-    fill(); draw();
-    return h("div",{}, h("p",{class:"muted",style:"margin-top:0"},"Type what each account really has. For an earlier date, use the balance at the end of that day."), h("label",{class:"f"}, h("span",{},"Date"), date), rowsBox,
+    date.addEventListener("change", () => { const s = saved(); if (s || !rows.some(r => r.amt.value.trim())) fill(); draw(); keep(); });
+    if (draft) draft.rows.forEach(([n, a]) => { addRow(n, null).amt.value = a; }); else fill();
+    draw();
+    return h("div",{}, h("p",{class:"muted",style:"margin-top:0"},"Type what each account really has. For an earlier date, use the balance at the end of that day."), draft ? h("p",{class:"note",style:"margin:0 0 12px"},"Your unfinished recon. Tap Save recon when you're done. ", h("button",{class:"link",type:"button",onclick:() => { done = true; S.reconDraft = null; saveLocal(); close(); openRecon(iso); }},"Start over")) : null, h("label",{class:"f"}, h("span",{},"Date"), date), rowsBox,
       h("button",{class:"link",type:"button",onclick:() => { addRow("", null).n.focus(); }},"Add an account"), out, err, btns);
-  });
+  }, false, () => { if (done || !S.reconDraft) return; render(); toast("Kept. Open the recon again to finish it."); });
 }
 function reconSection(){
   const l = Object.values(S.budget.recs).filter(r => !r.del).sort((a, b) => a.date < b.date ? 1 : -1);
-  return sect("Cash recon", null, l.slice(0, 6).map(r => { const d = reconcile(r).diff;
+  const d = S.reconDraft;
+  return sect("Cash recon", null, d ? h("button",{class:"r",type:"button",onclick:() => openRecon(d.date)}, h("span",{class:"m"}, h("div",{class:"t"},shortDay(d.date || localISO())), h("div",{class:"d bad"},"Not saved yet")), h("span",{class:"a"},"Finish")) : null, l.slice(0, 6).map(r => { const d = reconcile(r).diff;
       return h("button",{class:"r",type:"button",onclick:() => openRecon(r.date)}, h("span",{class:"m"}, h("div",{class:"t"},shortDay(r.date)), h("div",{class:"d"},`${peso(r.cents)} counted`)), h("span",{class:"a" + (d < 0 ? " bad" : d === 0 ? " good" : "")}, d == null ? "Starting point" : overShort(d))); }),
-    l.length ? null : h("p",{class:"muted",style:"margin:4px 0 12px"},"Count what's in the bank and in cash, and see if it matches what you logged."),
+    l.length || d ? null : h("p",{class:"muted",style:"margin:4px 0 12px"},"Count what's in the bank and in cash, and see if it matches what you logged."),
     h("button",{class:"btn sec",type:"button",style:"margin-top:12px",onclick:openBalance},"Do a recon"));
 }
 
@@ -1013,14 +1023,14 @@ const KIND = {in:"Money in", bill:"Bills", save:"Savings", inv:"Investments", da
 function planView(){
   if (!hasBudget()) return welcome();
   const sum = k => lines(k).reduce((t,l) => t + l.cents, 0), inc = sum("in"), aside = sum("save") + sum("inv"), free = inc - sum("bill") - aside - sum("day"), days = S.budget.meta.paydays;
-  const when = l => l.kind === "in" ? (days.length < 2 ? "Each payday" : l.slot ? `On ${ordinal(days[l.slot-1])}` : "Split over both paydays") : !l.cents ? "No set amount" : l.kind === "day" ? "For the whole month" : `Due on ${ordinal(l.due)}`;
+  const when = l => l.kind === "in" ? (days.length < 2 ? "Each payday" : l.slot ? `On ${ordinal(days[l.slot-1])}` : "Split over both paydays") : !l.cents ? (l.kind === "day" ? "Tracking only, no allowance" : "No set amount") : l.kind === "day" ? "For the whole month" : `Due on ${ordinal(l.due)}`;
   const pct = c => Math.min(100, inc > 0 ? c/inc*100 : 0);
   return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Monthly plan"),
       h("p",{style:"margin-top:14px"}, free < 0 ? "Planned more than you earn by" : "Not assigned to anything yet"), h("b",{class:"big"}, peso(Math.abs(free))),
       h("div",{class:"flow"}, h("i",{class:"f1",style:`width:${pct(sum("bill"))}%`}), h("i",{class:"f3",style:`width:${pct(aside)}%`}), h("i",{class:"f2",style:`width:${pct(sum("day"))}%`})),
       h("div",{class:"legend"}, h("div",{style:"--c:var(--fieldink)"},"Bills",h("strong",{},whole(sum("bill")))), h("div",{style:"--c:var(--aside)"},"Set aside",h("strong",{},whole(aside))), h("div",{style:"--c:var(--spent)"},"Everyday",h("strong",{},peso(sum("day")))), h("div",{style:"--c:transparent"},"Money in",h("strong",{},peso(inc)))))),
     h("div",{class:"wrap"}, Object.keys(KIND).map(k => sect(KIND[k], peso(sum(k)) + " a month",
-      lines(k).map(l => h("button",{class:"r",type:"button",onclick:() => openLine(l)}, h("span",{class:"m"}, h("div",{class:"t"},l.name), h("div",{class:"d"},when(l))), h("span",{class:"a"},peso(l.cents)))),
+      lines(k).map(l => h("button",{class:"r",type:"button",onclick:() => openLine(l)}, h("span",{class:"m"}, h("div",{class:"t"},l.name), h("div",{class:"d"},when(l))), h("span",{class:"a"},l.cents ? peso(l.cents) : "–"))),
       h("button",{class:"link",type:"button",onclick:() => openLine({kind:k})}, {in:"Add money in",bill:"Add a bill",save:"Add savings",inv:"Add an investment",day:"Add everyday spending"}[k]))),
       sect("Paydays", null, h("button",{class:"r",type:"button",onclick:openPaydays}, h("span",{class:"m"}, h("div",{class:"t"}, days.map(ordinal).join(" and ").replace(/^t/,"T")), h("div",{class:"d"},"For salaries and the cash forecast. The budget itself is monthly.")), h("span",{class:"a"},"Change"))))];
 }
@@ -1032,10 +1042,11 @@ function openLine(l){
     const kind = h("select",{"aria-label":"Type",onchange:() => sync2()}, Object.keys(KIND).map(k => h("option",{value:k},KIND[k]))); kind.value = l.kind;
     const due = daySelect(l.due, "Due day"), slot = slotSelect(l.slot);
     const dueL = h("label",{class:"f"}, h("span",{},"Day of the month it's due"), due), slotL = h("label",{class:"f"}, h("span",{},"When it arrives"), slot);
+    const noAmountOk = () => kind.value === "day" || isAside({kind:kind.value});
     const hint = h("p",{class:"muted",style:"margin:-4px 0 12px"},"Leave it blank if it changes every time.");
-    const sync2 = () => { dueL.style.display = kind.value === "bill" || kind.value === "save" || kind.value === "inv" ? "" : "none"; hint.style.display = isAside({kind:kind.value}) ? "" : "none"; slotL.style.display = kind.value === "in" && S.budget.meta.paydays.length > 1 ? "" : "none"; }; sync2();
+    const sync2 = () => { dueL.style.display = kind.value === "bill" || kind.value === "save" || kind.value === "inv" ? "" : "none"; hint.style.display = noAmountOk() ? "" : "none"; hint.textContent = kind.value === "day" ? "Leave it blank to just track the spending, with no allowance." : "Leave it blank if it changes every time."; slotL.style.display = kind.value === "in" && S.budget.meta.paydays.length > 1 ? "" : "none"; }; sync2();
     return h("form",{novalidate:"",onsubmit:ev => {
-      ev.preventDefault(); const n = cleanText(name.value), c = toCents(amt.value) || (isAside({kind:kind.value}) && !Number(amt.value || 0) ? 0 : null);
+      ev.preventDefault(); const n = cleanText(name.value), c = toCents(amt.value) || (noAmountOk() && !Number(amt.value || 0) ? 0 : null);
       if (!n) { err.textContent = "Give it a name."; name.focus(); return; }
       if (c == null) { err.textContent = "Enter an amount above zero."; amt.focus(); return; }
       if (lines().some(x => x.id !== l.id && x.name.toLowerCase() === n.toLowerCase())) { err.textContent = `“${n}” is already in the plan.`; return; }
