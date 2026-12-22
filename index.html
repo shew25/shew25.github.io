@@ -3,103 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Budget Log</title>
-<meta name="theme-color" content="#0b7a75">
+<title>Home Budget</title>
+<meta name="theme-color" content="#b8f5d0" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0e3a26" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Budget Log">
+<meta name="apple-mobile-web-app-title" content="Home Budget">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <script src="config.js"></script>
 <style>
-:root{
-  --bg:#f4f6f6;--card:#fff;--ink:#14201f;--mute:#5f6f6e;--line:#dfe6e5;
-  --accent:#0b7a75;--accent-ink:#fff;--in:#0a7d3c;--out:#b3261e;--warn:#8a5a00;--chip:#e7f1f0;
-}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#0d1212;--card:#172020;--ink:#e8f0ef;--mute:#9fb1af;--line:#263332;
-    --accent:#35b8b0;--accent-ink:#04201e;--in:#52d487;--out:#ff8a80;--warn:#f0c060;--chip:#1f2f2e}
-}
-*{box-sizing:border-box}
+@font-face{font-family:"Space Grotesk";src:url(fonts/space-grotesk-ext.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:"Space Grotesk";src:url(fonts/space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
+:root{color-scheme:light;--bg:#fff;--ink:#0c0f0d;--mute:#59615c;--line:#dfe3e0;--soft:#f3f5f3;--field:#b8f5d0;--fieldink:#0c0f0d;--fieldmute:#23513a;--track:#8fdcb0;
+  --btn:#0c0f0d;--btnink:#fff;--good:#0a7040;--bad:#b3261e;--spent:#177a4b;--aside:#fff;--shade:rgba(0,0,0,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}
+*{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 96px) 16px}
-main{max-width:520px;margin:0 auto}
-header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
-h1{font-size:24px;margin:0}
-h2{font-size:13px;margin:0 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
-label.f{display:block;margin-bottom:10px}
-label.f>span{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
-input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);
-  border-radius:10px;padding:11px 12px;min-height:46px;min-width:0}
-textarea{min-height:120px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
-input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.notes{min-height:76px;font-family:inherit;font-size:16px;line-height:1.35}
-.amount{font-size:28px;font-weight:700;min-height:58px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
-.seg button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600}
-.seg button[aria-pressed=true].out{background:#c62828;border-color:#c62828;color:#fff}
-.seg button[aria-pressed=true].in{background:#1b7f45;border-color:#1b7f45;color:#fff}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+h1,h2,h3,.num,.hero b{font-family:"Space Grotesk",-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:22px;margin:0;line-height:1.2}
+h2{font-size:20px;margin:0;line-height:1.2}
+h3{font-size:20px;margin:0 0 12px;line-height:1.2}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+section.s{padding-top:26px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.sh span{color:var(--mute);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+/* hero */
+.hero{background:var(--field);color:var(--fieldink);padding:calc(env(safe-area-inset-top) + 14px) 0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.pn{display:flex;align-items:center;gap:2px;margin:10px 0 0 -10px;font-weight:600}
+.pn button{width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1}
+.hero p{margin:6px 0 0;color:var(--fieldmute);font-size:15px}
+.hero b.big{display:block;font-size:clamp(40px,13vw,64px);line-height:1.02;letter-spacing:-.03em;font-weight:700;margin-top:2px;white-space:nowrap}
+.hero .per{font-size:17px;color:var(--fieldink);font-weight:600;margin-top:8px}
+.flow{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--track);margin-top:18px}
+.flow i{display:block}
+.flow .f1{background:var(--fieldink)}.flow .f2{background:var(--spent)}.flow .f3{background:var(--aside)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin-top:8px;font-size:13px;color:var(--fieldmute)}
+.legend strong{display:block;color:var(--fieldink);font-size:15px;font-variant-numeric:tabular-nums}
+.legend div::before{content:"";display:block;width:18px;height:4px;border-radius:2px;background:var(--c);margin-bottom:4px}
+.sync{display:block;border:0;background:none;color:var(--fieldmute);font-size:13px;padding:2px 0;text-align:left;min-height:24px}
+.have{font-size:16px;color:var(--fieldink);text-decoration:underline;text-underline-offset:3px;min-height:44px;margin-bottom:-12px}
+.sync.bad{color:var(--fieldink);font-weight:600;text-decoration:underline}
+/* rows */
+.r{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;min-height:60px}
+.r .m{flex:1}.r .t{font-weight:600;overflow-wrap:anywhere}.r .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.r .a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.r .a small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.r.done .t,.r.done .a{color:var(--mute);font-weight:500}
+.ck{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-size:15px;line-height:1}
+.done .ck{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+.bad{color:var(--bad)!important}.good{color:var(--good)!important}
+.bar{height:10px;border-radius:5px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;background:var(--spent)}.bar i.over{background:var(--bad)}
+.day{font-size:14px;color:var(--mute);margin:18px 0 0;font-weight:600}
+/* forms */
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:10px;padding:10px 12px;min-height:48px}
+textarea{min-height:120px;resize:vertical}.notes{min-height:70px}
+.amount{font-family:"Space Grotesk",sans-serif;font-size:32px;font-weight:700;min-height:64px}
+.chk{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;font-size:15px}
+.chk input{width:22px;min-height:22px;height:22px;flex:none;margin:0;accent-color:var(--spent)}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.row2>label{min-width:0}
-input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:46px;text-align:left;line-height:normal}
-input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
-select{-webkit-appearance:none;appearance:none;padding-right:34px;
-  background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
-  background-position:calc(100% - 19px) 50%,calc(100% - 14px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
-.btn{display:block;width:100%;min-height:48px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font:inherit;font-weight:700;padding:0 14px}
-.btn:disabled{opacity:.45}
-.btn.sec{background:var(--chip);color:var(--ink);border:1px solid var(--line)}
-.btn.danger{background:transparent;color:var(--out);border:1px solid var(--out)}
-.btn+.btn{margin-top:8px}
-.icon{height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:48px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+select{-webkit-appearance:none;appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;margin-bottom:12px;border:1px solid var(--mute);border-radius:10px;overflow:hidden}
+.seg button{min-height:46px;border:0;background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chips button{border:1px solid var(--mute);background:none;border-radius:999px;padding:0 14px;min-height:44px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:0;background:var(--btn);color:var(--btnink);font-weight:700;padding:6px 16px;text-align:center}
+.btn.sec{background:none;color:var(--ink);border:1px solid var(--mute);font-weight:600}
+.btn.danger{background:none;color:var(--bad);border:1px solid var(--bad);font-weight:600}
+.btn:disabled{opacity:.45}.btn+.btn{margin-top:10px}
+.link{border:0;background:none;padding:0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .muted{color:var(--mute);font-size:14px}
-.err{color:var(--out);min-height:1.2em;font-size:14px;margin:0 0 6px}
-.day{font-size:13px;color:var(--mute);margin:14px 2px 6px;font-weight:600}
-.entry{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);
-  border-radius:12px;padding:11px 12px;margin-bottom:6px;color:var(--ink);font:inherit;min-height:56px}
-.entry .main{flex:1;min-width:0}
-.entry .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.entry .s{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.entry .a{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.a.in{color:var(--in)}.a.out{color:var(--out)}
-.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--warn)}
-.dot.done{background:var(--line)}
-.chip{display:inline-block;font-size:12px;background:var(--chip);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--ink)}
-.recent{display:flex;gap:6px;overflow-x:auto;margin:-2px 0 10px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
-.recent button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.recent button{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;min-height:34px}
-.tabs{display:flex;gap:6px;margin:4px 0 0}
-.tabs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;min-height:36px}
-.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
-.sheet{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;
-  padding:16px 16px calc(env(safe-area-inset-bottom) + 20px)}
-.sheet h3{margin:0 0 12px;font-size:18px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 76px);background:#14201f;color:#fff;
-  padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;max-width:90vw;text-align:center}
-.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#14201f;color:#fff;border-radius:22px;padding:18px 28px;z-index:30;text-align:center;
-  box-shadow:0 10px 40px rgba(0,0,0,.35);pointer-events:none;max-width:80vw;animation:popin .18s ease-out}
-.pop .tick{font-size:36px;line-height:1;color:#7be0a8}
-.pop b{display:block;font-size:17px;margin-top:6px}
-.pop span{display:block;font-size:14px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}
-@keyframes popin{from{opacity:0;transform:translate(-50%,-46%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
-@media (prefers-reduced-motion:reduce){.pop{animation:none}}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-top:1px solid var(--line);
-  padding-bottom:env(safe-area-inset-bottom)}
-.tabbar button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:600;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.tabbar button[aria-current=page]{color:var(--accent)}
-.tabbar .g{font-size:20px;line-height:1}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sum small{display:block;color:var(--mute);font-size:12px}
-.sum b{font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
-.sum b.in{color:var(--in)}.sum b.out{color:var(--out)}
-.sync{display:block;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;padding:0;margin-top:2px;text-align:left}
-.sync.bad{color:var(--warn);font-weight:600}
-.empty{text-align:center;color:var(--mute);padding:26px 10px}
+.err{color:var(--bad);font-size:14px;margin:0 0 8px}.err:empty{display:none}
+details{border-bottom:1px solid var(--line)}summary{padding:14px 0;font-weight:600;cursor:pointer;min-height:50px}
+details>div{padding-bottom:16px}form details{border:0}
+.quick{display:flex;gap:8px;margin-top:16px}
+.quick input{background:var(--bg);border-color:var(--fieldink);flex:1}
+.quick .btn{width:auto;margin:0;background:var(--fieldink);color:var(--field)}
+.quick .mic{width:50px;flex:none;padding:0;background:none;color:var(--fieldink);border:1px solid var(--fieldink)}
+.quick .mic[aria-pressed=true]{background:var(--fieldink);color:var(--field)}
+.hero .err{color:var(--fieldink);margin:8px 0 0;font-weight:600}
+.overlay{position:fixed;inset:0;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet:focus{outline:none}
+.shh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.shh h3{margin:0}
+.x{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--soft);font-size:22px;line-height:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;width:max-content;max-width:90vw;text-align:center}
+.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;margin:-10px -6px -10px 8px;padding:0 8px}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:20px;padding:18px 28px;z-index:30;text-align:center;pointer-events:none;width:max-content;max-width:80vw}
+.pop .tick{font-size:34px;line-height:1}.pop b{display:block;font-size:18px;margin-top:6px}.pop span{display:block;font-size:15px;overflow-wrap:anywhere}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar>div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.tabbar button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;min-height:64px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabbar button[aria-current=page]{color:var(--ink)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .plus{width:54px;height:54px;min-height:54px;border-radius:50%;background:var(--btn);color:var(--btnink);justify-self:center}
+.proj{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.proj .bar{height:18px;margin:0;background:none;box-shadow:none;border-radius:4px}
+.empty{color:var(--mute);padding:20px 0}
+.lr{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.2em) 44px;gap:8px}
+.lr .w{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}.lr .w select{width:auto;min-height:44px}
+.lr .x{align-self:center;background:none}
+.steps{display:flex;gap:6px;margin-bottom:16px}.steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}.steps i.on{background:var(--spent)}
+.foot{position:sticky;bottom:calc(-1*env(safe-area-inset-bottom) - 20px);background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 20px)}
+.foot p{margin:0 0 10px;font-weight:600}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){.bar i,.flow i{transition:width .35s ease-out}.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 </style>
 </head>
 <body>
@@ -108,10 +133,10 @@ select{-webkit-appearance:none;appearance:none;padding-right:34px;
 <script>
 "use strict";
 /* ---------- tiny helpers ---------- */
-const KEY = "budget-log-v1";
+const DEMO = !!window.BUDGET_DEMO;
+const KEY = "budget-log-v1";              // same key as before, so entries already on a phone carry over
 const DEFAULT_ITEMS = ["Salary_Person1","Salary_Person2","Car Amortization","House Amortization","Electricity","Water","Internet","Gas","Grocery","Skin Care Products","Tuition Fee","Netflix","Life Insurance_Person1","Life Insurance_Person2","Credit Card_Person2","Baby No. 1","Savings","Investment (Mynt)","Spaylater"];
 const UNPLANNED = "__unplanned__", SHARED = "__shared__";   // form values for "no item" and "shared account"; both are saved/copied as a blank cell
-const QUICK_ITEMS = [["Grocery","Grocery"],["Unplanned",UNPLANNED],["Gas","Gas"]];   // fixed one-tap choices above the Item box
 const DEFAULT_PEOPLE = ["Person1","Person2"];
 const nf = new Intl.NumberFormat("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
 
@@ -151,6 +176,19 @@ function toCents(text){
   const c = Math.round(parseFloat(t) * 100);
   return c > 0 && c < 1e12 ? c : null;
 }
+// Turns a text box into an amount box: commas appear while typing and the cursor stays put
+function bindAmount(amount){
+  amount.addEventListener("input", () => {
+    const atEnd = amount.selectionStart === amount.value.length;
+    const before = amount.value.slice(0, amount.selectionStart).replace(/[^\d.]/g,"");
+    amount.value = fmtAmount(amount.value);
+    if (atEnd) { amount.setSelectionRange(amount.value.length, amount.value.length); return; }
+    let pos = 0, seen = 0;
+    while (pos < amount.value.length && seen < before.length) { if (/[\d.]/.test(amount.value[pos])) seen++; pos++; }
+    amount.setSelectionRange(pos, pos);
+  });
+  return amount;
+}
 function niceDay(iso){
   const [y,m,d] = iso.split("-").map(Number);
   const dt = new Date(y, m-1, d), today = localISO(), yest = localISO(new Date(Date.now()-864e5));
@@ -158,21 +196,199 @@ function niceDay(iso){
   return iso === today ? "Today · " + label : iso === yest ? "Yesterday · " + label : label;
 }
 
+
+/* ---------- the budget: what comes in, what must be paid, what's for everyday ----------
+   S.budget = {upd, meta:{paydays:[15,31], set:"date set up", upd}, bal:{cents, at, date, upd},
+               lines:{id:{id, kind, name, cents (a month, always positive), due (day of month), slot, ord, upd, del}},
+               skips:{"lineId|due":{on, upd}}}
+   kinds: in = money in, bill, save = savings, inv = investments (both may have no set amount: cents 0), day = everyday spending.
+   The budget runs by calendar month. Paydays are used for salaries and for the cash forecast. Day 31 means the last day of the month. */
+const BUDID = "_budget";
+const emptyBudget = () => ({upd:0, meta:{paydays:[15,31], set:"", upd:0}, bal:{cents:0, at:0, date:"", upd:0}, lines:{}, skips:{}});
+const hasBudget = () => S.budget.meta.upd > 0;
+const lines = kind => Object.values(S.budget.lines).filter(l => !l.del && (!kind || l.kind === kind)).sort((a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1));
+const lineByName = n => lines().find(l => l.name === n);
+const saveBudget = () => { S.budget.upd = Math.max(Date.now(), S.budget.upd + 1); save(); };
+function putLine(l){
+  S.budget.lines[l.id] = Object.assign({}, S.budget.lines[l.id], l, {upd: Date.now()});
+  if (!l.del && !S.items.includes(l.name)) { S.items = [...S.items, l.name]; S.cfgUpd = Date.now(); }
+}
+const canon = o => o && typeof o === "object" ? Array.isArray(o) ? "[" + o.map(canon) + "]" : "{" + Object.keys(o).sort().map(k => k + ":" + canon(o[k])) + "}" : JSON.stringify(o);
+// Two phones can change different lines at once: the newer version of each part wins, not of the whole plan.
+function mergeBudget(a, b){
+  const newer = (x, y) => !x ? y : !y ? x : (y.upd || 0) > (x.upd || 0) ? y : x;
+  const map = (x, y) => { const o = {}; for (const k of new Set([...Object.keys(x || {}), ...Object.keys(y || {})])) o[k] = newer((x || {})[k], (y || {})[k]); return o; };
+  return {upd: Math.max(a.upd || 0, b.upd || 0), meta: newer(a.meta, b.meta), bal: newer(a.bal, b.bal), lines: map(a.lines, b.lines), skips: map(a.skips, b.skips)};
+}
+const partsOf = b => canon({m:b.meta, b:b.bal, l:b.lines, s:b.skips});
+
+/* dates */
+const toDate = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (iso, n) => { const d = toDate(iso); d.setDate(d.getDate() + n); return localISO(d); };
+const diffDays = (a, b) => { const u = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((u(b) - u(a)) / 864e5); };
+function dayInMonth(iso, shift, day){        // the given day, `shift` months from iso's month, never past the month's end
+  const d = toDate(iso), y = d.getFullYear(), m = d.getMonth() + shift;
+  return localISO(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate())));
+}
+const shortDay = iso => toDate(iso).toLocaleDateString("en-PH", {day:"numeric", month:"short"});
+const ordinal = n => n === 31 ? "the last day" : "the " + n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
+function periodAt(iso){ const start = iso.slice(0, 8) + "01"; return {start, end: dayInMonth(start, 0, 31), next: dayInMonth(start, 1, 1)}; }
+// Paydays of the month that starts on `start`, in order; slot = which payday of the plan it is
+const paydaysIn = start => S.budget.meta.paydays.map((d, slot) => ({iso: dayInMonth(start, 0, d), slot})).filter((x, i, l) => l.findIndex(y => y.iso === x.iso) === i).sort((x, y) => x.iso < y.iso ? -1 : 1);
+// Which payday does a salary belong to? The next one, or the last one if it is dated up to LATE days after it.
+const LATE = 3;
+function paydayFor(iso, slots){
+  const d = addDays(iso, -LATE), m = d.slice(0, 8) + "01";
+  return [0, 1].flatMap(k => paydaysIn(dayInMonth(m, k, 1))).filter(x => slots(x.slot)).find(x => x.iso >= d).iso;
+}
+const shiftPeriod = (p, n) => { for (; n > 0; n--) p = periodAt(p.next); for (; n < 0; n++) p = periodAt(addDays(p.start, -1)); return p; };
+
+/* Which month's bill does a payment belong to? The nearest due date, so paying a few days early or late still ticks the right one. */
+function nearestDue(line, iso){
+  let best = "", gap = 1e9;
+  for (let k = -1; k <= 1; k++) { const d = dayInMonth(iso.slice(0, 8) + "01", k, line.due || 1), g = Math.abs(diffDays(d, iso)); if (g < gap) { gap = g; best = d; } }
+  return best;
+}
+const inP = (iso, p) => iso >= p.start && iso <= p.end;
+const isAside = l => l.kind === "save" || l.kind === "inv";
+function summary(p, today = localISO()){
+  const past = p.end < today, cur = inP(today, p), n = S.budget.meta.paydays.length, all = lines(), names = new Set(all.map(l => l.name));
+  const by = {}; for (const e of S.entries) (by[e.item || ""] = by[e.item || ""] || []).push(e);
+  const total = l => l.reduce((t, e) => t + e.cents, 0);
+  const out = {p, past, cur, income: [], bills: [], day: [], extraIn: 0, extraOut: 0, extra: []};
+  for (const l of all.filter(l => l.kind === "in")) {
+    const all = !(l.slot > 0 && l.slot <= n), mine = slot => all || l.slot - 1 === slot, days = paydaysIn(p.start).filter(x => mine(x.slot));
+    for (const x of days) {
+      const plan = all ? Math.round(l.cents / days.length) : l.cents, got = (by[l.name] || []).filter(e => paydayFor(e.date, mine) === x.iso);
+      out.income.push({line: l, due: x.iso, plan, got, cents: got.length ? total(got) : past ? 0 : plan, left: got.length || past ? 0 : plan});
+    }
+  }
+  for (const l of all.filter(l => l.kind === "bill" || isAside(l))) {
+    if (!l.cents) {                              // no set amount: nothing is due, whatever is put in simply counts
+      const got = (by[l.name] || []).filter(e => inP(e.date, p));
+      out.bills.push({line: l, due: "", got, skip: false, open: false, late: false, left: 0, cents: -total(got), flex: true}); continue;
+    }
+    const paid = {}; for (const e of by[l.name] || []) { const d = nearestDue(l, e.date); (paid[d] = paid[d] || []).push(e); }
+    for (let k = -2; k <= 2; k++) {
+      const due = dayInMonth(p.start.slice(0, 8) + "01", k, l.due || 1), got = paid[due] || [], here = got.filter(e => inP(e.date, p));
+      const skip = !!(S.budget.skips[l.id + "|" + due] || {}).on, open = !got.length && !skip;
+      const late = open && cur && due < p.start && due >= S.budget.meta.set && diffDays(due, today) <= 15;
+      if (!inP(due, p) && !here.length && !late) continue;
+      const left = open && !past ? l.cents : 0;
+      out.bills.push({line: l, due, got, skip, open, late: open && due < today, left, cents: -total(here) + left});
+    }
+  }
+  out.bills.sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+  for (const l of all.filter(l => l.kind === "day")) {
+    const got = (by[l.name] || []).filter(e => inP(e.date, p)), plan = l.cents, spent = -total(got);
+    out.day.push({line: l, plan, got, spent, left: past ? 0 : Math.max(0, plan - spent)});
+  }
+  for (const e of S.entries) if (inP(e.date, p) && !names.has(e.item)) { out.extra.push(e); if (e.cents > 0) out.extraIn += e.cents; else out.extraOut -= e.cents; }
+  const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
+  out.inTotal = sum(out.income, "cents") + out.extraIn; out.billTotal = sum(out.bills, "cents"); out.asideTotal = sum(out.bills.filter(b => isAside(b.line)), "cents"); out.spentTotal = sum(out.day, "spent") + out.extraOut;
+  out.left = out.inTotal - out.billTotal - out.spentTotal;
+  out.income.sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+  return out;
+}
+/* Paying each other back: when a person pays for something shared, the shared account owes them until it's marked as paid back.
+   Money in that went to a person (a salary they still hold, a refund) counts the other way, so the two are netted.
+   settledOn = the day it was paid back; settledAt = when that was marked (0 = it had been paid back earlier, outside the app). */
+const isOwed = e => !!e.paidBy && !e.settledOn;
+const owedTo = () => { const o = {}; S.entries.filter(isOwed).forEach(e => (o[e.paidBy] = o[e.paidBy] || []).push(e)); return Object.entries(o).map(([who, list]) => ({who, list, cents: -list.reduce((t, e) => t + e.cents, 0)})).sort((a, b) => b.cents - a.cents); };
+const owedTotal = () => -S.entries.filter(isOwed).reduce((t, e) => t + e.cents, 0);
+function settle(list, earlier){
+  const n = Date.now(), who = S.me && S.people.includes(S.me) ? S.me : "";
+  list.forEach(e => { e.settledOn = localISO(); e.settledAt = earlier ? 0 : n; e.upd = n; e.modAt = n; if (who) e.modBy = who; }); save();
+}
+/* Each "mark as paid back" is one batch: same person, same moment. Ones that came in from the spreadsheet are not listed. */
+function settledBatches(){
+  const o = {};
+  S.entries.filter(e => e.paidBy && e.settledOn && (e.settledAt || e.settledOn >= (S.budget.meta.set || "9"))).forEach(e => { const k = [e.paidBy, e.settledOn, e.settledAt || 0].join("|"); (o[k] = o[k] || {who:e.paidBy, on:e.settledOn, at:e.settledAt || 0, list:[]}).list.push(e); });
+  return Object.values(o).map(b => Object.assign(b, {cents: -b.list.reduce((t, e) => t + e.cents, 0)})).sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : b.at - a.at);
+}
+function unsettle(list){ const n = Date.now(); list.forEach(e => { e.settledOn = ""; e.settledAt = 0; e.upd = n; }); save(); }
+
+/* Money you have now = the shared account amount you typed in, plus everything logged since. Anything dated before that day was already in it,
+   except purchases the account still had to pay back at that moment: those are taken off, because the account will drop by them. */
+const afterBal = e => e.ts > S.budget.bal.at && e.date >= S.budget.bal.date;
+const inBal = e => afterBal(e) || isOwed(e) || (!!e.paidBy && (e.settledAt || 0) > S.budget.bal.at);
+const balanceNow = () => S.budget.bal.at ? S.budget.bal.cents + S.entries.filter(inBal).reduce((t, e) => t + e.cents, 0) : null;
+/* What you should have at the end of each coming payday. Unspent everyday money is spread evenly over the days left in its month.
+   Not counted, because the balance you typed in already reflects it: unlogged pay from before that day, and unticked bills due before the budget was set up. */
+function forecast(count, today = localISO()){
+  let run = balanceNow(), p = periodAt(today); const rows = [];
+  while (rows.length < count) {
+    const s = summary(p, today), from = p.start < today ? today : p.start, days = diffDays(from, p.end) + 1, rest = s.day.reduce((t, x) => t + x.left, 0);
+    const at = iso => run + s.income.filter(x => x.due <= iso && x.due >= S.budget.bal.date).reduce((t, x) => t + x.left, 0)
+      - s.bills.filter(b => b.due <= iso && b.due >= S.budget.meta.set).reduce((t, b) => t + b.left, 0) - Math.round(rest * (diffDays(from, iso) + 1) / days);
+    for (const x of paydaysIn(p.start)) if (x.iso >= today && rows.length < count) rows.push({on: x.iso, run: at(x.iso)});
+    run = at(p.end); p = periodAt(p.next);
+  }
+  return rows;
+}
+/* The balance at the end of an earlier day: start from now and take back everything dated after it.
+   net = after paying everyone back; owed = what was still to be paid back that day; cash = what was sitting in the shared account. */
+function balanceOn(iso){
+  const now = balanceNow(); if (now == null) return null;
+  const net = now - S.entries.filter(e => e.date > iso).reduce((t, e) => t + e.cents, 0);
+  const open = e => !e.settledOn || (e.settledOn > iso && (e.settledAt || e.settledOn < S.budget.meta.set));     // "settled before" has no known day, so it isn't counted as owed
+  const owed = -S.entries.filter(e => e.paidBy && e.date <= iso && open(e)).reduce((t, e) => t + e.cents, 0);
+  const first = S.entries.reduce((m, e) => e.date < m ? e.date : m, localISO()), cleared = S.budget.bal.cleared || "";
+  return {net, owed, cash: net + owed, first, ok: iso >= addDays(first, -1) && iso >= cleared};
+}
+function removeEntries(list){        // clearing old entries must not change the balance, so their sum moves into it
+  const n = Date.now(), ids = new Set(list.map(e => e.id)), sum = S.budget.bal.at ? list.filter(inBal).reduce((t, e) => t + e.cents, 0) : 0;
+  list.forEach(e => { S.dead[e.id] = n; }); S.entries = S.entries.filter(e => !ids.has(e.id));
+  if (S.budget.bal.at && list.length) { S.budget.bal = Object.assign({}, S.budget.bal, {cents: S.budget.bal.cents + sum, upd: n, cleared: list.reduce((m, e) => e.date > m ? e.date : m, S.budget.bal.cleared || "")}); S.budget.upd = n; }
+}
+
+/* Bring in a spreadsheet: adds to what's here, never deletes. Rows already in the app (same day and amount) are skipped, and importing twice adds nothing. */
+const isImport = d => !!d && d.kind === "home-budget-import" && Array.isArray(d.entries) && Array.isArray(d.lines);
+function renameItem(old, name){       // carries the logged entries, the item list and learned phrases along
+  const t = Date.now();
+  S.entries.forEach(e => { if (e.item === old) { e.item = name; e.upd = t; } });
+  S.items = [...new Set(S.items.map(i => i === old ? name : i))];
+  for (const k in S.learned) if (S.learned[k] === old) S.learned[k] = name;
+  S.cfgUpd = t;
+}
+function importPlan(d){
+  for (const [old, name] of Object.entries(d.renames || {})) { const l = lineByName(old); renameItem(old, name); if (l && !lineByName(name)) putLine({id:l.id, name}); else if (l) putLine({id:l.id, name:old, del:true}); }
+  let moved = 0;
+  // The file can say "this row was in X, it belongs in Y". A row someone has already moved elsewhere is left alone.
+  const recat = (e, r) => { if (r.was == null || e.item !== r.was || (e.item === r.item && (e.sub || !r.sub))) return;
+    const label = e.sub; e.item = r.item; e.sub = r.item ? "" : r.sub; if (r.item && label && !e.desc.includes(label)) e.desc = [label, e.desc].filter(Boolean).join(" / "); e.upd = Date.now(); moved++; };
+  const n = Date.now(), byId = {}; S.entries.forEach(e => { byId[e.id] = e; });
+  const have = {}, ids = new Set(S.entries.map(e => e.id)); let added = 0, same = 0;
+  S.entries.forEach(e => { const k = e.date + "|" + e.cents; (have[k] = have[k] || []).push(e); });
+  for (const r of d.entries) {
+    if (ids.has(r.id) || S.dead[r.id]) { same++; if (byId[r.id]) { const x = byId[r.id]; recat(x, r); if (r.settledOn && x.settledOn && !x.settledAt && x.settledOn < S.budget.meta.set && x.settledOn !== r.settledOn) { x.settledOn = r.settledOn; x.upd = Date.now(); } const k = have[r.date + "|" + r.cents] || [], i = k.indexOf(byId[r.id]); if (i >= 0) k.splice(i, 1); } continue; }
+    const twin = (have[r.date + "|" + r.cents] || []).shift();
+    if (twin) { same++; recat(twin, r); if (r.settledOn && twin.paidBy && !twin.settledOn) Object.assign(twin, {settledOn:r.settledOn, settledAt:0, upd:n}); continue; }
+    S.entries.push({id:r.id, ts:new Date(r.date + "T12:00:00").getTime(), upd:n, modAt:0, copied:true, date:r.date, cents:r.cents, item:r.item || "", sub:r.sub || "", merchant:"", desc:r.desc || "", paidBy:r.paidBy || "", settledOn:r.settledOn || "", settledAt:0, addedBy:"", modBy:""});
+    added++;
+  }
+  if (JSON.stringify(S.people) === JSON.stringify(DEFAULT_PEOPLE)) S.people = d.people;
+  S.items = [...new Set([...(JSON.stringify(S.items) === JSON.stringify(DEFAULT_ITEMS) ? [] : S.items), ...d.items])].filter(i => !(d.drop || []).includes(i) || lineByName(i) || S.entries.some(e => e.item === i)); if (d.rules && !S.rules) S.rules = d.rules; S.cfgUpd = Date.now();
+  if (!hasBudget()) S.budget.meta = {paydays:d.paydays, set:localISO(), upd:n};
+  d.lines.forEach((l, i) => { if (!lineByName(l.name)) putLine({id:"x" + normWords(l.name).replace(/ /g,"-"), kind:l.kind, name:l.name, cents:l.cents, due:l.due || 15, slot:0, ord:i + 1, del:false}); });
+  saveBudget(); return {added, same, moved};
+}
+
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
+const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, budget:emptyBudget()});
 function load(){
-  const fresh = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false});
+  if (DEMO) return freshState();
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return fresh();
-    const s = JSON.parse(raw);
-    if (!s || !Array.isArray(s.entries)) return fresh();
-    return Object.assign(fresh(), s);
-  } catch (e) { memoryOnly = true; return fresh(); }
+    const s = JSON.parse(localStorage.getItem(KEY) || "null");
+    return s && Array.isArray(s.entries) ? Object.assign(freshState(), s) : freshState();
+  } catch (e) { memoryOnly = true; return freshState(); }
 }
 let S = load();
+if (S.app !== 2) { S.app = 2; S.cursor = ""; delete S.dead[BUDID]; }      // first run of this version: read everything once more, since the old one ignored the plan
 if (!S.cfgUpd && (JSON.stringify(S.items) !== JSON.stringify(DEFAULT_ITEMS) || JSON.stringify(S.people) !== JSON.stringify(DEFAULT_PEOPLE))) S.cfgUpd = Date.now();   // lists customised before sync existed
 function saveLocal(){
+  if (DEMO) return;
   try { localStorage.setItem(KEY, JSON.stringify(S)); memoryOnly = false; }
   catch (e) { memoryOnly = true; }
 }
@@ -180,12 +396,12 @@ function save(){ saveLocal(); scheduleSync(); }
 
 /* ---------- toast ---------- */
 let toastEl, toastTimer;
-function toast(msg){
+function toast(msg, action, onAction){       // action: an optional button such as Undo, which keeps it up longer
   if (toastEl) toastEl.remove();
-  toastEl = h("div",{class:"toast",role:"status"},msg);
+  toastEl = h("div",{class:"toast",role:"status"},msg, action ? h("button",{type:"button",onclick:() => { toastEl.remove(); onAction(); }},action) : null);
   document.body.append(toastEl);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl && toastEl.remove(), 3200);
+  toastTimer = setTimeout(() => toastEl && toastEl.remove(), action ? 10000 : 3200);
 }
 
 // Small confirmation card in the middle of the screen, gone after about 1.6 seconds. It never blocks taps.
@@ -198,7 +414,7 @@ function popup(title, line){
   clearTimeout(popTimer);
   popTimer = setTimeout(() => { if (popEl) popEl.remove(); popEl = null; }, 1600);
 }
-const entryLine = e => `${e.cents < 0 ? "−" : "+"}₱${money(e.cents)} · ${e.item || "Unplanned"}${e.sub ? " · " + e.sub : ""}`;
+const entryLine = e => `${e.cents < 0 ? "−" : "+"}₱${money(e.cents)} · ${e.item || e.sub || "Not in the plan"}`;
 
 /* ---------- quick entry: "56 bus" -> amount + category, with keyword rules and learned phrases (no AI, no cost) ---------- */
 // Rules are one per line: "Target: word, word". A target that is one of your Items goes to that Item;
@@ -243,6 +459,10 @@ function classify(rest){
   const learned = Object.entries(S.learned || {}).filter(([k]) => k && (text.includes(" " + k + " ")))
     .sort((a, b) => b[0].length - a[0].length);
   let target = learned.length ? learned[0][1] : null, how = learned.length ? "learned" : "";
+  if (!target) {          // then the name of anything in your plan or item list, e.g. "8000 tuition"
+    const hit = S.items.filter(n => normWords(n) && text.includes(" " + normWords(n) + " ")).sort((a, b) => b.length - a.length)[0];
+    if (hit) { target = hit; how = "rule"; }
+  }
   if (!target) {          // the longest matching word or phrase wins, so "milk tea" beats "milk"
     let best = 0;
     for (const r of parseRules(S.rules || DEFAULT_RULES.join("\n"))) for (const w of r.words)
@@ -262,128 +482,91 @@ function quickAdd(text){
   const q = parseQuick(text);
   if (!q) return {error: "Start with an amount, like “56 bus” or “bus 56”."};
   const c = classify(q.rest);
-  const paidBy = S.me && S.people.includes(S.me) ? S.me : "";
-  const now = Date.now();
+  let paidBy = S.me && S.people.includes(S.me) ? S.me : "";
+  const now = Date.now(), line = lineByName(c.item);
+  if (line && line.kind === "in") q.cents = Math.abs(q.cents);
+  if (q.cents > 0) paidBy = "";            // money in normally lands in the shared account
+  // "25000 salary" is money in, no plus sign needed
   const e = {id: uid(), ts: now, upd: now, modAt: now, copied: false, date: localISO(), cents: q.cents,
     item: c.item, sub: c.sub, merchant: "", desc: c.item ? q.rest.slice(0, 400) : "", paidBy, settledOn: "",
-    addedBy: paidBy, modBy: paidBy, raw: normWords(q.rest), how: c.how};
+    addedBy: meOr(), modBy: meOr(), raw: normWords(q.rest), how: c.how};
   S.entries.push(e);
   save();
   return {entry: e, how: c.how, target: c.target};
 }
 
-/* ---------- overlays ---------- */
-function openSheet(title, body){
-  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); };
-  const onKey = e => { if (e.key === "Escape") close(); };
-  const ov = h("div",{class:"overlay",onclick:e => { if (e.target === ov) close(); }},
-    h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title}, h("h3",{},title), body(close)));
+/* ---------- sheets ---------- */
+function openSheet(title, body, keep){          // keep: a tap outside doesn't close it (setup)
+  const back = document.activeElement;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (back && back.isConnected) back.focus({preventScroll:true}); };
+  const onKey = e => { if (e.key === "Escape" && [...document.querySelectorAll(".overlay")].pop() === ov) { e.stopImmediatePropagation(); close(); } };
+  const sheet = h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title,tabindex:"-1"});
+  const ov = h("div",{class:"overlay",onclick:e => { if (e.target === ov && !keep) close(); }}, sheet);
+  sheet.append(h("div",{class:"shh"}, h("h3",{},title), h("button",{class:"x",type:"button","aria-label":"Close",onclick:close},"×")), body(close));
   document.addEventListener("keydown", onKey);
-  document.body.append(ov);
+  document.body.append(ov); sheet.focus({preventScroll:true});
   return close;
+}
+function ask(title, text, yes, danger){
+  return new Promise(res => {
+    let answered = false; const done = (v, close) => { answered = true; close(); res(v); };
+    const close = openSheet(title, c => h("div",{}, text ? h("p",{style:"margin-top:0"},text) : null,
+      h("button",{class:"btn" + (danger ? " danger" : ""),type:"button",onclick:() => done(true, c)},yes), h("button",{class:"btn sec",type:"button",onclick:() => done(false, c)},"Cancel")));
+    const ov = [...document.querySelectorAll(".overlay")].pop();
+    new MutationObserver((_, o) => { if (!ov.isConnected) { o.disconnect(); if (!answered) res(false); } }).observe(document.body, {childList:true});
+  });
 }
 
 /* ---------- the entry form (used for adding and editing) ---------- */
-function entryForm(entry, done){
-  const editing = !!entry;
-  let type = editing ? (entry.cents < 0 ? "out" : "in") : S.type;
+function entryForm(entry, done, preset){
+  const editing = !!entry; preset = preset || {};
+  let type = editing ? (entry.cents < 0 ? "out" : "in") : preset.type || "out";
   const err = h("p",{class:"err",role:"alert"});
-  const amount = h("input",{class:"amount",inputmode:"decimal",autocomplete:"off",placeholder:"0.00","aria-label":"Amount",
-    value: editing ? fmtAmount((Math.abs(entry.cents)/100).toFixed(2)) : ""});
-  amount.addEventListener("input", () => {        // keep the cursor at the same digit after commas are added
-    const atEnd = amount.selectionStart === amount.value.length;
-    const before = amount.value.slice(0, amount.selectionStart).replace(/[^\d.]/g,"");
-    amount.value = fmtAmount(amount.value);
-    if (atEnd) { amount.setSelectionRange(amount.value.length, amount.value.length); return; }
-    let pos = 0, seen = 0;   // otherwise keep the cursor after the same digits and dot
-    while (pos < amount.value.length && seen < before.length) { if (/[\d.]/.test(amount.value[pos])) seen++; pos++; }
-    amount.setSelectionRange(pos, pos);
-  });
-  const item = h("select",{"aria-label":"Item","aria-required":"true"},
-    h("option",{value:""},"Select an item…"),
-    h("option",{value:UNPLANNED},"Unplanned (not on my list)"),
-    ...S.items.map(n => h("option",{value:n},n)));
-  if (editing && entry.item && !S.items.includes(entry.item)) item.append(h("option",{value:entry.item},entry.item));
-  if (editing) item.value = entry.item || UNPLANNED;
-  const quickBtns = editing ? [] : QUICK_ITEMS.map(([label, value]) => {
-    if (value !== UNPLANNED && !S.items.includes(value)) item.append(h("option",{value},value));   // keep the chip working even if the item was renamed in Settings
-    const bt = h("button",{type:"button","aria-pressed":"false",onclick:() => { item.value = value; syncQuick(); }}, label);
-    bt.dataset.value = value; return bt;
-  });
-  const syncQuick = () => { quickBtns.forEach(bt => bt.setAttribute("aria-pressed", String(bt.dataset.value === item.value))); syncSub(); };
-  item.addEventListener("change", syncQuick);
-  const merchants = [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.merchant).filter(Boolean))].slice(0,40);
-  const listId = "m" + uid();
-  const merchant = h("input",{maxlength:"80",autocomplete:"off",enterkeyhint:"next",list:listId,placeholder:"Where? e.g. Jollibee, Shopee (optional)",value: editing ? (entry.merchant || "") : ""});
-  const merchantList = h("datalist",{id:listId}, merchants.map(m => h("option",{value:m})));
-  const subs = [...new Set(S.entries.slice().sort((a,b) => b.ts - a.ts).map(e => e.sub).filter(Boolean))].slice(0,40);
-  const subListId = "s" + uid();
-  const sub = h("input",{maxlength:"60",autocomplete:"off",enterkeyhint:"next",list:subListId,placeholder:"e.g. Dining out, Medical, Gift",value: editing ? (entry.sub || "") : ""});
-  const subList = h("datalist",{id:subListId}, subs.map(m => h("option",{value:m})));
-  const subWrap = h("label",{class:"f"}, h("span",{},"Subcategory (for Unplanned)"), sub, subList);
-  const syncSub = () => { subWrap.style.display = item.value === UNPLANNED ? "" : "none"; };
-  item.addEventListener("change", syncSub);
-  const desc = h("textarea",{class:"notes",rows:"2",maxlength:"400",placeholder:"Notes (optional). Return adds a new line.",value: editing ? entry.desc : ""});
-  const date = h("input",{type:"date",value: editing ? entry.date : localISO()});   // new entries always start on today
-  if (!editing) date.addEventListener("input", () => { date.dataset.touched = "1"; });
-  const paid = h("select",{"aria-label":"Paid by","aria-required":"true"}, h("option",{value:""},"Select…"), h("option",{value:SHARED},"Shared"), ...S.people.map(n => h("option",{value:n},n)));
-  if (editing && entry.paidBy && !S.people.includes(entry.paidBy)) paid.append(h("option",{value:entry.paidBy},entry.paidBy));
-  if (editing) paid.value = entry.paidBy || SHARED;
-  else if (S.me && S.people.includes(S.me)) paid.value = S.me;     // this phone's owner is the default payer
-  const copied = editing ? h("input",{type:"checkbox",checked:entry.copied ? "" : null,style:"width:22px;min-height:22px;margin-right:8px"}) : null;
-  if (copied) copied.checked = !!entry.copied;
-  const outBtn = h("button",{type:"button",class:"out","aria-pressed":"false"},"Expense (−)");
-  const inBtn = h("button",{type:"button",class:"in","aria-pressed":"false"},"Income (+)");
-  const syncType = () => { outBtn.setAttribute("aria-pressed", type === "out"); inBtn.setAttribute("aria-pressed", type === "in"); };
-  outBtn.onclick = () => { type = "out"; syncType(); };
-  inBtn.onclick = () => { type = "in"; syncType(); };
-  syncType();
-  const isPerson = () => paid.value !== "" && paid.value !== SHARED;
-  syncSub();
-
+  const amount = amountInput(editing ? Math.abs(entry.cents) : 0, "Amount", true);
+  const inPlan = lines(), planNames = new Set(inPlan.map(l => l.name)), rest = S.items.filter(n => !planNames.has(n));
+  const opt = n => h("option",{value:n},n), grp = (label, list) => list.length ? h("optgroup",{label}, list.map(opt)) : null;
+  const item = h("select",{"aria-label":"Category"}, h("option",{value:""},"Choose…"), h("option",{value:UNPLANNED},"Not in the plan"),
+    ["day","bill","save","inv","in"].map(k => grp(KIND[k], inPlan.filter(l => l.kind === k).map(l => l.name))), grp(inPlan.length ? "Others" : "Items", rest));
+  if (editing && entry.item && !S.items.includes(entry.item) && !planNames.has(entry.item)) item.append(opt(entry.item));
+  item.value = editing ? entry.item || UNPLANNED : preset.item || "";
+  const count = {}; S.entries.forEach(e => { if (e.item && e.cents < 0) count[e.item] = (count[e.item] || 0) + 1; });
+  const often = inPlan.filter(l => l.kind === "day").map(l => l.name).sort((a, b) => (count[b] || 0) - (count[a] || 0)).slice(0, 6);
+  const chips = (often.length ? often : ["Grocery","Gas"].filter(n => S.items.includes(n))).concat(UNPLANNED).map(v => { const b = h("button",{type:"button",onclick:() => { item.value = v; pick(); }}, v === UNPLANNED ? "Something else" : v); b.dataset.v = v; return b; });
+  const chipBox = h("div",{class:"chips"}, chips);
+  const uniq = k => [...new Set([...S.entries].sort((a, b) => b.ts - a.ts).map(e => e[k]).filter(Boolean))].slice(0, 40);
+  const withList = (attrs, k) => { const id = "l" + uid(); return [h("input",Object.assign({list:id,autocomplete:"off"}, attrs)), h("datalist",{id}, uniq(k).map(v => h("option",{value:v})))]; };
+  const [merchant, ml] = withList({maxlength:"80",placeholder:"Optional","aria-label":"Shop",value:editing ? entry.merchant || "" : ""}, "merchant");
+  const [sub, sl] = withList({maxlength:"60",placeholder:"e.g. Gift, Repair","aria-label":"What was it for?",value:editing ? entry.sub || "" : ""}, "sub");
+  const subWrap = h("label",{class:"f"}, h("span",{},"What was it for?"), sub, sl);
+  const desc = h("textarea",{class:"notes",rows:"2",maxlength:"400","aria-label":"Note",value:editing ? entry.desc : ""});
+  const date = h("input",{type:"date","aria-label":"Date",value:editing ? entry.date : localISO()});
+  const paid = paidSelect(editing ? entry.paidBy : meOr());
+  const outB = h("button",{type:"button",onclick:() => { type = "out"; pick(); }},"Spent"), inB = h("button",{type:"button",onclick:() => { type = "in"; pick(); }},"Money in");
+  paid.addEventListener("change", () => { paid.dataset.set = "1"; });
+  const pick = () => { if (!editing && !paid.dataset.set) paid.value = type === "in" ? SHARED : meOr() || SHARED;      // pay normally lands in the shared account
+    subWrap.style.display = item.value === UNPLANNED ? "" : "none"; chips.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === item.value)));
+    outB.setAttribute("aria-pressed", String(type === "out")); inB.setAttribute("aria-pressed", String(type === "in")); chipBox.style.display = type === "in" ? "none" : ""; };
+  item.onchange = () => { const l = lineByName(item.value); if (l) type = l.kind === "in" ? "in" : type; pick(); };
+  pick();
   const form = h("form",{novalidate:"",onsubmit:ev => {
     ev.preventDefault();
     const c = toCents(amount.value);
     if (c == null) { err.textContent = "Enter an amount above zero, like 1250 or 1,250.50."; amount.focus(); return; }
-    if (!item.value) { err.textContent = "Choose an item (or Unplanned)."; item.focus(); return; }
+    if (!item.value) { err.textContent = "Choose a category."; item.focus(); return; }
     if (!date.value) { err.textContent = "Pick a date."; return; }
-    if (!paid.value) { err.textContent = "Choose who paid (or Shared)."; paid.focus(); return; }
-    const rec = {
-      date: date.value, cents: type === "out" ? -c : c, item: item.value === UNPLANNED ? "" : item.value, merchant: cleanText(merchant.value), desc: normText(desc.value),
-      paidBy: isPerson() ? paid.value : "", settledOn: editing && isPerson() ? (entry.settledOn || "") : "",   // the field is gone; old values are kept
-      sub: item.value === UNPLANNED ? cleanText(sub.value) : "",
-    };
-    if (editing) {
-      const was = entry.item ? entry.item : entry.sub;
-      const now2 = rec.item ? rec.item : rec.sub;
-      if (entry.raw && now2 && was !== now2) learnPhrase(entry.raw, now2);          // a corrected quick entry is remembered
-      Object.assign(entry, rec); entry.copied = copied.checked; entry.upd = Date.now();
-      entry.modAt = Date.now();
-      entry.modBy = S.me && S.people.includes(S.me) ? S.me : (entry.modBy || entry.addedBy || ""); }     // who last changed it (this phone's owner)
-    else { S.entries.push({id: uid(), ts: Date.now(), upd: Date.now(), copied: false, addedBy: S.me && S.people.includes(S.me) ? S.me : "", modBy: S.me && S.people.includes(S.me) ? S.me : "", modAt: Date.now(), ...rec}); S.type = type; }
-    const saved = editing ? entry : S.entries[S.entries.length - 1];
-    save(); err.textContent = ""; done(editing ? "Saved" : "Added", saved);
+    const un = item.value === UNPLANNED, rec = {date:date.value, cents:type === "out" ? -c : c, item:un ? "" : item.value, sub:un ? cleanText(sub.value) : "", merchant:cleanText(merchant.value), desc:normText(desc.value), paidBy:paid.value === SHARED ? "" : paid.value};
+    if (!editing) { done("Added", addEntry(rec)); return; }
+    const was = entry.item || entry.sub, now = rec.item || rec.sub, t = Date.now();
+    if (entry.raw && now && was !== now) learnPhrase(entry.raw, now);          // a corrected quick entry is remembered
+    if (rec.paidBy !== entry.paidBy) { entry.settledOn = ""; entry.settledAt = 0; }          // a different payer has not been paid back yet
+    Object.assign(entry, rec, {upd:t, modAt:t, modBy:meOr() || entry.modBy || entry.addedBy || ""});
+    save(); done("Saved", entry);
   }},
-    h("div",{class:"seg"}, outBtn, inBtn),
-    h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
-    h("label",{class:"f"}, h("span",{},"Item *"), item),
-    quickBtns.length ? h("div",{class:"recent","aria-label":"Quick items"}, quickBtns) : null,
-    subWrap,
-    h("label",{class:"f"}, h("span",{},"Merchant"), merchant, merchantList),
-    h("label",{class:"f"}, h("span",{},"Description"), desc),
-    h("div",{class:"row2"},
-      h("label",{class:"f"}, h("span",{},"Date"), date),
-      h("label",{class:"f"}, h("span",{},"Paid by *"), paid)),
-    editing ? h("label",{class:"f",style:"display:flex;align-items:center"}, copied, "Already copied to the spreadsheet") : null,
-    err,
-    h("button",{class:"btn",type:"submit"}, editing ? "Save changes" : "Add entry"));
-  form.addEventListener("keydown", ev => {
-    if (ev.key !== "Enter" || ev.target.tagName !== "INPUT" || ev.target.type === "checkbox") return;
-    ev.preventDefault();
-    const fields = [...form.querySelectorAll("input:not([type=checkbox]),select,textarea")].filter(f => f.offsetParent !== null);
-    const next = fields[fields.indexOf(ev.target) + 1];
-    if (next) next.focus(); else ev.target.blur();
-  });
+    h("div",{class:"seg"}, outB, inB), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount), chipBox,
+    h("label",{class:"f"}, h("span",{},"Category"), item), subWrap,
+    h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Date"), date), h("label",{class:"f"}, h("span",{},"Paid by"), paid)),
+    h("details",{open:editing && (entry.merchant || entry.desc) ? "" : null}, h("summary",{},"Shop and note"), h("div",{}, h("label",{class:"f"}, h("span",{},"Shop"), merchant, ml), h("label",{class:"f"}, h("span",{},"Note"), desc))),
+    err, h("button",{class:"btn",type:"submit"}, editing ? "Save changes" : "Add"));
   return form;
 }
 
@@ -401,15 +584,15 @@ async function bkAll(){
   finally { db.close(); }
 }
 function bkSig(){      // a fingerprint of the data, so identical snapshots aren't stored twice
-  const core = JSON.stringify({i: S.items, p: S.people, e: [...S.entries].sort((a, b) => a.id < b.id ? -1 : 1), d: S.dead});
+  const core = JSON.stringify({i: S.items, p: S.people, e: [...S.entries].sort((a, b) => a.id < b.id ? -1 : 1), d: S.dead, b: S.budget});
   let x = 2166136261;
   for (let i = 0; i < core.length; i++) { x ^= core.charCodeAt(i); x = Math.imul(x, 16777619); }
   return core.length + ":" + (x >>> 0);
 }
 async function backupNow(label, force){
   try {
-    if (!window.indexedDB) return false;
-    if (!force && !S.entries.length) return false;
+    if (DEMO || !window.indexedDB) return false;
+    if (!force && !S.entries.length && !hasBudget()) return false;
     const all = await bkAll(), sig = bkSig();
     if (!force && all[0] && Date.now() - all[0].at < 864e5) return false;      // automatic ones: at most one a day
     if (all[0] && all[0].sig === sig) return false;                           // nothing changed since the last one
@@ -431,22 +614,30 @@ async function applyBackup(d){
   await backup("Before restore", true);
   const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
   S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
-  S = Object.assign({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false}, d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now});
+  const cur = S.budget, was = d.budget && d.budget.meta ? d.budget : null;
+  S = Object.assign(freshState(), d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now, app: 2, budget: cur});
+  if (was) {                                     // a backup from before the plan existed leaves today's plan alone
+    const b = JSON.parse(JSON.stringify(was));
+    for (const k in cur.lines) if (!b.lines[k]) b.lines[k] = Object.assign({}, cur.lines[k], {del: true});
+    for (const k in cur.skips) if (!b.skips[k]) b.skips[k] = {on: false};
+    [b.meta, b.bal, ...Object.values(b.lines), ...Object.values(b.skips)].forEach(x => { x.upd = now; });
+    b.upd = now; S.budget = b;
+  }
   S.entries.forEach(x => { x.upd = now; delete S.dead[x.id]; });
   save();
 }
-async function fillBackups(box, close){
+async function fillBackups(box){
   let list = [];
-  try { if (!window.indexedDB) throw 0; list = await bkAll(); }
-  catch (e) { box.replaceChildren(h("p",{class:"muted",style:"margin:0"},"Automatic backups aren't available in this browser.")); return; }
+  try { if (DEMO || !window.indexedDB) throw 0; list = await bkAll(); }
+  catch (e) { box.replaceChildren(h("p",{class:"muted",style:"margin:0"},"Automatic backups aren't available here.")); return; }
   if (!list.length) { box.replaceChildren(h("p",{class:"muted",style:"margin:0"},"None yet. The first one is made the next time you open the app with entries in it.")); return; }
   box.replaceChildren(...list.map(x => h("div",{style:"display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"},
     h("div",{style:"flex:1;min-width:0;font-size:14px"},
       new Date(x.at).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}),
       h("div",{class:"muted",style:"font-size:12px"}, `${x.count} entr${x.count === 1 ? "y" : "ies"} · ${x.label}`)),
     h("button",{class:"btn sec",type:"button",style:"width:auto;min-height:36px;padding:6px 12px;font-size:14px",onclick:async () => {
-      if (!confirm(`Replace everything with the backup from ${new Date(x.at).toLocaleString("en-PH")} (${x.count} entries)? The current data is backed up first.`)) return;
-      try { await applyBackup(JSON.parse(x.json)); close(); render(); toast("Backup restored"); } catch (e) { toast("Couldn't restore that one."); }
+      if (!await ask("Replace everything with this backup?", `${new Date(x.at).toLocaleString("en-PH")}, ${x.count} entries. What's here now is backed up first.`, "Replace")) return;
+      try { await applyBackup(JSON.parse(x.json)); render(); toast("Backup restored"); } catch (e) { toast("Couldn't restore that one."); }
     }},"Restore"),
     h("button",{class:"btn sec",type:"button",style:"width:auto;min-height:36px;padding:6px 12px;font-size:14px",onclick:() => download(`budget-log-backup-${new Date(x.at).toISOString().slice(0,16).replace(/[:T]/g,"-")}.json`, x.json, "application/json")},"Save file"))));
 }
@@ -483,6 +674,7 @@ function toCSV(list){
   return [head, ...sortedAsc(list).map(rowCells)].map(r => r.map(csvCell).join(",")).join("\r\n");
 }
 function download(name, text, type){
+  if (DEMO) { toast("Downloads work on your own site, not in this sample."); return; }
   const url = URL.createObjectURL(new Blob([text],{type}));
   const a = h("a",{href:url,download:name}); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -509,231 +701,439 @@ async function copyRows(list, label){
   }
 }
 
-/* ---------- settings ---------- */
-function openSettings(){
-  openSheet("Settings", close => {
-    const items = h("textarea",{"aria-label":"Items, one per line"}, S.items.join("\n"));
-    const rulesBox = h("textarea",{"aria-label":"Keyword rules",rows:"6",style:"font-size:14px"}, S.rules || DEFAULT_RULES.join("\n"));
-    const learnedCount = Object.keys(S.learned || {}).length;
-    const people = h("input",{value:S.people.join(", "),"aria-label":"People"});
-    const merchantCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); merchantCol.checked = !!S.merchantCol;
-    const meSel = h("select",{"aria-label":"This phone belongs to"}, h("option",{value:""},"Nobody (choose each time)"), ...S.people.map(n => h("option",{value:n},n)));
-    meSel.value = S.people.includes(S.me) ? S.me : "";
-    const loggedCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); loggedCol.checked = !!S.loggedCol;
-    const tagUnp = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); tagUnp.checked = !!S.tagUnplanned;
-    const addedCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); addedCol.checked = !!S.addedByCol;
-    const modCol = h("input",{type:"checkbox",style:"width:22px;min-height:22px;flex:none;margin-top:2px"}); modCol.checked = !!S.modByCol;
-    const err = h("p",{class:"err",role:"alert"});
-    const restore = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => {
-      const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-      try {
-        const d = JSON.parse(await f.text());
-        if (!d || !Array.isArray(d.entries)) throw new Error("not a backup");
-        if (!confirm(`Replace everything here with this backup (${d.entries.length} entries)?`)) return;
-        await applyBackup(d);
-        close(); render(); toast("Backup restored");
-      } catch (e) { err.textContent = "That file isn't a backup from this app."; }
-    }});
-    const bkBox = h("div",{}, h("p",{class:"muted",style:"margin:0"},"Loading…"));
-    fillBackups(bkBox, close);
-    return h("div",{},
-      h("label",{class:"f"}, h("span",{},"Items (one per line, spelled exactly like the Items tab)"), items),
-      h("label",{class:"f"}, h("span",{},"People for “Paid by” (separate with commas)"), people),
-      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, merchantCol,
-        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Copy Merchant as its own column. First add a Merchant column between Sub Category and Description in Actuals. Off = merchant is put in front of the description.")),
-      h("label",{class:"f"}, h("span",{},"This phone belongs to (the default for “Paid by”)"), meSel),
-      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, tagUnp,
-        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Write “Unplanned” in the Item column for entries that aren't on your list. Off = leave that cell blank.")),
-      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, modCol,
-        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add a “Modified by” column as the very last column (who last edited the entry and when, like “Person2 - 2026-12-15 17:20”; if it was never edited, who created it and when).")),
-      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, addedCol,
-        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add an “Added by” column after “Logged at” (who typed the entry in: the person chosen in “This phone belongs to”).")),
-      h("label",{class:"f",style:"display:flex;gap:10px;align-items:flex-start"}, loggedCol,
-        h("span",{style:"margin:0;font-size:14px;color:var(--ink)"},"Add a “Logged at” column at the end of copied rows (the date and time you typed the entry in). Turn off if your sheet has no spare column there.")),
-      h("label",{class:"f"}, h("span",{},"Quick entry keywords (“Category: word, word”, one per line). Words are matched whole, ignoring capitals."), rulesBox),
-      h("p",{class:"muted",style:"margin:-4px 0 10px;font-size:13px"}, `${learnedCount} phrase${learnedCount === 1 ? "" : "s"} learned from your corrections.`),
-      h("button",{class:"btn sec",type:"button",style:"margin:0 0 10px",onclick:() => {
-        if (!confirm("Forget every phrase learned from your corrections?")) return;
-        S.learned = {}; S.cfgUpd = Date.now(); save(); toast("Learned phrases cleared"); render(); close();
-      }}, "Clear learned phrases"),
-      err,
-      h("button",{class:"btn",type:"button",onclick:() => {
-        S.me = meSel.value; S.loggedCol = loggedCol.checked; S.tagUnplanned = tagUnp.checked; S.addedByCol = addedCol.checked; S.modByCol = modCol.checked;
-        const list = [...new Set(items.value.split("\n").map(cleanText).filter(Boolean))];
-        const ppl = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))];
-        if (!ppl.length) { err.textContent = "Add at least one person."; return; }
-        const rulesText = rulesBox.value.trim();
-        S.rules = rulesText === DEFAULT_RULES.join("\n") ? "" : rulesText;        // unchanged defaults are not stored
-        S.items = list; S.people = ppl; S.merchantCol = merchantCol.checked; S.cfgUpd = Date.now(); save(); close(); render(); toast("Saved");
-      }},"Save lists"),
-      h("h3",{style:"margin:18px 0 4px;font-size:16px"},"Automatic backups on this phone"),
-      h("p",{class:"muted",style:"margin:0 0 6px;font-size:13px"},"A backup is made about once a day when you open the app, and before any delete or restore. The last 20 are kept; the 21st replaces the oldest."),
-      bkBox,
-      h("button",{class:"btn sec",type:"button",style:"margin-top:10px",onclick:() => { download(`budget-log-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json"); }},"Download backup (JSON)"),
-      h("label",{class:"btn sec",style:"display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px"}, "Restore from backup", restore),
-      h("button",{class:"btn sec",type:"button",onclick:async () => {
-        if (!confirm("Mark every entry as not copied? The next “Copy new rows” will include everything.")) return;
-        await backup("Before marking all as not copied", true);
-        const n = Date.now(); S.entries.forEach(e => { e.copied = false; e.upd = n; }); save(); close(); render(); toast("Reset");
-      }},"Mark everything as not copied"),
-      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:async () => {
-        const done = S.entries.filter(e => e.copied);
-        if (!done.length) { toast("No copied entries to delete."); return; }
-        if (!confirm(`Delete the ${done.length} entr${done.length > 1 ? "ies" : "y"} already marked as copied, on every phone? Entries not yet copied are kept. This cannot be undone.`)) return;
-        await backup("Before deleting copied entries", true);
-        const n = Date.now(); done.forEach(e => { S.dead[e.id] = n; }); S.entries = S.entries.filter(e => !e.copied); save(); close(); render(); toast(`Deleted ${done.length} copied`);
-      }},`Delete copied entries (${S.entries.filter(e => e.copied).length})`),
-      h("button",{class:"btn danger",type:"button",style:"margin-top:8px",onclick:async () => {
-        if (!confirm(`Delete ALL ${S.entries.length} entries, on every phone? This cannot be undone.`)) return;
-        await backup("Before deleting all entries", true);
-        const n = Date.now(); S.entries.forEach(e => { S.dead[e.id] = n; }); S.entries = []; save(); close(); render(); toast("Cleared");
-      }},"Delete all entries"),
-      sync.auth ? h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:() => { signOut(); close(); toast("Signed out of sync"); }},"Sign out of sync on this phone") : null,
-      h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:close},"Close"));
-  });
-}
 
-/* ---------- main screen ---------- */
-let tab = "log";                          // "log" or "history"
-const hist = {month:"", q:"", kind:"all"}; // History filters survive re-renders
+/* ---------- screens ---------- */
+let tab = "home", viewOff = 0;
+const hist = {month:"", q:"", kind:"all", cap:150};
 const byNewest = (a,b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts;
-const monthLabel = m => { const [y,mo] = m.split("-").map(Number); return new Date(y, mo-1, 1).toLocaleDateString("en-PH",{month:"long",year:"numeric"}); };
+const monthLabel = m => toDate(m + "-01").toLocaleDateString("en-PH",{month:"long",year:"numeric"});
+const peso = c => (c < 0 ? "−₱" : "₱") + money(c).replace(/\.00$/,"");
+const whole = c => peso(Math.round(c/100)*100);
+const svg = d => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); const p = document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); s.append(p); return s; };
+const ICON = {home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",plan:"M4 6h16M4 12h10M4 18h6",list:"M5 4h14v17l-3.5-2-3.5 2-3.5-2L5 21zM9 9h6M9 13h6",more:"M5 12h.01M12 12h.01M19 12h.01",plus:"M12 5v14M5 12h14"};
+const meOr = () => S.me && S.people.includes(S.me) ? S.me : "";
+function addEntry(rec){
+  const now = Date.now(), who = meOr();
+  const e = Object.assign({id:uid(), ts:now, upd:now, modAt:now, copied:false, merchant:"", desc:"", sub:"", settledOn:"", paidBy:who, addedBy:who, modBy:who}, rec);
+  S.entries.push(e); save(); return e;
+}
+const amountInput = (cents, label, big) => { const i = bindAmount(h("input",{class:big ? "amount" : null,inputmode:"decimal",autocomplete:"off",placeholder:"0","aria-label":label,value:cents ? fmtAmount((cents/100).toFixed(2).replace(/\.00$/,"")) : ""})); return i; };
+const paidSelect = v => { const s = h("select",{"aria-label":"Paid by"}, h("option",{value:SHARED},"Shared account"), S.people.map(n => h("option",{value:n},n))); if (v && !S.people.includes(v)) s.append(h("option",{value:v},v)); s.value = v || SHARED; return s; };
+const daySelect = (v, label) => { const s = h("select",{"aria-label":label}, Array.from({length:31}, (_, i) => h("option",{value:i+1}, i === 30 ? "Last day" : String(i+1)))); s.value = String(v || 15); return s; };
 
-function entryRow(e){
-  return h("button",{class:"entry",type:"button",onclick:() => openEdit(e)},
-    h("span",{class:"dot" + (e.copied ? " done" : ""),title:e.copied ? "Copied" : "Not copied yet"}),
-    h("span",{class:"main"},
-      h("div",{class:"t"}, e.item || ("Unplanned" + (e.sub ? " · " + e.sub : "")), e.paidBy ? h("span",{class:"chip"},"Paid by " + e.paidBy + (e.settledOn ? " ✓" : "")) : null),
-      (e.merchant || e.desc) ? h("div",{class:"s"}, [e.merchant, oneLine(e.desc)].filter(Boolean).join(" · ")) : null),
-    h("span",{class:"a " + (e.cents < 0 ? "out" : "in")}, (e.cents < 0 ? "−" : "+") + "₱" + money(e.cents)));
+function entryRow(e, showDate){
+  const main = e.item || e.sub || "Not in the plan";
+  const bits = [showDate ? shortDay(e.date) : "", !e.item && e.sub ? "Not in the plan" : "", e.merchant, oneLine(e.desc), isOwed(e) ? e.paidBy + (e.cents < 0 ? ", to pay back" : ", still holding it") : e.paidBy].filter(Boolean);
+  return h("button",{class:"r",type:"button",onclick:() => openEdit(e)},
+    h("span",{class:"m"}, h("div",{class:"t"},main), bits.length ? h("div",{class:"d"},bits.join(" · ")) : null),
+    h("span",{class:"a" + (e.cents > 0 ? " good" : "")}, (e.cents < 0 ? "−₱" : "+₱") + money(e.cents)));
 }
 function dayList(list, emptyMsg){
   if (!list.length) return h("p",{class:"empty"}, emptyMsg);
   const groups = [];
-  for (const e of [...list].sort(byNewest)) {
-    const g = groups[groups.length-1];
-    if (g && g.date === e.date) g.list.push(e); else groups.push({date:e.date, list:[e]});
-  }
-  return h("div",{}, groups.map(g => h("div",{}, h("div",{class:"day"}, niceDay(g.date)), g.list.map(entryRow))));
+  for (const e of [...list].sort(byNewest)) { const g = groups[groups.length-1]; if (g && g.date === e.date) g.list.push(e); else groups.push({date:e.date, list:[e]}); }
+  return h("div",{}, groups.map(g => h("div",{}, h("div",{class:"day"}, niceDay(g.date)), g.list.map(e => entryRow(e)))));
 }
 
 function quickBar(){
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const box = h("input",{type:"text",inputmode:"text",autocomplete:"off",autocapitalize:"none",enterkeyhint:"done",placeholder:"e.g. 56 bus",maxlength:"120","aria-label":"Quick entry: amount and what it was for"});
-  const msg = h("p",{class:"err",role:"alert",style:"min-height:1em"});
-  const go = () => {
+  const SR = !DEMO && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const box = h("input",{id:"quick",type:"text",autocomplete:"off",autocapitalize:"none",enterkeyhint:"done",placeholder:"Spent? Try “56 bus”",maxlength:"120","aria-label":"Quick add: amount and what it was for"});
+  const msg = h("p",{class:"err",role:"alert"});
+  const go = ev => {
+    if (ev) ev.preventDefault();
     msg.textContent = "";
     const r = quickAdd(box.value);
     if (r.error) { msg.textContent = r.error; box.focus(); return; }
-    box.value = "";
-    const label = r.entry.item || r.entry.sub || "Unplanned";
-    const how = r.how === "learned" ? " (remembered)" : r.how === "rule" ? "" : " · not sure, check it later";
-    render(); popup("Added", `${r.entry.cents < 0 ? "−" : "+"}₱${money(r.entry.cents)} · ${label}${how}`);
+    box.value = ""; box.blur();
+    render(); popup("Added", `${r.entry.cents < 0 ? "−" : "+"}₱${money(r.entry.cents)} · ${r.entry.item || r.entry.sub || "Not in the plan"}${r.how === "learned" ? " (remembered)" : r.entry.item ? "" : ". Tap it in Activity to sort it."}`);
   };
-  box.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); go(); } });
-  const mic = h("button",{class:"btn sec",type:"button",style:"margin:0;width:auto;min-height:44px;padding:0 14px",
-    "aria-label":"Speak the entry",onclick:() => {
-      const rec = new SR(); rec.lang = "en-PH"; rec.interimResults = false; rec.maxAlternatives = 1;
-      mic.setAttribute("aria-pressed", "true"); msg.textContent = "Listening… say the amount, then what it was for.";
-      rec.onresult = ev => { box.value = ev.results[0][0].transcript.replace(/[.,!?]$/, ""); msg.textContent = "Heard “" + box.value + "”. Tap Add, or say it again."; };
-      rec.onerror = () => { msg.textContent = "Didn't catch that. Try again, or type it."; };
-      rec.onend = () => mic.setAttribute("aria-pressed", "false");
-      try { rec.start(); } catch (e) { msg.textContent = "Voice isn't available right now."; mic.setAttribute("aria-pressed", "false"); }
-    }}, "🎤");
-  if (!SR) mic.style.display = "none";
-  const add = h("button",{class:"btn",type:"button",style:"margin:0;width:auto;min-height:44px;padding:0 16px",onclick:go},"Add");
-  return h("section",{class:"card","aria-label":"Quick entry"}, h("h2",{},"Quick entry"),
-    h("p",{class:"muted",style:"margin:0 0 8px"},"Type the amount and what it was for, then Add. Unclear ones stay Unplanned for you to sort."),
-    h("div",{style:"display:flex;gap:8px;align-items:center"}, box, mic, add),
-    msg);
-}
-function logView(){
-  const notCopied = S.entries.filter(e => !e.copied);
-  const sum = notCopied.reduce((t,e) => t + e.cents, 0);
-  const form = entryForm(null, (msg, e) => { render(); popup(msg, e ? entryLine(e) : ""); });
-  return [
-    quickBar(),
-    h("section",{class:"card","aria-label":"New entry"}, h("h2",{},"New entry"), form),
-    h("section",{class:"card","aria-label":"Export"}, h("h2",{},"Send to your spreadsheet"),
-      notCopied.length
-        ? [h("p",{class:"muted",style:"margin:0 0 10px"}, `${notCopied.length} not copied yet · net ${sum < 0 ? "−" : "+"}₱${money(sum)}`),
-           h("button",{class:"btn",type:"button",onclick:() => copyRows(notCopied)},
-             `Copy ${notCopied.length} new row${notCopied.length === 1 ? "" : "s"} for Actuals`)]
-        : h("p",{class:"muted",style:"margin:0 0 10px"}, S.entries.length ? "Everything has been copied. ✓" : "Entries you add will show up here, ready to copy."),
-      h("div",{class:"row2",style:"margin-top:8px"},
-        h("button",{class:"btn sec",type:"button",style:"margin:0",disabled:S.entries.length ? null : "",onclick:() => copyRows(S.entries)},"Copy all"),
-        h("button",{class:"btn sec",type:"button",style:"margin:0",disabled:S.entries.length ? null : "",onclick:() => download(`actuals-${localISO()}.csv`, toCSV(S.entries), "text/csv")},"Download CSV"))),
-    h("section",{"aria-label":"Waiting to be copied"}, h("h2",{style:"margin-top:4px"},`Waiting to be copied (${notCopied.length})`),
-      dayList(notCopied, S.entries.length ? "All caught up. See the History tab for everything." : "No entries yet. Add your first one above."))
-  ];
+  const mic = SR ? h("button",{class:"btn mic",type:"button","aria-label":"Say it instead","aria-pressed":"false",onclick:() => {
+    const rec = new SR(); rec.lang = "en-PH"; rec.interimResults = false; rec.maxAlternatives = 1;
+    mic.setAttribute("aria-pressed","true"); msg.textContent = "Listening. Say the amount, then what it was for.";
+    rec.onresult = ev => { box.value = ev.results[0][0].transcript.replace(/[.,!?]$/,""); msg.textContent = "Heard “" + box.value + "”. Tap Add, or say it again."; };
+    rec.onerror = () => { msg.textContent = "Didn't catch that. Try again, or type it."; };
+    rec.onend = () => mic.setAttribute("aria-pressed","false");
+    try { rec.start(); } catch (e) { msg.textContent = "Voice isn't available right now."; mic.setAttribute("aria-pressed","false"); }
+  }}, "Mic") : null;
+  return h("form",{novalidate:"",onsubmit:go}, h("div",{class:"quick"}, box, mic, h("button",{class:"btn",type:"submit"},"Add")), msg);
 }
 
-function historyView(){
-  const months = [...new Set(S.entries.map(e => e.date.slice(0,7)))].sort().reverse();
-  if (hist.month && !months.includes(hist.month)) hist.month = "";
-  const totals = h("section",{class:"card","aria-label":"Totals"});
-  const listBox = h("div",{});
-  const update = () => {
-    const q = hist.q.trim().toLowerCase();
-    const list = S.entries.filter(e =>
-      (!hist.month || e.date.startsWith(hist.month)) &&
-      (hist.kind === "all" || (hist.kind === "out") === (e.cents < 0)) &&
-      (!q || [e.item, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q)));
-    const inc = list.filter(e => e.cents > 0).reduce((t,e) => t + e.cents, 0);
-    const out = list.filter(e => e.cents < 0).reduce((t,e) => t + e.cents, 0);
-    const net = inc + out;
-    totals.replaceChildren(
-      h("h2",{},`${list.length} transaction${list.length === 1 ? "" : "s"}`),
-      h("div",{class:"sum"},
-        h("div",{}, h("small",{},"Income"), h("b",{class:"in"},"+₱" + money(inc))),
-        h("div",{}, h("small",{},"Expenses"), h("b",{class:"out"},"−₱" + money(out))),
-        h("div",{}, h("small",{},"Net"), h("b",{class:net < 0 ? "out" : "in"}, (net < 0 ? "−" : "+") + "₱" + money(net)))));
-    listBox.replaceChildren(dayList(list, S.entries.length ? "Nothing matches these filters." : "No transactions yet. Add one on the Log tab."));
+function homeView(){
+  if (!hasBudget()) return welcome();
+  const today = localISO(), now = periodAt(today), p = shiftPeriod(now, viewOff), s = summary(p, today);
+  const span = monthLabel(p.start.slice(0,7)), have = balanceNow(), daysLeft = diffDays(today, p.end) + 1;
+  const pct = c => Math.max(0, Math.min(100, s.inTotal > 0 ? c / s.inTotal * 100 : 0));
+  const head = s.left < 0 ? (s.past ? "Overspent by" : "Over by") : s.past ? "Left over" : s.cur ? "Left to spend this month" : "Should be free to spend";
+  const nav = n => () => { viewOff += n; render(); };
+  const out = [h("div",{class:"hero"}, h("div",{class:"wrap"},
+    header("Home Budget"),
+    h("div",{class:"pn"}, h("button",{type:"button","aria-label":"Previous month",onclick:nav(-1)},"‹"), h("span",{}, span), h("button",{type:"button","aria-label":"Next month",onclick:nav(1)},"›"),
+      viewOff ? h("button",{type:"button",class:"link",style:"width:auto;font-size:15px;margin-left:8px",onclick:() => { viewOff = 0; render(); }},"This month") : null),
+    h("p",{}, head),
+    h("b",{class:"big"}, peso(Math.round(Math.abs(s.left)/100)*100)),
+    s.cur ? h("div",{class:"per"}, s.left > 0 ? `About ${peso(Math.floor(s.left/daysLeft/100)*100)} a day for ${daysLeft} day${daysLeft === 1 ? "" : "s"}` : `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in the month`) : null,
+    s.cur ? h("button",{class:"sync have",type:"button",onclick:openBalance}, have == null ? "Set the money you have now" : `You have ${whole(have)} right now${owedTotal() > 0 ? ", after paybacks" : ""}`) : null,
+    h("div",{class:"flow",role:"img","aria-label":`Of ${peso(s.inTotal)} in: bills ${peso(s.billTotal - s.asideTotal)}, savings and investments ${peso(s.asideTotal)}, spent ${peso(s.spentTotal)}, left ${peso(s.left)}`}, h("i",{class:"f1",style:`width:${pct(s.billTotal - s.asideTotal)}%`}), h("i",{class:"f3",style:`width:${pct(s.asideTotal)}%`}), h("i",{class:"f2",style:`width:${pct(s.spentTotal)}%`})),
+    h("div",{class:"legend"},
+      h("div",{style:"--c:var(--fieldink)"},"Bills", h("strong",{},whole(s.billTotal - s.asideTotal))),
+      h("div",{style:"--c:var(--aside)"},"Set aside", h("strong",{},whole(s.asideTotal))),
+      h("div",{style:"--c:var(--spent)"},"Spent", h("strong",{},whole(s.spentTotal))),
+      h("div",{style:"--c:transparent"},"Money in", h("strong",{},whole(s.inTotal)))),
+    s.cur ? quickBar() : null))];
+  const body = [];
+  if (s.past) { const b = balanceOn(p.end);
+    body.push(sect("Cash at the end", null, !b ? [h("p",{class:"muted",style:"margin:4px 0 12px"},"Enter what's in the shared account now, and the app works out the earlier balances."), h("button",{class:"btn sec",type:"button",onclick:openBalance},"Set the money you have now")]
+      : h("button",{class:"r",type:"button",onclick:() => openBalanceOn(p.end)}, h("span",{class:"m"}, h("div",{class:"t"},`Shared account on ${shortDay(p.end)}`), h("div",{class:"d"}, !b.ok ? "No entries that far back" : b.owed ? `${peso(b.net)} after ${b.owed > 0 ? `paying back ${peso(b.owed)}` : `getting ${peso(-b.owed)} still held`}` : "Nothing to pay back that day")), h("span",{class:"a num" + (b.ok && b.cash < 0 ? " bad" : ""),style:"font-size:20px"}, b.ok ? peso(b.cash) : "–")))); }
+  const incomeSect = s.income.length ? (sect("Money in", null, s.income.map(x => {
+    const done = x.got.length > 0;
+    return h("button",{class:"r" + (done ? " done" : ""),type:"button",onclick:() => done ? openList(x.line, x.got) : openPay(x.line, x.plan, x.due, null)},
+      h("span",{class:"ck","aria-hidden":"true"}, done ? "✓" : ""), h("span",{class:"m"}, h("div",{class:"t"},x.line.name), h("div",{class:"d"}, done ? `Received ${shortDay(x.got[x.got.length-1].date)}` : s.past || x.due < today ? `Was due ${shortDay(x.due)}. Tap to log it.` : `Due ${shortDay(x.due)}`)), h("span",{class:"a"},peso(done ? x.cents : x.plan)));
+  }))) : null, waiting = s.income.some(x => !x.got.length);
+  if (incomeSect && waiting) body.push(incomeSect);
+  const billRow = b => {
+    const done = b.got.length > 0, paid = -b.got.reduce((t,e) => t + e.cents, 0);
+    const d = done ? (isAside(b.line) ? "Set aside " : "Paid ") + shortDay(b.got[b.got.length-1].date) : b.skip ? "Skipped" : b.late ? `Was due ${shortDay(b.due)}` : b.due === today ? "Due today" : `Due ${shortDay(b.due)}`;
+    return h("button",{class:"r" + (done || b.skip ? " done" : ""),type:"button",onclick:() => done ? openList(b.line, b.got) : openPay(b.line, b.line.cents, b.due, b)},
+      h("span",{class:"ck","aria-hidden":"true"}, done ? "✓" : b.skip ? "–" : ""), h("span",{class:"m"}, h("div",{class:"t"},b.line.name), h("div",{class:"d" + (b.late && !s.past ? " bad" : "")},d)), h("span",{class:"a"},peso(done ? paid : b.line.cents)));
   };
-  const month = h("select",{"aria-label":"Month",onchange:ev => { hist.month = ev.target.value; update(); }},
-    h("option",{value:""},"All time"), ...months.map(m => h("option",{value:m},monthLabel(m))));
-  month.value = hist.month;
-  const search = h("input",{type:"search",placeholder:"Search item, merchant, note or person","aria-label":"Search",value:hist.q,autocomplete:"off",
-    oninput:ev => { hist.q = ev.target.value; update(); }});
-  const kindBtn = (k, label) => h("button",{type:"button","aria-pressed":hist.kind === k,onclick:() => { hist.kind = k; render(); }}, label);
-  update();
-  return [
-    h("section",{class:"card","aria-label":"Filters"},
-      h("label",{class:"f"}, h("span",{},"Month"), month),
-      h("label",{class:"f"}, h("span",{},"Search"), search),
-      h("div",{class:"tabs",style:"margin:0"}, kindBtn("all","All"), kindBtn("out","Expenses"), kindBtn("in","Income"))),
-    totals, listBox
-  ];
+  // Savings and investments show in the bar only. One with a set monthly amount still needs ticking off, so it joins this list.
+  const due = s.bills.filter(b => !b.flex), open = due.filter(b => b.open).length;
+  body.push(sect("Bills to pay", due.length ? (open ? `${open} left` : "All done") : null, due.length ? foldDone(due, billRow) : h("p",{class:"empty"},"Nothing is due this month.")));
+  const owed = owedTo(), batches = settledBatches().slice(0, 6);
+  if (s.cur && (owed.length || batches.length)) body.push(sect("To pay back", owed.length ? null : "All settled", owed.map(o => h("button",{class:"r",type:"button",onclick:() => openSettle(o.who)},
+    h("span",{class:"ck","aria-hidden":"true"}), h("span",{class:"m"}, h("div",{class:"t"},o.cents < 0 ? `${o.who} holds shared money` : "Pay back " + o.who), h("div",{class:"d"}, `From ${o.list.length} entr${o.list.length === 1 ? "y" : "ies"}. Tap to see.`)), h("span",{class:"a"},peso(Math.abs(o.cents))))),
+    batches.length ? h("details",{}, h("summary",{},`Already paid back (${batches.length})`), h("div",{style:"padding:0"}, batches.map(b => h("button",{class:"r done",type:"button",onclick:() => openBatch(b)},
+      h("span",{class:"ck","aria-hidden":"true"},"✓"), h("span",{class:"m"}, h("div",{class:"t"},b.who), h("div",{class:"d"},`${shortDay(b.on)}. Tap to see or undo.`)), h("span",{class:"a"},peso(Math.abs(b.cents))))))) : null));
+  const dayRows = s.day.map(x => {
+    const left = x.plan - x.spent, w = x.plan > 0 ? x.spent / x.plan * 100 : x.spent > 0 ? 100 : 0;
+    return h("button",{class:"r",type:"button",onclick:() => openList(x.line, x.got, x)}, h("span",{class:"m"},
+      h("div",{style:"display:flex;justify-content:space-between;gap:10px;align-items:baseline"}, h("span",{class:"t"},x.line.name), h("span",{class:"a" + (left < 0 ? " bad" : "")}, left < 0 ? `${peso(-left)} over` : `${peso(left)} left`)),
+      h("div",{class:"bar"}, h("i",{class:left < 0 ? "over" : "",style:`width:${Math.max(0,Math.min(100,w))}%`})),
+      h("div",{class:"d",style:"margin-top:4px"}, `${peso(x.spent)} of ${peso(x.plan)}`)));
+  });
+  if (s.extra.length) dayRows.push(h("button",{class:"r",type:"button",onclick:() => openList(null, s.extra)}, h("span",{class:"m"}, h("div",{class:"t"},"Not in the plan"), h("div",{class:"d"}, `${s.extra.length} entr${s.extra.length === 1 ? "y" : "ies"}. Tap to sort.`)), h("span",{class:"a" + (s.extraIn > s.extraOut ? " good" : "")}, s.extraIn > s.extraOut ? "+" + peso(s.extraIn - s.extraOut) : peso(s.extraOut - s.extraIn))));
+  body.push(sect("Everyday spending", null, dayRows.length ? dayRows : h("p",{class:"empty"},"Add groceries, transport and the like in Plan.")));
+  if (incomeSect && !waiting) body.push(incomeSect);
+  if (!viewOff) body.push(ahead(today));
+  out.push(h("div",{class:"wrap"}, body));
+  return out;
+}
+function foldDone(list, row){       // what's still to pay stays in view; finished ones fold away
+  const open = list.filter(b => b.open), done = list.filter(b => !b.open);
+  return [...open.map(row), done.length ? h("details",{}, h("summary",{}, `Done (${done.length})`), h("div",{style:"padding:0"}, done.map(row))) : null];
+}
+const sect = (title, side, ...kids) => h("section",{class:"s","aria-label":title}, h("div",{class:"sh"}, h("h2",{},title), side ? h("span",{},side) : null), ...kids);
+
+function ahead(today){
+  const bal = balanceNow();
+  if (bal == null) return sect("Cash forecast", null, h("p",{class:"muted",style:"margin:4px 0 12px"},"Tell the app how much money you have now, and it shows what you should have at each payday."), h("button",{class:"btn sec",type:"button",onclick:openBalance},"Set the money you have now"));
+  const rows = forecast(6, today);
+  const owe = owedTotal();
+  const max = Math.max(1, ...rows.map(r => Math.abs(r.run))), low = rows.find(r => r.run < 0);
+  return sect("Cash forecast", null,
+    h("button",{class:"r",type:"button",onclick:openBalance}, h("span",{class:"m"}, h("div",{class:"t"},"Money you have now"), h("div",{class:"d"}, owe ? `${peso(bal + owe)} in the shared account, ${owe > 0 ? `less ${peso(owe)} to pay back` : `plus ${peso(-owe)} still held`}` : "Tap to correct it")), h("span",{class:"a num",style:"font-size:20px"},peso(bal))),
+    h("button",{class:"link",type:"button",onclick:() => openBalanceOn(addDays(today, -1))},"Check the balance on another date"),
+    h("p",{class:"muted",style:"margin:8px 0 4px"},"What you should have after each payday, if you follow the plan"),
+    rows.map(r => h("div",{class:"proj"}, h("span",{}, shortDay(r.on)), h("div",{class:"bar"}, h("i",{class:r.run < 0 ? "over" : "",style:`width:${Math.abs(r.run)/max*100}%`})), h("span",{class:"num" + (r.run < 0 ? " bad" : "")}, peso(Math.round(r.run/100)*100)))),
+    low ? h("p",{class:"note"}, `The plan runs short by ${shortDay(low.on)}. Move a bill's due date or trim an amount in Plan.`) : null);
 }
 
-function render(){
-  sync.pendingRender = false;
-  const app = document.getElementById("app");
-  app.replaceChildren(...[
-    h("header",{}, h("div",{}, h("h1",{}, tab === "log" ? "Budget Log" : "History"), syncStatusEl()),
-      h("button",{class:"icon","aria-label":"Settings",onclick:openSettings},"Settings")),
-    memoryOnly ? h("div",{class:"card",style:"border-color:var(--warn)"},
-      h("strong",{},"Can't save on this device. "), "Private browsing or blocked storage means entries vanish when you close the page. Copy them out before leaving.") : null,
-    ...(tab === "log" ? logView() : historyView())
-  ].filter(Boolean));
-  const tb = (id, label, glyph) => h("button",{type:"button","aria-current":tab === id ? "page" : null,onclick:() => { if (tab !== id) { tab = id; render(); window.scrollTo(0,0); } }},
-    h("span",{class:"g","aria-hidden":"true"},glyph), label);
-  document.getElementById("tabs").replaceChildren(tb("log","Log","＋"), tb("history","History","☰"));
+function welcome(){
+  return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Home Budget"),
+    h("b",{style:"display:block;font-size:clamp(34px,10vw,48px);line-height:1.05;letter-spacing:-.03em;margin-top:26px"},"Know what's left to spend"),
+    h("p",{style:"font-size:17px;max-width:34em;margin-top:12px"},"Enter your pay, your bills and your everyday budget once. After that, just log what you spend."),
+    h("button",{class:"btn",type:"button",style:"margin-top:20px;background:var(--fieldink);color:var(--field)",onclick:openSetup},"Set up my budget"), DEMO ? null : importButton(),
+    quickBar())),
+    h("div",{class:"wrap"}, S.entries.length ? sect("Already logged", `${S.entries.length}`, [...S.entries].sort(byNewest).slice(0,5).map(e => entryRow(e, true))) : null)];
+}
+
+/* the shared account pays someone back */
+function openSettle(who){
+  openSheet("Settle with " + who, close => {
+    const list = S.entries.filter(e => isOwed(e) && e.paidBy === who).sort(byNewest), on = new Set(list);
+    const go = h("button",{class:"btn",type:"button",onclick:() => finish(false)}), old = h("button",{class:"btn sec",type:"button",onclick:() => finish(true)},"These were settled before");
+    const finish = earlier => { const l = [...on], sum = l.reduce((t,e) => t + e.cents, 0); settle(l, earlier); close(); render(); toast(`₱${money(sum)} ${earlier ? "cleared for" : sum > 0 ? "handed over by" : "paid back to"} ${who}`, "Undo", () => { unsettle(l.map(e => S.entries.find(x => x.id === e.id)).filter(Boolean)); render(); toast("Undone"); }); };
+    const upd = () => { const sum = -[...on].reduce((t,e) => t + e.cents, 0); go.textContent = on.size ? `Mark ${peso(Math.abs(sum))} as ${sum < 0 ? "handed over" : "paid back"}` : "Tick what you're paying back"; go.disabled = old.disabled = !on.size; all.textContent = on.size === list.length ? "Untick all" : "Tick all"; };
+    const boxes = list.map(e => { const i = h("input",{type:"checkbox",onchange:() => { i.checked ? on.add(e) : on.delete(e); upd(); }}); i.checked = true; return i; });
+    const all = h("button",{class:"link",type:"button",onclick:() => { const v = on.size < list.length; list.forEach((e,k) => { boxes[k].checked = v; v ? on.add(e) : on.delete(e); }); upd(); }});
+    upd();
+    return h("div",{}, h("p",{class:"muted",style:"margin:0"},`Move the money between the shared account and ${who}, then mark it here. Money ${who} received and still holds is taken off.`), all,
+      list.map((e,k) => h("label",{class:"r chk",style:"margin:0;align-items:center"}, boxes[k], h("span",{class:"m"}, h("div",{class:"t"},e.item || e.sub || "Not in the plan"), h("div",{class:"d"},[shortDay(e.date), e.merchant, oneLine(e.desc)].filter(Boolean).join(" · "))), h("span",{class:"a" + (e.cents > 0 ? " good" : "")},(e.cents > 0 ? "−₱" : "₱") + money(e.cents)))),
+      h("div",{class:"foot"}, go, old));
+  });
+}
+function openBatch(b){
+  openSheet(`Paid back to ${b.who}`, close => h("div",{}, h("p",{class:"muted",style:"margin-top:0"},`${peso(Math.abs(b.cents))}, marked on ${shortDay(b.on)}`),
+    [...b.list].sort(byNewest).map(e => entryRow(e, true)), h("div",{style:"height:16px"}),
+    h("button",{class:"btn",type:"button",onclick:() => { unsettle(b.list.map(e => S.entries.find(x => x.id === e.id)).filter(Boolean)); close(); render(); toast("Undone. It's back under To pay back."); }},"Undo this payback")));
+}
+/* tick a bill, savings or pay */
+function openPay(line, cents, due, b){
+  const isIn = line.kind === "in", today = localISO();
+  openSheet(line.name, close => {
+    const amt = amountInput(cents, "Amount", true), err = h("p",{class:"err",role:"alert"});
+    const early = due <= today && (isIn || due < S.budget.meta.set);        // a past payday, or a bill due before the budget was set up
+    const date = h("input",{type:"date","aria-label":"Date",value: early ? due : today}), paid = paidSelect("");      // bills and savings normally come from the shared account
+    return h("form",{novalidate:"",onsubmit:ev => {
+      ev.preventDefault(); const c = toCents(amt.value);
+      if (c == null) { err.textContent = "Enter an amount above zero."; amt.focus(); return; }
+      if (!date.value) { err.textContent = "Pick a date."; return; }
+      const e = addEntry({date:date.value, cents:isIn ? c : -c, item:line.name, paidBy:paid.value === SHARED ? "" : paid.value});
+      close(); render(); popup(isIn ? "Received" : isAside(line) ? "Set aside" : "Paid", entryLine(e));
+    }},
+      h("label",{class:"f"}, h("span",{}, isIn ? "Amount received" : isAside(line) ? "Amount set aside" : "Amount paid"), amt),
+      h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Date"), date), h("label",{class:"f"}, h("span",{}, isIn ? "Went to" : "Paid by"), paid)), err,
+      h("button",{class:"btn",type:"submit"}, isIn ? "Mark as received" : isAside(line) ? "Mark as set aside" : "Mark as paid"),
+      b ? h("button",{class:"btn sec",type:"button",onclick:() => { S.budget.skips[line.id + "|" + b.due] = {on:!b.skip, upd:Date.now()}; saveBudget(); close(); render(); toast(b.skip ? "Back on the list" : "Skipped this time"); }}, b.skip ? "Put it back" : "Skip it this time") : null,
+      h("button",{class:"btn sec",type:"button",onclick:() => { close(); openLine(line); }},"Change the plan"));
+  });
+}
+function openList(line, list, x){
+  openSheet(line ? line.name : "Not in the plan", close => h("div",{},
+    x ? h("p",{class:"muted",style:"margin-top:0"}, `${peso(x.spent)} spent of ${peso(x.plan)} this month`) : !line ? h("p",{class:"muted",style:"margin-top:0"},"Tap one to give it a category. The app remembers it for next time.") : null,
+    list.length ? [...list].sort(byNewest).map(e => { const r = entryRow(e, true); r.addEventListener("click", close); return r; }) : h("p",{class:"empty"},"Nothing logged yet."),
+    h("div",{style:"height:16px"}),
+    line ? h("button",{class:"btn",type:"button",onclick:() => { close(); openAdd(line.name, line.kind === "in" ? "in" : "out"); }},"Add another") : null,
+    line ? h("button",{class:"btn sec",type:"button",onclick:() => { close(); openLine(line); }},"Change the plan") : null));
+}
+function openAdd(item, type){
+  openSheet("Add", close => entryForm(null, (msg, e) => { close(); render(); popup(msg, entryLine(e)); }, {item, type}));
 }
 function openEdit(e){
   openSheet("Edit entry", close => h("div",{},
-    e.ts ? h("p",{class:"muted",style:"margin:-6px 0 12px"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "") + (e.modAt && e.modAt - e.ts > 60000 ? " · last edited " + (e.modBy ? "by " + e.modBy + " " : "") + "on " + new Date(e.modAt).toLocaleString("en-PH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "")) : null,
-    entryForm(e, (msg, ent) => { close(); render(); popup(msg, ent ? entryLine(ent) : ""); }),
-    h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:() => {
-      if (!confirm("Delete this entry?")) return;
+    e.ts ? h("p",{class:"muted",style:"margin-top:0"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "") + (e.modAt && e.modAt - e.ts > 60000 ? ". Changed " + (e.modBy ? "by " + e.modBy + " " : "") + new Date(e.modAt).toLocaleString("en-PH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "")) : null,
+    entryForm(e, (msg, ent) => { close(); render(); popup(msg, entryLine(ent)); }),
+    e.paidBy && e.settledOn ? h("div",{class:"note"}, `Settled with ${e.paidBy} on ${shortDay(e.settledOn)}. `, h("button",{class:"link",type:"button",onclick:() => { unsettle([e]); close(); render(); toast("Back on the pay-back list"); }},"Undo")) : null,
+    h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:async () => {
+      if (!await ask("Delete this entry?", entryLine(e), "Delete", true)) return;
       S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted");
-    }},"Delete"),
-    h("button",{class:"btn sec",type:"button",style:"margin-top:8px",onclick:close},"Cancel")));
+    }},"Delete")));
+}
+function openBalanceOn(iso){
+  openSheet("Balance on a date", close => {
+    const date = h("input",{type:"date","aria-label":"Date",value:iso,max:localISO()}), out = h("div",{});
+    const line = (t, c, big) => h("div",{class:"r",style:"min-height:48px"}, h("span",{class:"m" + (big ? " t" : "")},t), h("span",{class:"a num" + (c < 0 ? " bad" : ""),style:big ? "font-size:24px" : null},peso(c)));
+    const draw = () => {
+      if (!date.value || date.value > localISO()) { out.replaceChildren(h("p",{class:"muted"},"Pick today or an earlier date.")); return; }
+      const b = balanceOn(date.value);
+      if (!b.ok) { out.replaceChildren(h("p",{class:"muted"},`The app doesn't have every entry that far back${b.first <= localISO() ? `. The earliest is from ${niceDay(b.first)}` : ""}.`)); return; }
+      out.replaceChildren(line("In the shared account", b.cash, true), line(b.owed < 0 ? "Still held by one of you" : "Still to pay back", Math.abs(b.owed)), line("Yours after that", b.net),
+        h("p",{class:"muted",style:"margin:12px 0"},"End of that day. Worked out from what you have now and what was logged, so anything not logged makes it differ from the bank."));
+    };
+    date.addEventListener("input", draw); draw();
+    return h("div",{}, h("label",{class:"f"}, h("span",{},"Date"), date), out, h("button",{class:"btn sec",type:"button",onclick:close},"Close"));
+  });
+}
+function openBalance(){
+  openSheet("Money you have now", close => {
+    const b = balanceNow(), acct = b == null ? 0 : Math.max(0, b + owedTotal()), amt = amountInput(acct, "Money in the shared account", true), err = h("p",{class:"err",role:"alert"});
+    return h("form",{novalidate:"",onsubmit:ev => {
+      ev.preventDefault(); const c = /^[0.]+$/.test(amt.value) ? 0 : toCents(amt.value);
+      if (c == null) { err.textContent = "Enter an amount, or 0."; return; }
+      const n = Date.now(); S.budget.bal = {cents:c, at:n, date:localISO(), upd:n, cleared:S.budget.bal.cleared || ""}; saveBudget(); close(); render(); toast("Saved");
+    }}, h("p",{class:"muted",style:"margin-top:0"},"Enter what is in the shared account right now, plus any shared cash. Anything you still have to pay back is taken off for you."),
+      h("label",{class:"f"}, h("span",{},"In the shared account (₱)"), amt), err, h("button",{class:"btn",type:"submit"},"Save"));
+  });
+}
+
+async function runImport(d){
+  if (!await ask("Bring in your spreadsheet?", `${d.lines.length} plan items and ${d.entries.length} transactions. Nothing already in the app is deleted, and transactions it already has are not added twice.${d.renames ? " Categories are cleaned up as well." : ""}`, "Bring it in")) return;
+  await backup("Before bringing in the spreadsheet", true);
+  const r = importPlan(d); tab = "home"; viewOff = 0; render(); scrollTo(0,0); toast(`${r.added} added, ${r.same} already here${r.moved ? `, ${r.moved} recategorized` : ""}`);
+  if (balanceNow() == null) openBalance();
+}
+const importButton = () => { const i = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+  let d = null; try { d = JSON.parse(await f.text()); } catch (e) {} if (isImport(d)) runImport(d); else toast("That isn't a spreadsheet import file. For a backup, use Settings."); }}); return h("label",{class:"btn sec",style:"margin-top:10px;color:var(--fieldink);border-color:var(--fieldink);cursor:pointer"},"Bring in my spreadsheet",i); };
+
+/* ---------- plan ---------- */
+const KIND = {in:"Money in", bill:"Bills", save:"Savings", inv:"Investments", day:"Everyday spending"};
+function planView(){
+  if (!hasBudget()) return welcome();
+  const sum = k => lines(k).reduce((t,l) => t + l.cents, 0), inc = sum("in"), aside = sum("save") + sum("inv"), free = inc - sum("bill") - aside - sum("day"), days = S.budget.meta.paydays;
+  const when = l => l.kind === "in" ? (days.length < 2 ? "Each payday" : l.slot ? `On ${ordinal(days[l.slot-1])}` : "Split over both paydays") : !l.cents ? "No set amount" : l.kind === "day" ? "For the whole month" : `Due on ${ordinal(l.due)}`;
+  const pct = c => Math.min(100, inc > 0 ? c/inc*100 : 0);
+  return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Monthly plan"),
+      h("p",{style:"margin-top:14px"}, free < 0 ? "Planned more than you earn by" : "Not assigned to anything yet"), h("b",{class:"big"}, peso(Math.abs(free))),
+      h("div",{class:"flow"}, h("i",{class:"f1",style:`width:${pct(sum("bill"))}%`}), h("i",{class:"f3",style:`width:${pct(aside)}%`}), h("i",{class:"f2",style:`width:${pct(sum("day"))}%`})),
+      h("div",{class:"legend"}, h("div",{style:"--c:var(--fieldink)"},"Bills",h("strong",{},whole(sum("bill")))), h("div",{style:"--c:var(--aside)"},"Set aside",h("strong",{},whole(aside))), h("div",{style:"--c:var(--spent)"},"Everyday",h("strong",{},peso(sum("day")))), h("div",{style:"--c:transparent"},"Money in",h("strong",{},peso(inc)))))),
+    h("div",{class:"wrap"}, Object.keys(KIND).map(k => sect(KIND[k], peso(sum(k)) + " a month",
+      lines(k).map(l => h("button",{class:"r",type:"button",onclick:() => openLine(l)}, h("span",{class:"m"}, h("div",{class:"t"},l.name), h("div",{class:"d"},when(l))), h("span",{class:"a"},peso(l.cents)))),
+      h("button",{class:"link",type:"button",onclick:() => openLine({kind:k})}, {in:"Add money in",bill:"Add a bill",save:"Add savings",inv:"Add an investment",day:"Add everyday spending"}[k]))),
+      sect("Paydays", null, h("button",{class:"r",type:"button",onclick:openPaydays}, h("span",{class:"m"}, h("div",{class:"t"}, days.map(ordinal).join(" and ").replace(/^t/,"T")), h("div",{class:"d"},"For salaries and the cash forecast. The budget itself is monthly.")), h("span",{class:"a"},"Change"))))];
+}
+function openLine(l){
+  const isNew = !l.id;
+  openSheet(isNew ? {in:"Add money in",bill:"Add a bill",save:"Add savings",inv:"Add an investment",day:"Add everyday spending"}[l.kind] : l.name, close => {
+    const name = h("input",{maxlength:"40",autocomplete:"off","aria-label":"Name",placeholder:{in:"e.g. Salary",bill:"e.g. Electricity",save:"e.g. Emergency fund",inv:"e.g. MP2 or stocks",day:"e.g. Grocery"}[l.kind],value:l.name || ""});
+    const amt = amountInput(l.cents, "Amount a month", true), err = h("p",{class:"err",role:"alert"});
+    const kind = h("select",{"aria-label":"Type",onchange:() => sync2()}, Object.keys(KIND).map(k => h("option",{value:k},KIND[k]))); kind.value = l.kind;
+    const due = daySelect(l.due, "Due day"), slot = slotSelect(l.slot);
+    const dueL = h("label",{class:"f"}, h("span",{},"Day of the month it's due"), due), slotL = h("label",{class:"f"}, h("span",{},"When it arrives"), slot);
+    const hint = h("p",{class:"muted",style:"margin:-4px 0 12px"},"Leave it blank if it changes every time.");
+    const sync2 = () => { dueL.style.display = kind.value === "bill" || kind.value === "save" || kind.value === "inv" ? "" : "none"; hint.style.display = isAside({kind:kind.value}) ? "" : "none"; slotL.style.display = kind.value === "in" && S.budget.meta.paydays.length > 1 ? "" : "none"; }; sync2();
+    return h("form",{novalidate:"",onsubmit:ev => {
+      ev.preventDefault(); const n = cleanText(name.value), c = toCents(amt.value) || (isAside({kind:kind.value}) && !Number(amt.value || 0) ? 0 : null);
+      if (!n) { err.textContent = "Give it a name."; name.focus(); return; }
+      if (c == null) { err.textContent = "Enter an amount above zero."; amt.focus(); return; }
+      if (lines().some(x => x.id !== l.id && x.name.toLowerCase() === n.toLowerCase())) { err.textContent = `“${n}” is already in the plan.`; return; }
+      if (!isNew && n !== l.name) {                       // renaming carries the logged entries, the item list and learned phrases along
+        renameItem(l.name, n);
+      }
+      putLine({id:l.id || uid(), kind:kind.value, name:n, cents:c, due:Number(due.value), slot:Number(slot.value), ord:l.ord || Date.now()}); saveBudget(); close(); render(); toast("Saved");
+    }}, h("label",{class:"f"}, h("span",{},"Name"), name), h("label",{class:"f"}, h("span",{},"Amount a month (₱)"), amt), hint, dueL, slotL,
+      isNew ? null : h("label",{class:"f"}, h("span",{},"Type"), kind), err, h("button",{class:"btn",type:"submit"},"Save"),
+      isNew ? null : h("button",{class:"btn danger",type:"button",onclick:async () => {
+        if (!await ask(`Remove ${l.name} from the plan?`, "What you already logged stays in Activity.", "Remove", true)) return;
+        putLine({id:l.id, name:l.name, del:true}); saveBudget(); close(); render(); toast("Removed");
+      }},"Remove from the plan"));
+  });
+}
+function slotSelect(v, days = S.budget.meta.paydays){
+  const s = h("select",{"aria-label":"When it arrives"}, h("option",{value:0},"Half on each payday"), days.map((d,i) => h("option",{value:i+1}, `All on ${ordinal(d)}`))); s.value = String(v || 0); return s;
+}
+function paydayFields(days, onchange){
+  const a = daySelect(days[0], "First payday"), b = daySelect(days[1] || 31, "Second payday"); b.prepend(h("option",{value:0},"None, paid once a month")); b.value = String(days[1] || 0);
+  const get = () => { const x = Number(a.value), y = Number(b.value); return y && y !== x ? [x, y].sort((m,n) => m - n) : [x]; };
+  a.onchange = b.onchange = () => onchange && onchange(get());
+  return {get, el:h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Payday"), a), h("label",{class:"f"}, h("span",{},"Second payday"), b))};
+}
+function openPaydays(){
+  openSheet("When do you get paid?", close => { const f = paydayFields(S.budget.meta.paydays); return h("div",{}, f.el, h("p",{class:"muted"},"The budget runs by month. Paydays set when your salaries are expected and the dates in the cash forecast."),
+    h("button",{class:"btn",type:"button",onclick:() => { S.budget.meta = Object.assign({}, S.budget.meta, {paydays:f.get(), upd:Date.now()}); if (f.get().length < 2) lines("in").forEach(l => l.slot && putLine({id:l.id, name:l.name, slot:0})); saveBudget(); viewOff = 0; close(); render(); toast("Saved"); }},"Save")); });
+}
+
+/* ---------- first-time setup: four short steps ---------- */
+const guessKind = n => /salary|sweldo|income|allowance|bonus/i.test(n) ? "in" : /invest|mynt|mp2|stock/i.test(n) ? "inv" : /saving|fund/i.test(n) ? "save" : /grocer|^gas$|transport|food|skin|pharm|shopping|baby|dining/i.test(n) ? "day" : "bill";
+function openSetup(){
+  const custom = JSON.stringify(S.items) !== JSON.stringify(DEFAULT_ITEMS), old = custom ? S.items : ["Salary","Rent or house loan","Electricity","Water","Internet","Phone","Grocery","Transport","Food","Savings"];
+  const mk = (kind, name) => ({id:uid(), kind, name, amt:"", due:15, slot:0});
+  const D = {step:0, days:[15,31], bal:"", rows:{in:[],bill:[],save:[],day:[]}};
+  old.forEach(n => D.rows[guessKind(n) === "inv" ? "save" : guessKind(n)].push(mk(guessKind(n), n)));
+  if (!D.rows.in.length) D.rows.in.push(mk("in","Salary"));
+  const cents = r => toCents(r.amt) || 0, sum = k => D.rows[k].reduce((t,r) => t + cents(r), 0);
+  const STEPS = [["When do you get paid, and how much?","in","Add another income"],["Which bills do you pay every month?","bill","Add another bill"],["What do you spend on day to day?","day","Add another"],["What do you want to save or invest?","save","Add another"]];
+  openSheet("Set up", close => {
+    const box = h("div",{});
+    const draw = focusLast => {
+      const [q, k, more] = STEPS[D.step], foot = h("p",{}), err = h("p",{class:"err",role:"alert"});
+      const tally = () => { const left = sum("in") - sum("bill") - sum("day") - sum("save"); foot.textContent = D.step ? (left < 0 ? `${peso(-left)} a month more than you earn` : `${peso(left)} a month left to assign`) : `${peso(sum("in"))} a month`; foot.className = left < 0 ? "bad" : ""; };
+      const row = r => { const n = h("input",{maxlength:"40",autocomplete:"off","aria-label":"Name",placeholder:"Name",value:r.name,oninput:ev => r.name = ev.target.value}), a = bindAmount(h("input",{inputmode:"decimal",autocomplete:"off",placeholder:"₱ a month","aria-label":(r.name || "Amount") + ", a month",value:r.amt}));
+        a.addEventListener("input", () => { r.amt = a.value; tally(); });
+        let w = null;
+        if (k === "bill" || k === "save") { const d = daySelect(r.due,"Due day"); d.onchange = () => r.due = Number(d.value); w = h("label",{class:"w"}, k === "bill" ? "Due on day" : "Set aside on day", d); }
+        if (k === "in" && D.days.length > 1) { const s = slotSelect(r.slot, D.days); s.onchange = () => r.slot = Number(s.value); w = h("label",{class:"w"}, s); }
+        return h("div",{class:"lr"}, n, a, h("button",{class:"x",type:"button","aria-label":"Remove " + r.name,onclick:() => { D.rows[k] = D.rows[k].filter(x => x !== r); draw(); }},"×"), w); };
+      const have = new Set(Object.values(D.rows).flat().map(r => r.name.toLowerCase()));
+      const ideas = k === "day" ? ["Transport","Food","Pharmacy","Gas","Clothes","Kids","Fun"].filter(n => !have.has(n.toLowerCase())) : [];
+      const list = h("div",{}, D.rows[k].map(row)), bal = D.step === 3 ? bindAmount(h("input",{id:"setbal",inputmode:"decimal",autocomplete:"off",placeholder:"Optional",value:D.bal})) : null;
+      if (bal) bal.addEventListener("input", () => D.bal = bal.value);
+      const next = async () => {
+        if (D.step === 0 && !sum("in")) { err.textContent = "Enter at least one amount, so the app knows what you have to work with."; return; }
+        const used = D.rows[k].filter(r => cents(r)), names = Object.values(D.rows).flat().filter(cents).map(r => cleanText(r.name).toLowerCase());
+        if (used.some(r => !cleanText(r.name))) { err.textContent = "One amount has no name."; return; }
+        if (new Set(names).size < names.length) { err.textContent = "Two rows have the same name. Rename one."; return; }
+        if (D.step < 3) { D.step++; draw(); return; }
+        const n = Date.now(), all = Object.values(D.rows).flat().filter(cents);
+        if (custom === false) S.items = [];
+        S.cfgUpd = n;
+        S.budget.meta = {paydays:D.days, set:localISO(), upd:n};
+        all.forEach((r, i) => putLine({id:r.id, kind:r.kind, name:cleanText(r.name), cents:cents(r), due:r.due, slot:D.days.length > 1 ? r.slot : 0, ord:i + 1}));
+        const b = toCents(D.bal); if (b != null) S.budget.bal = {cents:b, at:n, date:localISO(), upd:n};
+        saveBudget(); close(); tab = "home"; render(); scrollTo(0,0); popup("Your budget is ready", "Tick any bills you've already paid");
+      };
+      const pay = D.step === 0 ? paydayFields(D.days, d => { D.days = d; draw(); }).el : null;
+      box.replaceChildren(...[h("div",{class:"steps",role:"img","aria-label":`Step ${D.step+1} of 4`}, STEPS.map((_, i) => h("i",{class:i <= D.step ? "on" : ""}))), h("h3",{},q),
+        D.step ? h("p",{class:"muted",style:"margin:0"},"Fill in what applies. Rows with no amount are left out.") : null, pay, list,
+        ideas.length ? h("div",{class:"chips",style:"margin:14px 0 0","aria-label":"Ideas"}, ideas.map(n => h("button",{type:"button",onclick:() => { D.rows[k].push(mk(k, n)); draw(true); }}, "+ " + n))) : null,
+        h("button",{class:"link",type:"button",onclick:() => { D.rows[k].push(mk(k, "")); draw(true); }}, more),
+        bal ? h("label",{class:"f",style:"margin-top:14px"}, h("span",{},"How much is in the shared account right now? (₱)"), bal) : null,
+        h("div",{class:"foot"}, foot, err, h("div",{class:"row2"}, h("button",{class:"btn sec",type:"button",onclick:() => { if (D.step) { D.step--; draw(); } else close(); }}, D.step ? "Back" : "Cancel"), h("button",{class:"btn",type:"button",style:"margin:0",onclick:next}, D.step < 3 ? "Next" : "Finish")))].filter(Boolean));
+      tally(); const sh = box.closest(".sheet"); if (sh && !focusLast) sh.scrollTop = 0;
+      if (focusLast) { const r = list.lastElementChild, i = r && r.querySelectorAll("input"); if (i) (i[0].value ? i[1] : i[0]).focus(); }
+    };
+    draw(); return box;
+  }, true);
+}
+
+/* ---------- activity ---------- */
+function activityView(){
+  const months = [...new Set(S.entries.map(e => e.date.slice(0,7)))].sort().reverse();
+  if (hist.month && !months.includes(hist.month)) hist.month = "";
+  const box = h("div",{});
+  const update = () => {
+    const q = hist.q.trim().toLowerCase();
+    const list = S.entries.filter(e => (!hist.month || e.date.startsWith(hist.month)) && (hist.kind === "all" || (hist.kind === "out") === (e.cents < 0)) && (!q || [e.item, e.sub, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q))).sort(byNewest);
+    const inc = list.filter(e => e.cents > 0).reduce((t,e) => t + e.cents, 0), out = -list.filter(e => e.cents < 0).reduce((t,e) => t + e.cents, 0);
+    const group = f => { const o = {}; list.filter(e => e.cents < 0).forEach(e => { const k = f(e); o[k] = (o[k] || 0) - e.cents; }); return Object.entries(o).sort((a,b) => b[1] - a[1]); };
+    const cats = group(e => e.item || e.sub || "Not in the plan"), who = group(e => e.paidBy || "Shared account"), top = cats.length ? cats[0][1] : 1;
+    box.replaceChildren(...[
+      h("p",{style:"margin:14px 0 0;font-weight:600"}, `${peso(out)} spent`, inc ? `, ${peso(inc)} in` : ""),
+      cats.length > 1 ? h("details",{}, h("summary",{},"Where it went, and who paid"), h("div",{}, cats.slice(0,8).map(([n,c]) => h("div",{class:"proj"}, h("span",{},n), h("div",{class:"bar"}, h("i",{style:`width:${c/top*100}%`})), h("span",{class:"num"},peso(c)))),
+        h("p",{class:"muted",style:"margin:12px 0 0"}, "Paid by: " + who.map(([n,c]) => `${n} ${peso(c)}`).join(", ")))) : null,
+      dayList(list.slice(0,hist.cap), S.entries.length ? "Nothing matches." : "Nothing logged yet. Tap + to add your first one."),
+      list.length > hist.cap ? h("button",{class:"btn sec",type:"button",style:"margin-top:14px",onclick:() => { hist.cap += 300; update(); }},`Show more (${list.length - hist.cap})`) : null].filter(Boolean));
+  };
+  const month = h("select",{"aria-label":"Month",onchange:ev => { hist.month = ev.target.value; hist.cap = 150; update(); }}, h("option",{value:""},"All time"), months.map(m => h("option",{value:m},monthLabel(m)))); month.value = hist.month;
+  const search = h("input",{id:"search",type:"search",placeholder:"Search","aria-label":"Search",value:hist.q,autocomplete:"off",oninput:ev => { hist.q = ev.target.value; hist.cap = 150; update(); }});
+  const kb = (k, label) => h("button",{type:"button","aria-pressed":hist.kind === k,onclick:() => { hist.kind = k; render(); }}, label);
+  update();
+  return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Activity"))), h("div",{class:"wrap",style:"padding-top:16px"}, h("div",{class:"row2",style:"margin-bottom:10px"}, month, search), h("div",{class:"seg"}, kb("all","All"), kb("out","Spent"), kb("in","Money in")), box)];
+}
+
+/* ---------- settings ---------- */
+function moreView(){
+  const chk = (key, label, shared) => { const i = h("input",{type:"checkbox",onchange:() => { S[key] = i.checked; if (shared) S.cfgUpd = Date.now(); save(); }}); i.checked = !!S[key]; return h("label",{class:"chk"}, i, h("span",{},label)); };
+  const fold = (title, ...kids) => h("details",{}, h("summary",{},title), h("div",{},...kids));
+  const people = h("input",{id:"people",value:S.people.join(", "),"aria-label":"People"});
+  const meSel = h("select",{"aria-label":"This phone belongs to",onchange:() => { S.me = meSel.value; saveLocal(); toast("Saved"); }}, h("option",{value:""},"Nobody (choose each time)"), S.people.map(n => h("option",{value:n},n))); meSel.value = S.people.includes(S.me) ? S.me : "";
+  const rules = h("textarea",{"aria-label":"Quick add words",rows:"8"}, S.rules || DEFAULT_RULES.join("\n")), ruleErr = h("p",{class:"err",role:"alert"});
+  const learned = h("div",{}), drawLearned = () => { const ks = Object.entries(S.learned || {}).sort(); learned.replaceChildren(...(ks.length ? ks.map(([k,v]) => h("div",{class:"r",style:"min-height:48px;padding:2px 0"}, h("span",{class:"m"}, `“${k}” goes to ${v}`), h("button",{class:"x",type:"button","aria-label":"Forget " + k,onclick:() => { delete S.learned[k]; S.cfgUpd = Date.now(); save(); drawLearned(); }},"×"))) : [h("p",{class:"muted"},"Nothing yet. When you change the category of a quick entry, it shows up here.")])); }; drawLearned();
+  const bk = h("div",{}, h("p",{class:"muted"},"Loading…")); fillBackups(bk);
+  const file = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => {
+    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    let d; try { d = JSON.parse(await f.text()); if (isImport(d)) { await runImport(d); return; } if (!d || !Array.isArray(d.entries)) throw 0; } catch (e) { toast("That file isn't a backup from this app."); return; }
+    if (await ask("Replace everything with this backup?", `It has ${d.entries.length} entries. What's here now is backed up first.`, "Replace")) { await applyBackup(d); render(); toast("Backup restored"); }
+  }});
+  const fresh = S.entries.filter(e => !e.copied), cut = shiftPeriod(periodAt(localISO()), -1).start, oldOnes = S.entries.filter(e => e.copied && e.date < cut && !isOwed(e));
+  return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Settings"))), h("div",{class:"wrap",style:"padding-top:8px"},
+    fold("People", h("label",{class:"f"}, h("span",{},"Names, separated by commas"), people), h("button",{class:"btn sec",type:"button",style:"margin-bottom:14px",onclick:() => { const p = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))]; if (!p.length) { toast("Add at least one name."); return; } S.people = p; if (!p.includes(S.me)) S.me = ""; S.cfgUpd = Date.now(); save(); render(); toast("Saved"); }},"Save names"),
+      h("label",{class:"f"}, h("span",{},"This phone belongs to"), meSel)),
+    fold("Quick add words", h("p",{class:"muted",style:"margin-top:0"},"One category per line, like “Grocery: rice, eggs”. The names in your plan always work too."), rules, ruleErr, h("button",{class:"btn sec",type:"button",style:"margin:10px 0 18px",onclick:() => {
+        const t = rules.value.trim(), badLine = t.split("\n").findIndex(l => l.trim() && !/^[^:]+:.*[a-z0-9ñ]/i.test(l));
+        if (badLine >= 0) { ruleErr.textContent = `Line ${badLine+1} needs a category, a colon and at least one word.`; return; }
+        ruleErr.textContent = ""; S.rules = t === DEFAULT_RULES.join("\n") ? "" : t; S.cfgUpd = Date.now(); save(); toast("Saved"); }},"Save words"),
+      h("strong",{},"Remembered from your corrections"), learned),
+    fold("Copy to a spreadsheet", h("p",{class:"muted",style:"margin-top:0"}, fresh.length ? `${fresh.length} entr${fresh.length === 1 ? "y" : "ies"} not copied yet.` : "Everything has been copied."),
+      h("button",{class:"btn",type:"button",disabled:!fresh.length,onclick:() => copyRows(fresh)},"Copy new rows"), h("button",{class:"btn sec",type:"button",disabled:!S.entries.length,onclick:() => copyRows(S.entries)},"Copy all rows"),
+      h("button",{class:"btn sec",type:"button",disabled:!S.entries.length,style:"margin-bottom:18px",onclick:() => download(`actuals-${localISO()}.csv`, toCSV(S.entries), "text/csv")},"Download CSV"),
+      chk("merchantCol","Shop in its own column",true), chk("tagUnplanned","Write “Unplanned” when there's no item"), chk("loggedCol","Include “Logged at”"), chk("addedByCol","Include “Added by”"), chk("modByCol","Include “Modified by”")),
+    fold("Backups", h("p",{class:"muted",style:"margin-top:0"},"Made about once a day on this phone, and before anything is deleted or restored. The last 20 are kept."), bk,
+      h("button",{class:"btn sec",type:"button",style:"margin-top:12px",onclick:() => download(`home-budget-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json")},"Download a backup file"), h("label",{class:"btn sec",style:"margin-top:10px;cursor:pointer"},"Restore or bring in a file",file)),
+    fold("Clear old entries", h("p",{class:"muted",style:"margin-top:0"},`Entries already copied to your spreadsheet, paid back and dated before ${shortDay(cut)} can go. Newer ones stay, because the budget needs them. Your balance doesn't change.`),
+      h("button",{class:"btn danger",type:"button",disabled:!oldOnes.length,onclick:async () => { if (!await ask(`Delete ${oldOnes.length} old entr${oldOnes.length === 1 ? "y" : "ies"}?`,"They go from every phone.","Delete",true)) return; await backup("Before clearing old entries", true); removeEntries(oldOnes); save(); render(); toast("Cleared"); }},`Delete old copied entries (${oldOnes.length})`),
+      h("button",{class:"btn danger",type:"button",disabled:!S.entries.length,onclick:async () => { if (!await ask(`Delete all ${S.entries.length} entries?`,"They go from every phone. The plan stays.","Delete all",true)) return; await backup("Before deleting all entries", true); removeEntries(S.entries); save(); render(); toast("Cleared"); }},"Delete all entries")),
+    sync.auth ? h("button",{class:"btn sec",type:"button",style:"margin-top:20px",onclick:() => { signOut(); render(); toast("Signed out"); }},"Sign out on this phone") : null)];
+}
+
+function header(title){
+  return h("div",{class:"top"}, h("div",{id:"hd"}, h("h1",{},title), DEMO ? h("div",{class:"sync"},"Sample data. Changes reset when you reopen.") : syncStatusEl()));
+}
+function render(){
+  sync.pendingRender = false;
+  const y = scrollY, openD = [...document.querySelectorAll("#app details[open]>summary")].map(s => s.textContent);
+  document.getElementById("app").replaceChildren(...[
+    ...({home:homeView, plan:planView, activity:activityView, more:moreView}[tab])(),
+    memoryOnly && !DEMO ? h("div",{class:"wrap"}, h("p",{class:"note"},"This browser isn't saving anything (private mode, or storage is blocked). Entries disappear when you close the page.")) : null
+  ].flat().filter(Boolean));
+  document.querySelectorAll("#app details>summary").forEach(s => { if (openD.includes(s.textContent)) s.parentElement.open = true; });
+  const tb = (id, label, icon) => h("button",{type:"button","aria-current":tab === id ? "page" : null,onclick:() => { tab = id; viewOff = 0; render(); scrollTo(0,0); }}, svg(icon), label);
+  document.getElementById("tabs").replaceChildren(h("div",{}, tb("home","Home",ICON.home), tb("plan","Plan",ICON.plan), h("button",{class:"plus",type:"button","aria-label":"Add an entry",onclick:() => openAdd()}, svg(ICON.plus)), tb("activity","Activity",ICON.list), tb("more","Settings",ICON.more)));
+  scrollTo(0, y);
 }
 
 /* ---------- shared sync through Firebase (Firestore + sign-in), plain REST calls, no library ---------- */
 const FB = window.FIREBASE || {};
-const fbOn = !!(FB.apiKey && FB.projectId) && /^https?:$/.test(location.protocol);
+const fbOn = !DEMO && !!(FB.apiKey && FB.projectId) && /^https?:$/.test(location.protocol);
 const AUTH_KEY = "budget-log-auth";
 const IDENTITY = FB.identityUrl || "https://identitytoolkit.googleapis.com";
 const SECURETOKEN = FB.tokenUrl || "https://securetoken.googleapis.com";
@@ -754,7 +1154,7 @@ function setSync(state){
   const old = document.getElementById("syncstat"), next = syncStatusEl();
   if (old && next) old.replaceWith(next);
   else if (old) old.remove();
-  else if (next) { const hd = document.querySelector("#app header > div"); if (hd) hd.append(next); }
+  else if (next) { const hd = document.getElementById("hd"); if (hd) hd.append(next); }
 }
 function scheduleSync(){
   if (sync.state === "off") return;
@@ -825,20 +1225,23 @@ const sv = v => ({stringValue: String(v || "")});
 const iv = v => ({integerValue: String(Math.trunc(v || 0))});
 function entryFields(e){
   return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
-    settledOn:sv(e.settledOn), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), raw:sv(e.raw), sub:sv(e.sub), deleted:{booleanValue:false}};
+    settledOn:sv(e.settledOn), settledAt:iv(e.settledAt), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), raw:sv(e.raw), sub:sv(e.sub), deleted:{booleanValue:false}};
 }
 const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
 const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol}, learned:sv(JSON.stringify(S.learned || {})), rules:sv(S.rules || ""),
   items:{arrayValue:{values:S.items.map(sv)}}, people:{arrayValue:{values:S.people.map(sv)}}});
+// Marked as deleted so a phone still running the old Budget Log skips it instead of showing a blank entry
+const budgetFields = () => ({id:sv(BUDID), upd:iv(S.budget.upd), deleted:{booleanValue:true}, plan:sv(JSON.stringify(S.budget))});
 const fStr = (f, k) => f[k] && f[k].stringValue != null ? f[k].stringValue : "";
 const fNum = (f, k) => f[k] && f[k].integerValue != null ? Number(f[k].integerValue) : 0;
 const fArr = (f, k) => ((f[k] && f[k].arrayValue && f[k].arrayValue.values) || []).map(x => x.stringValue || "");
 function decodeDoc(doc){
   const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop();
   if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), learned:fStr(f,"learned"), rules:fStr(f,"rules"), upd:fNum(f,"upd")}};
+  if (id === BUDID) { let b = null; try { b = JSON.parse(fStr(f,"plan")); } catch (e) {} return {kind:"budget", id, upd:fNum(f,"upd"), budget:b && b.meta && b.lines ? b : null}; }
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
-    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), raw:fStr(f,"raw"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), settledAt:fNum(f,"settledAt"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), raw:fStr(f,"raw"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
 
@@ -871,11 +1274,13 @@ async function pushLocal(){
     if (S.pushed[e.id] !== (e.upd || 0)) add(e.id, entryFields(Object.assign({}, e, {upd: e.upd || 0})), e.upd || 0);
   }
   for (const [id, upd] of Object.entries(S.dead)) {
+    if (id === BUDID) continue;
     const e = byId.get(id);
     if (e && (e.upd || 0) > upd) continue;
     if (S.pushed[id] !== upd) add(id, tombFields(id, upd), upd);
   }
   if (S.cfgUpd > 0 && S.pushed[CFGID] !== S.cfgUpd) add(CFGID, cfgFields(), S.cfgUpd);
+  if (S.budget.upd > 0 && S.pushed[BUDID] !== S.budget.upd) add(BUDID, budgetFields(), S.budget.upd);
   for (let i = 0; i < writes.length; i += 200) {
     await api(":commit", {writes: writes.slice(i, i + 200)});
     marks.slice(i, i + 200).forEach(([id, upd]) => { S.pushed[id] = upd; });
@@ -888,11 +1293,12 @@ async function syncNow(){
   let next = "offline";
   try {
     const docs = await pull();
-    const m = {entries:[], dead:{}, cfg:null};
+    const m = {entries:[], dead:{}, cfg:null, budget:null};
     for (const d of docs) {
       S.pushed[d.id] = d.upd;
       if (d.kind === "entry") m.entries.push(d.entry);
       else if (d.kind === "dead") m.dead[d.id] = d.upd;
+      else if (d.kind === "budget") m.budget = d.budget;
       else if (d.cfg.people.length) m.cfg = d.cfg;
     }
     applyRemote(m);
@@ -927,6 +1333,12 @@ function applyRemote(m){
     const e = byId.get(k);
     if (e && t >= (e.upd || 0)) { byId.delete(k); changed = true; }
   }
+  if (m.budget) {
+    const merged = mergeBudget(S.budget, m.budget), all = partsOf(merged);
+    if (all !== partsOf(S.budget)) changed = true;
+    if (all !== partsOf(m.budget)) merged.upd = Math.max(Date.now(), merged.upd + 1);       // we have something the server doesn't: send the combined plan
+    S.budget = merged;
+  }
   const c = m.cfg;
   if (c && Array.isArray(c.items) && Array.isArray(c.people) && c.people.length && (c.upd || 0) > (S.cfgUpd || 0)) {
     S.items = c.items; S.people = c.people; S.merchantCol = !!c.merchantCol; S.cfgUpd = c.upd; changed = true;
@@ -940,7 +1352,7 @@ function applyRemote(m){
 function renderIfIdle(){
   const a = document.activeElement;
   const typing = a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
-  const dirty = [...document.querySelectorAll("#app form .amount, #app form textarea, #app form input[maxlength]")].some(f => f.value);
+  const dirty = [...document.querySelectorAll("#app form input[maxlength]")].some(f => f.value);
   if (document.querySelector(".overlay") || typing || dirty) { sync.pendingRender = true; return; }
   render();
 }
@@ -958,30 +1370,24 @@ function openLogin(){
       catch (e) { err.textContent = /Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? "Can't reach the internet." : e.message; }
     };
     return h("form",{onsubmit:go},
-      h("p",{class:"muted",style:"margin-top:0"},"Sign in with the account you made in Firebase. Entries stay on this phone and sync once you're signed in."),
+      h("p",{class:"muted",style:"margin-top:0"},"Use the same account as before. Your entries stay on this phone and sync once you're signed in."),
       h("label",{class:"f"}, h("span",{},"Email"), email),
       h("label",{class:"f"}, h("span",{},"Password"), pass), err,
-      h("button",{class:"btn",type:"submit"},"Sign in"),
-      h("button",{class:"btn sec",type:"button",onclick:close},"Not now"));
+      h("button",{class:"btn",type:"submit"},"Sign in"));
   });
 }
 
+function loadDemo(){}
+if (DEMO) loadDemo();
 guessMe();
 render();
 backup("Automatic");
 syncNow();
 setInterval(() => { if (!document.hidden) syncNow(); }, 30000);
 window.addEventListener("online", () => syncNow());
-// If the app stays open past midnight, an untouched Date box moves on to the new day
-function refreshToday(){
-  const d = document.querySelector("#app form input[type=date]");
-  if (d && !d.dataset.touched && d.value !== localISO()) d.value = localISO();
-}
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshToday(); backup("Automatic"); syncNow(); } });
-window.addEventListener("pageshow", refreshToday);
-if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
-}
+let shownDay = localISO();                         // left open past midnight: redraw for the new day
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (shownDay !== localISO()) { shownDay = localISO(); renderIfIdle(); } backup("Automatic"); syncNow(); });
+if (!DEMO && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
 </html>
