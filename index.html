@@ -204,7 +204,7 @@ function niceDay(iso){
    kinds: in = money in, bill, save = savings, inv = investments (both may have no set amount: cents 0), day = everyday spending.
    The budget runs by calendar month. Paydays are used for salaries and for the cash forecast. Day 31 means the last day of the month. */
 const BUDID = "_budget";
-const emptyBudget = () => ({upd:0, meta:{paydays:[15,31], set:"", upd:0}, bal:{cents:0, at:0, date:"", upd:0}, lines:{}, skips:{}});
+const emptyBudget = () => ({upd:0, meta:{paydays:[15,31], set:"", upd:0}, bal:{cents:0, at:0, date:"", upd:0}, lines:{}, skips:{}, recs:{}});
 const hasBudget = () => S.budget.meta.upd > 0;
 const lines = kind => Object.values(S.budget.lines).filter(l => !l.del && (!kind || l.kind === kind)).sort((a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1));
 const lineByName = n => lines().find(l => l.name === n);
@@ -218,9 +218,9 @@ const canon = o => o && typeof o === "object" ? Array.isArray(o) ? "[" + o.map(c
 function mergeBudget(a, b){
   const newer = (x, y) => !x ? y : !y ? x : (y.upd || 0) > (x.upd || 0) ? y : x;
   const map = (x, y) => { const o = {}; for (const k of new Set([...Object.keys(x || {}), ...Object.keys(y || {})])) o[k] = newer((x || {})[k], (y || {})[k]); return o; };
-  return {upd: Math.max(a.upd || 0, b.upd || 0), meta: newer(a.meta, b.meta), bal: newer(a.bal, b.bal), lines: map(a.lines, b.lines), skips: map(a.skips, b.skips)};
+  return {upd: Math.max(a.upd || 0, b.upd || 0), meta: newer(a.meta, b.meta), bal: newer(a.bal, b.bal), lines: map(a.lines, b.lines), skips: map(a.skips, b.skips), recs: map(a.recs, b.recs)};
 }
-const partsOf = b => canon({m:b.meta, b:b.bal, l:b.lines, s:b.skips});
+const partsOf = b => canon({m:b.meta, b:b.bal, l:b.lines, s:b.skips, r:b.recs || {}});
 
 /* dates */
 const toDate = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -310,36 +310,55 @@ function unsettle(list){ const n = Date.now(); list.forEach(e => { e.settledOn =
 
 /* Money you have now = the shared account amount you typed in, plus everything logged since. Anything dated before that day was already in it,
    except purchases the account still had to pay back at that moment: those are taken off, because the account will drop by them. */
-const afterBal = e => e.ts > S.budget.bal.at && e.date >= S.budget.bal.date;
-const inBal = e => afterBal(e) || isOwed(e) || (!!e.paidBy && (e.settledAt || 0) > S.budget.bal.at);
-const balanceNow = () => S.budget.bal.at ? S.budget.bal.cents + S.entries.filter(inBal).reduce((t, e) => t + e.cents, 0) : null;
+/* A count is what was really in the shared account at a moment: a saved recon, or the amount typed in at setup (S.budget.bal).
+   S.budget.recs = {date: {date, accts:[[name, cents]], cents, at, eod, fold, frozen, upd, del}}; eod = counted at the end of that day. */
+const counts = () => { const l = Object.values(S.budget.recs).filter(r => !r.del), b = S.budget.bal;
+  if (b.at && !l.some(r => r.date === b.date && r.at >= b.at)) l.push(b);
+  return l.sort((x, y) => x.date < y.date ? -1 : x.date > y.date ? 1 : x.at - y.at); };
+const lastCount = () => counts().pop() || null;
+const inCount = (r, e) => e.date < r.date || (e.date === r.date && (r.eod || e.ts <= r.at));       // had this already happened when the money was counted?
+const owedThen = (r, e) => inCount(r, e) && !!e.paidBy && (!e.settledOn || ((e.settledOn > r.date || (e.settledOn === r.date && !r.eod && (e.settledAt || 0) > r.at))
+  && (!!e.settledAt || e.settledOn < S.budget.meta.set)));                                          // "settled before" has no known day, so it isn't counted as owed
+const sumOf = f => S.entries.reduce((t, e) => f(e) ? t + e.cents : t, 0);
+const owedAt = r => -sumOf(e => owedThen(r, e));
+const netAt = r => r.cents + (r.fold || 0) - owedAt(r);          // the counted money less what it still had to pay back
+const balanceNow = () => { const r = lastCount(); return r ? netAt(r) + sumOf(e => !inCount(r, e)) : null; };
+/* Recon: the count before this one, plus everything logged in between, is what should be there. */
+function reconcile(r){
+  if (r.frozen != null) return {prev: null, cash: r.cents - r.frozen, diff: r.frozen, owed: owedAt(r)};
+  const prev = counts().filter(x => !(x.accts && x.date === r.date) && (x.date < r.date || (x.date === r.date && x.at < r.at))).pop(), owed = owedAt(r);
+  if (!prev) return {prev: null, cash: null, diff: null, owed};
+  const cash = netAt(prev) + sumOf(e => inCount(r, e) && !inCount(prev, e)) + owed;
+  return {prev, cash, diff: r.cents - cash, owed};
+}
 /* What you should have at the end of each coming payday. Unspent everyday money is spread evenly over the days left in its month.
-   Not counted, because the balance you typed in already reflects it: unlogged pay from before that day, and unticked bills due before the budget was set up. */
+   Not counted, because the balance you typed in already reflects it: unlogged pay from before the last count, and unticked bills due before both that count and the day the budget was set up. */
 function forecast(count, today = localISO()){
-  let run = balanceNow(), p = periodAt(today); const rows = [];
+  let run = balanceNow(), p = periodAt(today); const rows = [], since = (lastCount() || {date:""}).date;
   while (rows.length < count) {
     const s = summary(p, today), from = p.start < today ? today : p.start, days = diffDays(from, p.end) + 1, rest = s.day.reduce((t, x) => t + x.left, 0);
-    const at = iso => run + s.income.filter(x => x.due <= iso && x.due >= S.budget.bal.date).reduce((t, x) => t + x.left, 0)
-      - s.bills.filter(b => b.due <= iso && b.due >= S.budget.meta.set).reduce((t, b) => t + b.left, 0) - Math.round(rest * (diffDays(from, iso) + 1) / days);
+    const at = iso => run + s.income.filter(x => x.due <= iso && x.due >= since).reduce((t, x) => t + x.left, 0)
+      - s.bills.filter(b => b.due <= iso && (b.due >= S.budget.meta.set || b.due >= since)).reduce((t, b) => t + b.left, 0) - Math.round(rest * (diffDays(from, iso) + 1) / days);
     for (const x of paydaysIn(p.start)) if (x.iso >= today && rows.length < count) rows.push({on: x.iso, run: at(x.iso)});
     run = at(p.end); p = periodAt(p.next);
   }
   return rows;
 }
-/* The balance at the end of an earlier day: start from now and take back everything dated after it.
+/* The balance at the end of any day, worked out from the nearest count before it (or back from the first one).
    net = after paying everyone back; owed = what was still to be paid back that day; cash = what was sitting in the shared account. */
 function balanceOn(iso){
-  const now = balanceNow(); if (now == null) return null;
-  const net = now - S.entries.filter(e => e.date > iso).reduce((t, e) => t + e.cents, 0);
-  const open = e => !e.settledOn || (e.settledOn > iso && (e.settledAt || e.settledOn < S.budget.meta.set));     // "settled before" has no known day, so it isn't counted as owed
-  const owed = -S.entries.filter(e => e.paidBy && e.date <= iso && open(e)).reduce((t, e) => t + e.cents, 0);
+  const l = counts(); if (!l.length) return null;
+  const before = l.filter(r => r.date <= iso).pop(), r = before || l[0];
+  const net = netAt(r) + (before ? sumOf(e => !inCount(r, e) && e.date <= iso) : -sumOf(e => inCount(r, e) && e.date > iso)), owed = owedAt({date: iso, eod: true});
   const first = S.entries.reduce((m, e) => e.date < m ? e.date : m, localISO()), cleared = S.budget.bal.cleared || "";
   return {net, owed, cash: net + owed, first, ok: iso >= addDays(first, -1) && iso >= cleared};
 }
-function removeEntries(list){        // clearing old entries must not change the balance, so their sum moves into it
-  const n = Date.now(), ids = new Set(list.map(e => e.id)), sum = S.budget.bal.at ? list.filter(inBal).reduce((t, e) => t + e.cents, 0) : 0;
+function removeEntries(list){        // clearing old entries must not change the balance or past recons, so their effect is kept
+  const n = Date.now(), ids = new Set(list.map(e => e.id)), r = lastCount();
+  for (const x of Object.values(S.budget.recs)) if (!x.del && x.frozen == null) { const d = reconcile(x).diff; if (d != null) { x.frozen = d; x.upd = n; } }
+  if (r) { r.fold = (r.fold || 0) + list.reduce((t, e) => !inCount(r, e) || owedThen(r, e) ? t + e.cents : t, 0); r.upd = n; }
   list.forEach(e => { S.dead[e.id] = n; }); S.entries = S.entries.filter(e => !ids.has(e.id));
-  if (S.budget.bal.at && list.length) { S.budget.bal = Object.assign({}, S.budget.bal, {cents: S.budget.bal.cents + sum, upd: n, cleared: list.reduce((m, e) => e.date > m ? e.date : m, S.budget.bal.cleared || "")}); S.budget.upd = n; }
+  if (r && list.length) { S.budget.bal = Object.assign({}, S.budget.bal, {upd: n, cleared: list.reduce((m, e) => e.date > m ? e.date : m, S.budget.bal.cleared || "")}); S.budget.upd = n; }
 }
 
 /* Bring in a spreadsheet: adds to what's here, never deletes. Rows already in the app (same day and amount) are skipped, and importing twice adds nothing. */
@@ -381,7 +400,8 @@ function load(){
   if (DEMO) return freshState();
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || "null");
-    return s && Array.isArray(s.entries) ? Object.assign(freshState(), s) : freshState();
+    if (!s || !Array.isArray(s.entries)) return freshState();
+    const st = Object.assign(freshState(), s); st.budget = Object.assign(emptyBudget(), st.budget); return st;
   } catch (e) { memoryOnly = true; return freshState(); }
 }
 let S = load();
@@ -617,10 +637,11 @@ async function applyBackup(d){
   const cur = S.budget, was = d.budget && d.budget.meta ? d.budget : null;
   S = Object.assign(freshState(), d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now, app: 2, budget: cur});
   if (was) {                                     // a backup from before the plan existed leaves today's plan alone
-    const b = JSON.parse(JSON.stringify(was));
+    const b = Object.assign(emptyBudget(), JSON.parse(JSON.stringify(was)));
     for (const k in cur.lines) if (!b.lines[k]) b.lines[k] = Object.assign({}, cur.lines[k], {del: true});
+    for (const k in cur.recs) if (!b.recs[k]) b.recs[k] = {date: k, del: true};
     for (const k in cur.skips) if (!b.skips[k]) b.skips[k] = {on: false};
-    [b.meta, b.bal, ...Object.values(b.lines), ...Object.values(b.skips)].forEach(x => { x.upd = now; });
+    [b.meta, b.bal, ...Object.values(b.lines), ...Object.values(b.skips), ...Object.values(b.recs)].forEach(x => { x.upd = now; });
     b.upd = now; S.budget = b;
   }
   S.entries.forEach(x => { x.upd = now; delete S.dead[x.id]; });
@@ -814,7 +835,7 @@ function homeView(){
   if (s.extra.length) dayRows.push(h("button",{class:"r",type:"button",onclick:() => openList(null, s.extra)}, h("span",{class:"m"}, h("div",{class:"t"},"Not in the plan"), h("div",{class:"d"}, `${s.extra.length} entr${s.extra.length === 1 ? "y" : "ies"}. Tap to sort.`)), h("span",{class:"a" + (s.extraIn > s.extraOut ? " good" : "")}, s.extraIn > s.extraOut ? "+" + peso(s.extraIn - s.extraOut) : peso(s.extraOut - s.extraIn))));
   body.push(sect("Everyday spending", null, dayRows.length ? dayRows : h("p",{class:"empty"},"Add groceries, transport and the like in Plan.")));
   if (incomeSect && !waiting) body.push(incomeSect);
-  if (!viewOff) body.push(ahead(today));
+  if (!viewOff) body.push(ahead(today), reconSection());
   out.push(h("div",{class:"wrap"}, body));
   return out;
 }
@@ -831,7 +852,7 @@ function ahead(today){
   const owe = owedTotal();
   const max = Math.max(1, ...rows.map(r => Math.abs(r.run))), low = rows.find(r => r.run < 0);
   return sect("Cash forecast", null,
-    h("button",{class:"r",type:"button",onclick:openBalance}, h("span",{class:"m"}, h("div",{class:"t"},"Money you have now"), h("div",{class:"d"}, owe ? `${peso(bal + owe)} in the shared account, ${owe > 0 ? `less ${peso(owe)} to pay back` : `plus ${peso(-owe)} still held`}` : "Tap to correct it")), h("span",{class:"a num",style:"font-size:20px"},peso(bal))),
+    h("button",{class:"r",type:"button",onclick:openBalance}, h("span",{class:"m"}, h("div",{class:"t"},"Money you have now"), h("div",{class:"d"}, owe ? `${peso(bal + owe)} in the shared account, ${owe > 0 ? `less ${peso(owe)} to pay back` : `plus ${peso(-owe)} still held`}` : "Tap to check it against the bank")), h("span",{class:"a num",style:"font-size:20px"},peso(bal))),
     h("button",{class:"link",type:"button",onclick:() => openBalanceOn(addDays(today, -1))},"Check the balance on another date"),
     h("p",{class:"muted",style:"margin:8px 0 4px"},"What you should have after each payday, if you follow the plan"),
     rows.map(r => h("div",{class:"proj"}, h("span",{}, shortDay(r.on)), h("div",{class:"bar"}, h("i",{class:r.run < 0 ? "over" : "",style:`width:${Math.abs(r.run)/max*100}%`})), h("span",{class:"num" + (r.run < 0 ? " bad" : "")}, peso(Math.round(r.run/100)*100)))),
@@ -921,19 +942,61 @@ function openBalanceOn(iso){
         h("p",{class:"muted",style:"margin:12px 0"},"End of that day. Worked out from what you have now and what was logged, so anything not logged makes it differ from the bank."));
     };
     date.addEventListener("input", draw); draw();
-    return h("div",{}, h("label",{class:"f"}, h("span",{},"Date"), date), out, h("button",{class:"btn sec",type:"button",onclick:close},"Close"));
+    return h("div",{}, h("label",{class:"f"}, h("span",{},"Date"), date), out, h("button",{class:"btn sec",type:"button",onclick:() => { const d = date.value; close(); openRecon(d); }},"Do a recon for this date"));
   });
 }
-function openBalance(){
-  openSheet("Money you have now", close => {
-    const b = balanceNow(), acct = b == null ? 0 : Math.max(0, b + owedTotal()), amt = amountInput(acct, "Money in the shared account", true), err = h("p",{class:"err",role:"alert"});
-    return h("form",{novalidate:"",onsubmit:ev => {
-      ev.preventDefault(); const c = /^[0.]+$/.test(amt.value) ? 0 : toCents(amt.value);
-      if (c == null) { err.textContent = "Enter an amount, or 0."; return; }
-      const n = Date.now(); S.budget.bal = {cents:c, at:n, date:localISO(), upd:n, cleared:S.budget.bal.cleared || ""}; saveBudget(); close(); render(); toast("Saved");
-    }}, h("p",{class:"muted",style:"margin-top:0"},"Enter what is in the shared account right now, plus any shared cash. Anything you still have to pay back is taken off for you."),
-      h("label",{class:"f"}, h("span",{},"In the shared account (₱)"), amt), err, h("button",{class:"btn",type:"submit"},"Save"));
+/* ---------- recon: count the money, compare it with what was logged ---------- */
+const overShort = d => d === 0 ? "Matches" : d > 0 ? `${peso(d)} over` : `${peso(-d)} short`;
+const openBalance = () => openRecon(localISO());
+function openRecon(iso){
+  openSheet("Cash recon", close => {
+    const today = localISO(), last = Object.values(S.budget.recs).filter(r => !r.del).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+    const date = h("input",{type:"date","aria-label":"Date",value:iso,max:today}), rowsBox = h("div",{}), out = h("div",{}), err = h("p",{class:"err",role:"alert"}), btns = h("div",{style:"margin-top:16px"});
+    let rows = [];
+    const saved = () => { const r = S.budget.recs[date.value]; return r && !r.del ? r : null; };
+    const val = r => /^[0.,]+$/.test(r.amt.value) && !toCents(r.amt.value) ? 0 : toCents(r.amt.value);
+    const addRow = (name, cents) => { const n = h("input",{maxlength:"30",autocomplete:"off","aria-label":"Account",placeholder:"Bank or cash",value:name}), a = amountInput(cents || 0, (name || "New account") + " amount");
+      if (cents === 0) a.value = "0"; a.addEventListener("input", draw);
+      const r = {n, amt:a}; rows.push(r); r.el = h("div",{class:"lr"}, n, a, h("button",{class:"x",type:"button","aria-label":"Remove " + (name || "account"),onclick:() => { rows = rows.filter(x => x !== r); r.el.remove(); draw(); }},"×")); rowsBox.append(r.el); return r; };
+    const fill = () => { rows = []; rowsBox.replaceChildren(); const s = saved(); (s ? s.accts : last ? last.accts.map(x => [x[0], null]) : [["Bank", null],["Cash on hand", null]]).forEach(x => addRow(x[0], x[1])); };
+    const make = () => { const d = date.value, s = saved(), old = s && d !== today, filled = rows.filter(r => r.amt.value.trim());
+      if (!d || d > today) return {error:"Pick today or an earlier date."};
+      if (!filled.length) return {error:"Enter at least one balance."};
+      if (filled.some(r => val(r) == null)) return {error:"One of the amounts can't be read."};
+      const accts = rows.map(r => [cleanText(r.n.value) || "Account", val(r) || 0]);
+      return {date:d, accts, cents:accts.reduce((t, x) => t + x[1], 0), at: old ? s.at : d === today ? Date.now() : toDate(addDays(d, 1)).getTime() - 1, eod: old ? s.eod : d !== today}; };
+    const line = (t, c, big) => h("div",{class:"r",style:"min-height:46px;padding:8px 0"}, h("span",{class:"m" + (big ? " t" : "")},t), h("span",{class:"a num",style:big ? "font-size:20px" : null}, typeof c === "string" ? c : peso(c)));
+    const save = (r, logIt, diff) => {
+      if (logIt) addEntry({date:r.date, cents:diff, item:"", sub:"Cash difference", desc:"From the recon", paidBy:""});
+      if (!r.eod && r.date === today) r.at = Date.now();
+      S.budget.recs[r.date] = Object.assign(r, {upd:Date.now()}); saveBudget(); close(); render(); toast(logIt ? "Saved, and the difference is logged" : "Recon saved");
+    };
+    const draw = () => {
+      const r = make(); err.textContent = "";
+      if (r.error) { out.replaceChildren(); btns.replaceChildren(h("button",{class:"btn",type:"button",onclick:() => { err.textContent = r.error; }},"Save recon")); return; }
+      const c = reconcile(r), ok = c.diff != null;
+      out.replaceChildren(...[
+        ok ? line(`Counted on ${shortDay(c.prev.date)}`, c.prev.cents) : null, ok ? line("Logged and paid back since", (c.cash - c.prev.cents > 0 ? "+" : "") + peso(c.cash - c.prev.cents)) : null,
+        ok ? line("Should be there", c.cash, true) : null, line("Counted now", r.cents, true),
+        ok ? h("div",{class:"note" + (c.diff < 0 ? " bad" : ""),role:"status",style:"font-weight:700;font-size:18px"}, c.diff === 0 ? "It matches" : c.diff > 0 ? `${peso(c.diff)} more than you logged` : `${peso(-c.diff)} short`) : h("p",{class:"note"},"This is your starting point. The next recon is compared with it."),
+        ok && c.diff ? h("p",{class:"muted",style:"margin:10px 0 0"}, c.diff < 0 ? "Usual causes: an expense not logged, or a payback you sent but haven't marked as paid back." : "Usual causes: money in not logged, or something marked as paid from the shared account that one of you paid.") : null,
+        c.owed ? h("p",{class:"muted",style:"margin:10px 0 0"}, `${c.owed > 0 ? `Of this, ${peso(c.owed)} still has to be paid back` : `Another ${peso(-c.owed)} is still held by one of you`}, so ${peso(r.cents - c.owed)} is really yours.`) : null].filter(Boolean));
+      btns.replaceChildren(...[h("button",{class:"btn",type:"button",onclick:() => { const x = make(); if (x.error) err.textContent = x.error; else save(x); }},"Save recon"),
+        ok && c.diff ? h("button",{class:"btn sec",type:"button",onclick:() => { const x = make(); if (!x.error) save(x, true, c.diff); }},"Save and log the difference") : null,
+        saved() ? h("button",{class:"btn danger",type:"button",onclick:async () => { const d = date.value; if (!await ask("Delete this recon?", "Your entries stay.", "Delete", true)) return; S.budget.recs[d] = {date:d, del:true, upd:Date.now()}; saveBudget(); close(); render(); toast("Deleted"); }},"Delete this recon") : null].filter(Boolean));
+    };
+    date.addEventListener("change", () => { const s = saved(); if (s || !rows.some(r => r.amt.value.trim())) fill(); draw(); });
+    fill(); draw();
+    return h("div",{}, h("p",{class:"muted",style:"margin-top:0"},"Type what each account really has. For an earlier date, use the balance at the end of that day."), h("label",{class:"f"}, h("span",{},"Date"), date), rowsBox,
+      h("button",{class:"link",type:"button",onclick:() => { addRow("", null).n.focus(); }},"Add an account"), out, err, btns);
   });
+}
+function reconSection(){
+  const l = Object.values(S.budget.recs).filter(r => !r.del).sort((a, b) => a.date < b.date ? 1 : -1);
+  return sect("Cash recon", null, l.slice(0, 6).map(r => { const d = reconcile(r).diff;
+      return h("button",{class:"r",type:"button",onclick:() => openRecon(r.date)}, h("span",{class:"m"}, h("div",{class:"t"},shortDay(r.date)), h("div",{class:"d"},`${peso(r.cents)} counted`)), h("span",{class:"a" + (d < 0 ? " bad" : d === 0 ? " good" : "")}, d == null ? "Starting point" : overShort(d))); }),
+    l.length ? null : h("p",{class:"muted",style:"margin:4px 0 12px"},"Count what's in the bank and in cash, and see if it matches what you logged."),
+    h("button",{class:"btn sec",type:"button",style:"margin-top:12px",onclick:openBalance},"Do a recon"));
 }
 
 async function runImport(d){

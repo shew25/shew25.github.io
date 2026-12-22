@@ -20,4 +20,5 @@ To go back, upload the old `index.html` and `sw.js` again. Your entries stay.
 * Paying back: anything "Paid by" a person is owed to them by the shared account until you mark it under "To pay back". Money in that "went to" a person is taken off what they are owed. Paying back is not a new expense.
 * "Money you have now" is the shared account less what it still has to pay back.
 * It starts from the shared account amount you typed in, plus or minus what is logged after that. Entries dated before that day don't change it.
+* Cash recon: type what each account really has. The app takes the last count, adds what was logged since, and shows the difference. Adding a missing entry later updates it.
 * Leftover money is not added to the next month's "left to spend". It shows in "Money you have now" and the cash forecast.
