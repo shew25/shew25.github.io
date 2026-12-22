@@ -12,7 +12,7 @@ Replaces Budget Log at the same web address. Your logged entries, sign-in and sy
 To go back, upload the old `index.html` and `sw.js` again. Your entries stay.
 
 ## How the numbers work
-* The budget runs by calendar month. Paydays set when salaries are expected and the dates in the cash forecast.
+* The budget runs by calendar month. Paydays set when salaries are expected.
 * Left to spend = money in, minus bills and savings (paid or still due), minus everything else logged. Pay you haven't logged yet is counted as expected.
 * Amounts in the plan are per month.
 * A payment is matched to the nearest due date, so paying early or late ticks the right month.
@@ -20,5 +20,6 @@ To go back, upload the old `index.html` and `sw.js` again. Your entries stay.
 * Paying back: anything "Paid by" a person is owed to them by the shared account until you mark it under "To pay back". Money in that "went to" a person is taken off what they are owed. Paying back is not a new expense.
 * "Money you have now" is the shared account less what it still has to pay back.
 * It starts from the shared account amount you typed in, plus or minus what is logged after that. Entries dated before that day don't change it.
+* Borrowing: "Borrow from shared account" is not spending. It lowers the shared account and comes off what that person is owed until you settle.
 * Cash recon: type what each account really has. The app takes the last count, adds what was logged since, and shows the difference. Adding a missing entry later updates it.
-* Leftover money is not added to the next month's "left to spend". It shows in "Money you have now" and the cash forecast.
+* Leftover money is not added to the next month's "left to spend". It shows in "Money you have now".

@@ -64,12 +64,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bad{color:var(--bad)!important}.good{color:var(--good)!important}
 .bar{height:10px;border-radius:5px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;margin-top:7px}
 .bar i{display:block;height:100%;background:var(--spent)}.bar i.over{background:var(--bad)}
-.day{font-size:14px;color:var(--mute);margin:18px 0 0;font-weight:600}
+.day{font-family:"Space Grotesk",-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;font-weight:700;color:var(--fieldink);background:var(--field);border-radius:10px;padding:9px 12px;margin:22px 0 2px}
 /* forms */
 label.f{display:block;margin-bottom:12px}
 label.f>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:10px;padding:10px 12px;min-height:48px}
-textarea{min-height:120px;resize:vertical}.notes{min-height:70px}
+textarea{min-height:120px;resize:vertical}.notes{min-height:48px;height:48px}
 .amount{font-family:"Space Grotesk",sans-serif;font-size:32px;font-weight:700;min-height:64px}
 .chk{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;font-size:15px}
 .chk input{width:22px;min-height:22px;height:22px;flex:none;margin:0;accent-color:var(--spent)}
@@ -83,6 +83,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:32px;background-ima
 .seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .chips button{border:1px solid var(--mute);background:none;border-radius:999px;padding:0 14px;min-height:44px;font-size:15px}
+.chips.sm{gap:6px;margin-top:-4px}.chips.sm button{min-height:36px;padding:0 11px;font-size:14px}
 .chips button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
 .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:0;background:var(--btn);color:var(--btnink);font-weight:700;padding:6px 16px;text-align:center}
 .btn.sec{background:none;color:var(--ink);border:1px solid var(--mute);font-weight:600}
@@ -202,7 +203,7 @@ function niceDay(iso){
                lines:{id:{id, kind, name, cents (a month, always positive), due (day of month), slot, ord, upd, del}},
                skips:{"lineId|due":{on, upd}}}
    kinds: in = money in, bill, save = savings, inv = investments (both may have no set amount: cents 0), day = everyday spending (cents 0: no allowance, only tracked).
-   The budget runs by calendar month. Paydays are used for salaries and for the cash forecast. Day 31 means the last day of the month. */
+   The budget runs by calendar month. Paydays set when salaries are due. Day 31 means the last day of the month. */
 const BUDID = "_budget";
 const emptyBudget = () => ({upd:0, meta:{paydays:[15,31], set:"", upd:0}, bal:{cents:0, at:0, date:"", upd:0}, lines:{}, skips:{}, recs:{}});
 const hasBudget = () => S.budget.meta.upd > 0;
@@ -283,7 +284,7 @@ function summary(p, today = localISO()){
     const got = (by[l.name] || []).filter(e => inP(e.date, p)), plan = l.cents, spent = -total(got);
     out.day.push({line: l, plan, got, spent, left: past ? 0 : Math.max(0, plan - spent)});
   }
-  for (const e of S.entries) if (inP(e.date, p) && !names.has(e.item)) { out.extra.push(e); if (e.cents > 0) out.extraIn += e.cents; else out.extraOut -= e.cents; }
+  for (const e of S.entries) if (inP(e.date, p) && !names.has(e.item) && !e.borrow) { out.extra.push(e); if (e.cents > 0) out.extraIn += e.cents; else out.extraOut -= e.cents; }
   const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
   out.inTotal = sum(out.income, "cents") + out.extraIn; out.billTotal = sum(out.bills, "cents"); out.asideTotal = sum(out.bills.filter(b => isAside(b.line)), "cents"); out.spentTotal = sum(out.day, "spent") + out.extraOut;
   out.left = out.inTotal - out.billTotal - out.spentTotal;
@@ -293,9 +294,12 @@ function summary(p, today = localISO()){
 /* Paying each other back: when a person pays for something shared, the shared account owes them until it's marked as paid back.
    Money in that went to a person (a salary they still hold, a refund) counts the other way, so the two are netted.
    settledOn = the day it was paid back; settledAt = when that was marked (0 = it had been paid back earlier, outside the app). */
+/* Borrowing: {cents:0, borrow:500000, paidBy:who}. It is neither spending nor income, so cents stays 0; it only comes off what that person is owed,
+   which lowers what should be in the shared account by the same amount until it is settled. */
+const toward = e => e.cents + (e.borrow || 0);
 const isOwed = e => !!e.paidBy && !e.settledOn;
-const owedTo = () => { const o = {}; S.entries.filter(isOwed).forEach(e => (o[e.paidBy] = o[e.paidBy] || []).push(e)); return Object.entries(o).map(([who, list]) => ({who, list, cents: -list.reduce((t, e) => t + e.cents, 0)})).sort((a, b) => b.cents - a.cents); };
-const owedTotal = () => -S.entries.filter(isOwed).reduce((t, e) => t + e.cents, 0);
+const owedTo = () => { const o = {}; S.entries.filter(isOwed).forEach(e => (o[e.paidBy] = o[e.paidBy] || []).push(e)); return Object.entries(o).map(([who, list]) => ({who, list, cents: -list.reduce((t, e) => t + toward(e), 0)})).sort((a, b) => b.cents - a.cents); };
+const owedTotal = () => -S.entries.filter(isOwed).reduce((t, e) => t + toward(e), 0);
 function settle(list, earlier){
   const n = Date.now(), who = S.me && S.people.includes(S.me) ? S.me : "";
   list.forEach(e => { e.settledOn = localISO(); e.settledAt = earlier ? 0 : n; e.upd = n; e.modAt = n; if (who) e.modBy = who; }); save();
@@ -304,7 +308,7 @@ function settle(list, earlier){
 function settledBatches(){
   const o = {};
   S.entries.filter(e => e.paidBy && e.settledOn && (e.settledAt || e.settledOn >= (S.budget.meta.set || "9"))).forEach(e => { const k = [e.paidBy, e.settledOn, e.settledAt || 0].join("|"); (o[k] = o[k] || {who:e.paidBy, on:e.settledOn, at:e.settledAt || 0, list:[]}).list.push(e); });
-  return Object.values(o).map(b => Object.assign(b, {cents: -b.list.reduce((t, e) => t + e.cents, 0)})).sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : b.at - a.at);
+  return Object.values(o).map(b => Object.assign(b, {cents: -b.list.reduce((t, e) => t + toward(e), 0)})).sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : b.at - a.at);
 }
 function unsettle(list){ const n = Date.now(); list.forEach(e => { e.settledOn = ""; e.settledAt = 0; e.upd = n; }); save(); }
 
@@ -320,7 +324,7 @@ const inCount = (r, e) => e.date < r.date || (e.date === r.date && (r.eod || e.t
 const owedThen = (r, e) => inCount(r, e) && !!e.paidBy && (!e.settledOn || ((e.settledOn > r.date || (e.settledOn === r.date && !r.eod && (e.settledAt || 0) > r.at))
   && (!!e.settledAt || e.settledOn < S.budget.meta.set)));                                          // "settled before" has no known day, so it isn't counted as owed
 const sumOf = f => S.entries.reduce((t, e) => f(e) ? t + e.cents : t, 0);
-const owedAt = r => -sumOf(e => owedThen(r, e));
+const owedAt = r => -S.entries.reduce((t, e) => owedThen(r, e) ? t + toward(e) : t, 0);
 const netAt = r => r.cents + (r.fold || 0) - owedAt(r);          // the counted money less what it still had to pay back
 const balanceNow = () => { const r = lastCount(); return r ? netAt(r) + sumOf(e => !inCount(r, e)) : null; };
 /* Recon: the count before this one, plus everything logged in between, is what should be there. */
@@ -330,19 +334,6 @@ function reconcile(r){
   if (!prev) return {prev: null, cash: null, diff: null, owed};
   const cash = netAt(prev) + sumOf(e => inCount(r, e) && !inCount(prev, e)) + owed;
   return {prev, cash, diff: r.cents - cash, owed};
-}
-/* What you should have at the end of each coming payday. Unspent everyday money is spread evenly over the days left in its month.
-   Not counted, because the balance you typed in already reflects it: unlogged pay from before the last count, and unticked bills due before both that count and the day the budget was set up. */
-function forecast(count, today = localISO()){
-  let run = balanceNow(), p = periodAt(today); const rows = [], since = (lastCount() || {date:""}).date;
-  while (rows.length < count) {
-    const s = summary(p, today), from = p.start < today ? today : p.start, days = diffDays(from, p.end) + 1, rest = s.day.reduce((t, x) => t + x.left, 0);
-    const at = iso => run + s.income.filter(x => x.due <= iso && x.due >= since).reduce((t, x) => t + x.left, 0)
-      - s.bills.filter(b => b.due <= iso && (b.due >= S.budget.meta.set || b.due >= since)).reduce((t, b) => t + b.left, 0) - Math.round(rest * (diffDays(from, iso) + 1) / days);
-    for (const x of paydaysIn(p.start)) if (x.iso >= today && rows.length < count) rows.push({on: x.iso, run: at(x.iso)});
-    run = at(p.end); p = periodAt(p.next);
-  }
-  return rows;
 }
 /* The balance at the end of any day, worked out from the nearest count before it (or back from the first one).
    net = after paying everyone back; owed = what was still to be paid back that day; cash = what was sitting in the shared account. */
@@ -356,7 +347,7 @@ function balanceOn(iso){
 function removeEntries(list){        // clearing old entries must not change the balance or past recons, so their effect is kept
   const n = Date.now(), ids = new Set(list.map(e => e.id)), r = lastCount();
   for (const x of Object.values(S.budget.recs)) if (!x.del && x.frozen == null) { const d = reconcile(x).diff; if (d != null) { x.frozen = d; x.upd = n; } }
-  if (r) { r.fold = (r.fold || 0) + list.reduce((t, e) => !inCount(r, e) || owedThen(r, e) ? t + e.cents : t, 0); r.upd = n; }
+  if (r) { r.fold = (r.fold || 0) + list.reduce((t, e) => t + (inCount(r, e) ? owedThen(r, e) ? toward(e) : 0 : e.cents), 0); r.upd = n; }
   list.forEach(e => { S.dead[e.id] = n; }); S.entries = S.entries.filter(e => !ids.has(e.id));
   if (r && list.length) { S.budget.bal = Object.assign({}, S.budget.bal, {upd: n, cleared: list.reduce((m, e) => e.date > m ? e.date : m, S.budget.bal.cleared || "")}); S.budget.upd = n; }
 }
@@ -540,6 +531,7 @@ function ask(title, text, yes, danger){
 }
 
 /* ---------- the entry form (used for adding and editing) ---------- */
+const NOT_QUICK = ["events and gifts", "personal care"];      // in the Category list, but not offered as a quick button
 function entryForm(entry, done, preset){
   const editing = !!entry; preset = preset || {};
   let type = editing ? (entry.cents < 0 ? "out" : "in") : preset.type || "out";
@@ -552,18 +544,18 @@ function entryForm(entry, done, preset){
   if (editing && entry.item && !S.items.includes(entry.item) && !planNames.has(entry.item)) item.append(opt(entry.item));
   item.value = editing ? entry.item || UNPLANNED : preset.item || "";
   const count = {}; S.entries.forEach(e => { if (e.item && e.cents < 0) count[e.item] = (count[e.item] || 0) + 1; });
-  const often = inPlan.filter(l => l.kind === "day").map(l => l.name).sort((a, b) => (count[b] || 0) - (count[a] || 0)).slice(0, 6);
+  const often = inPlan.filter(l => l.kind === "day" && !NOT_QUICK.includes(l.name.toLowerCase())).map(l => l.name).sort((a, b) => (count[b] || 0) - (count[a] || 0)).slice(0, 4);
   const chips = (often.length ? often : ["Grocery","Gas"].filter(n => S.items.includes(n))).concat(UNPLANNED).map(v => { const b = h("button",{type:"button",onclick:() => { item.value = v; pick(); }}, v === UNPLANNED ? "Something else" : v); b.dataset.v = v; return b; });
-  const chipBox = h("div",{class:"chips"}, chips);
+  const chipBox = h("div",{class:"chips sm"}, chips);
   const uniq = k => [...new Set([...S.entries].sort((a, b) => b.ts - a.ts).map(e => e[k]).filter(Boolean))].slice(0, 40);
   const withList = (attrs, k) => { const id = "l" + uid(); return [h("input",Object.assign({list:id,autocomplete:"off"}, attrs)), h("datalist",{id}, uniq(k).map(v => h("option",{value:v})))]; };
   const [merchant, ml] = withList({maxlength:"80",placeholder:"Optional","aria-label":"Shop",value:editing ? entry.merchant || "" : ""}, "merchant");
   const [sub, sl] = withList({maxlength:"60",placeholder:"e.g. Gift, Repair","aria-label":"What was it for?",value:editing ? entry.sub || "" : ""}, "sub");
   const subWrap = h("label",{class:"f"}, h("span",{},"What was it for?"), sub, sl);
-  const desc = h("textarea",{class:"notes",rows:"2",maxlength:"400","aria-label":"Note",value:editing ? entry.desc : ""});
+  const desc = h("textarea",{class:"notes",rows:"1",placeholder:"Optional",maxlength:"400","aria-label":"Note",value:editing ? entry.desc : ""});
   const date = h("input",{type:"date","aria-label":"Date",value:editing ? entry.date : localISO()});
   const paid = paidSelect(editing ? entry.paidBy : meOr());
-  const outB = h("button",{type:"button",onclick:() => { type = "out"; pick(); }},"Spent"), inB = h("button",{type:"button",onclick:() => { type = "in"; pick(); }},"Money in");
+  const outB = h("button",{type:"button",onclick:() => { type = "out"; pick(); }},"Spent"), inB = h("button",{type:"button",onclick:() => { type = "in"; pick(); }},"Money in"), brB = !editing && preset.borrow ? h("button",{type:"button",onclick:() => preset.borrow(amount.value)},"Borrow") : null;
   paid.addEventListener("change", () => { paid.dataset.set = "1"; });
   const pick = () => { if (!editing && !paid.dataset.set) paid.value = type === "in" ? SHARED : meOr() || SHARED;      // pay normally lands in the shared account
     subWrap.style.display = item.value === UNPLANNED ? "" : "none"; chips.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === item.value)));
@@ -584,10 +576,10 @@ function entryForm(entry, done, preset){
     Object.assign(entry, rec, {upd:t, modAt:t, modBy:meOr() || entry.modBy || entry.addedBy || ""});
     save(); done("Saved", entry);
   }},
-    h("div",{class:"seg"}, outB, inB), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount), chipBox,
-    h("label",{class:"f"}, h("span",{},"Category"), item), subWrap,
+    h("div",{class:"seg"}, outB, inB, brB), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
+    h("label",{class:"f"}, h("span",{},"Category"), item), chipBox, subWrap,
+    h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Note"), desc), h("label",{class:"f"}, h("span",{},"Shop"), merchant, ml)),
     h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Date"), date), h("label",{class:"f"}, h("span",{},"Paid by"), paid)),
-    h("details",{open:editing && (entry.merchant || entry.desc) ? "" : null}, h("summary",{},"Shop and note"), h("div",{}, h("label",{class:"f"}, h("span",{},"Shop"), merchant, ml), h("label",{class:"f"}, h("span",{},"Note"), desc))),
     err, h("button",{class:"btn",type:"submit"}, editing ? "Save changes" : "Add"));
   return form;
 }
@@ -745,6 +737,8 @@ const paidSelect = v => { const s = h("select",{"aria-label":"Paid by"}, h("opti
 const daySelect = (v, label) => { const s = h("select",{"aria-label":label}, Array.from({length:31}, (_, i) => h("option",{value:i+1}, i === 30 ? "Last day" : String(i+1)))); s.value = String(v || 15); return s; };
 
 function entryRow(e, showDate){
+  if (e.borrow) return h("button",{class:"r",type:"button",onclick:() => openBorrow(e)},
+    h("span",{class:"m"}, h("div",{class:"t"},`${e.paidBy} borrowed`), h("div",{class:"d"},[showDate ? shortDay(e.date) : "", oneLine(e.desc), isOwed(e) ? "From the shared account" : "Settled " + shortDay(e.settledOn)].filter(Boolean).join(" · "))), h("span",{class:"a"},"₱" + money(e.borrow)));
   const main = e.item || e.sub || "Not in the plan";
   const bits = [showDate ? shortDay(e.date) : "", !e.item && e.sub ? "Not in the plan" : "", e.merchant, oneLine(e.desc), isOwed(e) ? e.paidBy + (e.cents < 0 ? ", to pay back" : ", still holding it") : e.paidBy].filter(Boolean);
   return h("button",{class:"r",type:"button",onclick:() => openEdit(e)},
@@ -823,10 +817,11 @@ function homeView(){
   const due = s.bills.filter(b => !b.flex), open = due.filter(b => b.open).length;
   body.push(sect("Bills to pay", due.length ? (open ? `${open} left` : "All done") : null, due.length ? foldDone(due, billRow) : h("p",{class:"empty"},"Nothing is due this month.")));
   const owed = owedTo(), batches = settledBatches().slice(0, 6);
-  if (s.cur && (owed.length || batches.length)) body.push(sect("To pay back", owed.length ? null : "All settled", owed.map(o => h("button",{class:"r",type:"button",onclick:() => openSettle(o.who)},
+  if (s.cur) body.push(sect("To pay back", owed.length ? null : "All settled", owed.map(o => h("button",{class:"r",type:"button",onclick:() => openSettle(o.who)},
     h("span",{class:"ck","aria-hidden":"true"}), h("span",{class:"m"}, h("div",{class:"t"},o.cents < 0 ? `${o.who} holds shared money` : "Pay back " + o.who), h("div",{class:"d"}, `From ${o.list.length} entr${o.list.length === 1 ? "y" : "ies"}. Tap to see.`)), h("span",{class:"a"},peso(Math.abs(o.cents))))),
     batches.length ? h("details",{}, h("summary",{},`Already paid back (${batches.length})`), h("div",{style:"padding:0"}, batches.map(b => h("button",{class:"r done",type:"button",onclick:() => openBatch(b)},
-      h("span",{class:"ck","aria-hidden":"true"},"✓"), h("span",{class:"m"}, h("div",{class:"t"},b.who), h("div",{class:"d"},`${shortDay(b.on)}. Tap to see or undo.`)), h("span",{class:"a"},peso(Math.abs(b.cents))))))) : null));
+      h("span",{class:"ck","aria-hidden":"true"},"✓"), h("span",{class:"m"}, h("div",{class:"t"},b.who), h("div",{class:"d"},`${shortDay(b.on)}. Tap to see or undo.`)), h("span",{class:"a"},peso(Math.abs(b.cents))))))) : null,
+    h("button",{class:"link",type:"button",onclick:() => openBorrow()},"Borrow from shared account")));
   // No allowance: shown only in months with spending, as a plain total
   const tracked = s.day.filter(x => !x.plan && x.got.length).map(x => h("button",{class:"r",type:"button",onclick:() => openList(x.line, x.got, x)}, h("span",{class:"m"}, h("div",{class:"t"},x.line.name), h("div",{class:"d"},`${x.got.length} entr${x.got.length === 1 ? "y" : "ies"}, no allowance`)), h("span",{class:"a"},peso(x.spent))));
   const dayRows = s.day.filter(x => x.plan).map(x => {
@@ -840,7 +835,7 @@ function homeView(){
   if (s.extra.length) dayRows.push(h("button",{class:"r",type:"button",onclick:() => openList(null, s.extra)}, h("span",{class:"m"}, h("div",{class:"t"},"Not in the plan"), h("div",{class:"d"}, `${s.extra.length} entr${s.extra.length === 1 ? "y" : "ies"}. Tap to sort.`)), h("span",{class:"a" + (s.extraIn > s.extraOut ? " good" : "")}, s.extraIn > s.extraOut ? "+" + peso(s.extraIn - s.extraOut) : peso(s.extraOut - s.extraIn))));
   body.push(sect("Everyday spending", null, dayRows.length ? dayRows : h("p",{class:"empty"},"Add groceries, transport and the like in Plan.")));
   if (incomeSect && !waiting) body.push(incomeSect);
-  if (!viewOff) body.push(ahead(today), reconSection());
+  if (!viewOff) body.push(reconSection());
   out.push(h("div",{class:"wrap"}, body));
   return out;
 }
@@ -849,20 +844,6 @@ function foldDone(list, row){       // what's still to pay stays in view; finish
   return [...open.map(row), done.length ? h("details",{}, h("summary",{}, `Done (${done.length})`), h("div",{style:"padding:0"}, done.map(row))) : null];
 }
 const sect = (title, side, ...kids) => h("section",{class:"s","aria-label":title}, h("div",{class:"sh"}, h("h2",{},title), side ? h("span",{},side) : null), ...kids);
-
-function ahead(today){
-  const bal = balanceNow();
-  if (bal == null) return sect("Cash forecast", null, h("p",{class:"muted",style:"margin:4px 0 12px"},"Tell the app how much money you have now, and it shows what you should have at each payday."), h("button",{class:"btn sec",type:"button",onclick:openBalance},"Set the money you have now"));
-  const rows = forecast(6, today);
-  const owe = owedTotal();
-  const max = Math.max(1, ...rows.map(r => Math.abs(r.run))), low = rows.find(r => r.run < 0);
-  return sect("Cash forecast", null,
-    h("button",{class:"r",type:"button",onclick:openBalance}, h("span",{class:"m"}, h("div",{class:"t"},"Money you have now"), h("div",{class:"d"}, owe ? `${peso(bal + owe)} in the shared account, ${owe > 0 ? `less ${peso(owe)} to pay back` : `plus ${peso(-owe)} still held`}` : "Tap to check it against the bank")), h("span",{class:"a num",style:"font-size:20px"},peso(bal))),
-    h("button",{class:"link",type:"button",onclick:() => openBalanceOn(addDays(today, -1))},"Check the balance on another date"),
-    h("p",{class:"muted",style:"margin:8px 0 4px"},"What you should have after each payday, if you follow the plan"),
-    rows.map(r => h("div",{class:"proj"}, h("span",{}, shortDay(r.on)), h("div",{class:"bar"}, h("i",{class:r.run < 0 ? "over" : "",style:`width:${Math.abs(r.run)/max*100}%`})), h("span",{class:"num" + (r.run < 0 ? " bad" : "")}, peso(Math.round(r.run/100)*100)))),
-    low ? h("p",{class:"note"}, `The plan runs short by ${shortDay(low.on)}. Move a bill's due date or trim an amount in Plan.`) : null);
-}
 
 function welcome(){
   return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Home Budget"),
@@ -878,13 +859,13 @@ function openSettle(who){
   openSheet("Settle with " + who, close => {
     const list = S.entries.filter(e => isOwed(e) && e.paidBy === who).sort(byNewest), on = new Set(list);
     const go = h("button",{class:"btn",type:"button",onclick:() => finish(false)}), old = h("button",{class:"btn sec",type:"button",onclick:() => finish(true)},"These were settled before");
-    const finish = earlier => { const l = [...on], sum = l.reduce((t,e) => t + e.cents, 0); settle(l, earlier); close(); render(); toast(`₱${money(sum)} ${earlier ? "cleared for" : sum > 0 ? "handed over by" : "paid back to"} ${who}`, "Undo", () => { unsettle(l.map(e => S.entries.find(x => x.id === e.id)).filter(Boolean)); render(); toast("Undone"); }); };
-    const upd = () => { const sum = -[...on].reduce((t,e) => t + e.cents, 0); go.textContent = on.size ? `Mark ${peso(Math.abs(sum))} as ${sum < 0 ? "handed over" : "paid back"}` : "Tick what you're paying back"; go.disabled = old.disabled = !on.size; all.textContent = on.size === list.length ? "Untick all" : "Tick all"; };
+    const finish = earlier => { const l = [...on], sum = l.reduce((t,e) => t + toward(e), 0); settle(l, earlier); close(); render(); toast(`₱${money(sum)} ${earlier ? "cleared for" : sum > 0 ? "handed over by" : "paid back to"} ${who}`, "Undo", () => { unsettle(l.map(e => S.entries.find(x => x.id === e.id)).filter(Boolean)); render(); toast("Undone"); }); };
+    const upd = () => { const sum = -[...on].reduce((t,e) => t + toward(e), 0); go.textContent = on.size ? `Mark ${peso(Math.abs(sum))} as ${sum < 0 ? "handed over" : "paid back"}` : "Tick what you're paying back"; go.disabled = old.disabled = !on.size; all.textContent = on.size === list.length ? "Untick all" : "Tick all"; };
     const boxes = list.map(e => { const i = h("input",{type:"checkbox",onchange:() => { i.checked ? on.add(e) : on.delete(e); upd(); }}); i.checked = true; return i; });
     const all = h("button",{class:"link",type:"button",onclick:() => { const v = on.size < list.length; list.forEach((e,k) => { boxes[k].checked = v; v ? on.add(e) : on.delete(e); }); upd(); }});
     upd();
     return h("div",{}, h("p",{class:"muted",style:"margin:0"},`Move the money between the shared account and ${who}, then mark it here. Money ${who} received and still holds is taken off.`), all,
-      list.map((e,k) => h("label",{class:"r chk",style:"margin:0;align-items:center"}, boxes[k], h("span",{class:"m"}, h("div",{class:"t"},e.item || e.sub || "Not in the plan"), h("div",{class:"d"},[shortDay(e.date), e.merchant, oneLine(e.desc)].filter(Boolean).join(" · "))), h("span",{class:"a" + (e.cents > 0 ? " good" : "")},(e.cents > 0 ? "−₱" : "₱") + money(e.cents)))),
+      list.map((e,k) => h("label",{class:"r chk",style:"margin:0;align-items:center"}, boxes[k], h("span",{class:"m"}, h("div",{class:"t"},e.borrow ? "Borrowed" : e.item || e.sub || "Not in the plan"), h("div",{class:"d"},[shortDay(e.date), e.merchant, oneLine(e.desc)].filter(Boolean).join(" · "))), h("span",{class:"a" + (toward(e) > 0 ? " good" : "")},(toward(e) > 0 ? "−₱" : "₱") + money(toward(e))))),
       h("div",{class:"foot"}, go, old));
   });
 }
@@ -923,9 +904,38 @@ function openList(line, list, x){
     line ? h("button",{class:"btn sec",type:"button",onclick:() => { close(); openLine(line); }},"Change the plan") : null));
 }
 function openAdd(item, type){
-  openSheet("Add", close => entryForm(null, (msg, e) => { close(); render(); popup(msg, entryLine(e)); }, {item, type}));
+  openSheet("Add", close => entryForm(null, (msg, e) => { close(); render(); popup(msg, entryLine(e)); }, {item, type, borrow: a => { close(); openBorrow(null, {amount:a}); }}));
+}
+/* someone takes money out of the shared account for themselves */
+function openBorrow(e, start){
+  start = start || {};
+  openSheet("Borrow from shared account", close => {
+    const amt = amountInput(e ? e.borrow : 0, "Amount borrowed", true), err = h("p",{class:"err",role:"alert"}), after = h("p",{class:"note",role:"status",style:"margin:0 0 12px"});
+    if (!e && start.amount) amt.value = start.amount;
+    const who = h("select",{"aria-label":"Who borrowed"}, S.people.map(n => h("option",{value:n},n))); if (e && !S.people.includes(e.paidBy)) who.append(h("option",{value:e.paidBy},e.paidBy)); who.value = e ? e.paidBy : meOr() || S.people[0];
+    const date = h("input",{type:"date","aria-label":"Date",value:e ? e.date : localISO()}), note = h("input",{maxlength:"80",autocomplete:"off",placeholder:"Optional","aria-label":"Note",value:e ? e.desc || "" : ""});
+    const draw = () => {
+      const c = toCents(amt.value) || 0, w = who.value; if (e && !isOwed(e)) { after.textContent = `Settled with ${e.paidBy} on ${shortDay(e.settledOn)}. `; after.append(h("button",{class:"link",type:"button",onclick:() => { unsettle([e]); close(); render(); toast("Back on the pay-back list"); }},"Undo")); return; }
+      const owed = -S.entries.filter(x => isOwed(x) && x.paidBy === w && x !== e).reduce((t, x) => t + toward(x), 0), left = owed - c;
+      after.textContent = !c ? (owed > 0 ? `The shared account owes ${w} ${peso(owed)}. What ${w} borrows comes off that.` : `${w} will owe the shared account this amount.`)
+        : left > 0 ? `After this, the shared account still owes ${w} ${peso(left)}.` : left < 0 ? `After this, ${w} owes the shared account ${peso(-left)}.` : `After this, ${w} and the shared account are even.`; };
+    amt.addEventListener("input", draw); who.addEventListener("change", draw); draw();
+    return h("form",{novalidate:"",onsubmit:ev => {
+      ev.preventDefault(); const c = toCents(amt.value);
+      if (c == null) { err.textContent = "Enter an amount above zero."; amt.focus(); return; }
+      if (!date.value) { err.textContent = "Pick a date."; return; }
+      const rec = {borrow:c, cents:0, item:"", sub:"", date:date.value, paidBy:who.value, desc:cleanText(note.value)}, t = Date.now();
+      if (!e) addEntry(rec);
+      else { if (rec.paidBy !== e.paidBy) { e.settledOn = ""; e.settledAt = 0; } Object.assign(e, rec, {upd:t, modAt:t, modBy:meOr() || e.modBy || e.addedBy || ""}); save(); }
+      close(); render(); popup(e ? "Saved" : "Borrowed", `₱${money(c)} · ${who.value}`);
+    }}, h("p",{class:"muted",style:"margin-top:0"},"This isn't counted as spending."), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amt),
+      h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Who"), who), h("label",{class:"f"}, h("span",{},"Date"), date)), h("label",{class:"f"}, h("span",{},"Note"), note), after, err,
+      h("button",{class:"btn",type:"submit"}, e ? "Save changes" : "Log the borrowing"),
+      e ? h("button",{class:"btn danger",type:"button",onclick:async () => { if (!await ask("Delete this borrowing?", `₱${money(e.borrow)} · ${e.paidBy}`, "Delete", true)) return; S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted"); }},"Delete") : null);
+  });
 }
 function openEdit(e){
+  if (e.borrow) return openBorrow(e);
   openSheet("Edit entry", close => h("div",{},
     e.ts ? h("p",{class:"muted",style:"margin-top:0"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "") + (e.modAt && e.modAt - e.ts > 60000 ? ". Changed " + (e.modBy ? "by " + e.modBy + " " : "") + new Date(e.modAt).toLocaleString("en-PH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "")) : null,
     entryForm(e, (msg, ent) => { close(); render(); popup(msg, entryLine(ent)); }),
@@ -1001,9 +1011,11 @@ function openRecon(iso){
   }, false, () => { if (done || !S.reconDraft) return; render(); toast("Kept. Open the recon again to finish it."); });
 }
 function reconSection(){
+  const bal = balanceNow(), owe = owedTotal();
+  const have = bal == null ? null : h("button",{class:"r",type:"button",onclick:openBalance}, h("span",{class:"m"}, h("div",{class:"t"},"Money you have now"), h("div",{class:"d"}, owe ? `${peso(bal + owe)} in the shared account, ${owe > 0 ? `less ${peso(owe)} to pay back` : `plus ${peso(-owe)} still held`}` : "Tap to check it against the bank")), h("span",{class:"a num",style:"font-size:20px"},peso(bal)));
   const l = Object.values(S.budget.recs).filter(r => !r.del).sort((a, b) => a.date < b.date ? 1 : -1);
   const d = S.reconDraft;
-  return sect("Cash recon", null, d ? h("button",{class:"r",type:"button",onclick:() => openRecon(d.date)}, h("span",{class:"m"}, h("div",{class:"t"},shortDay(d.date || localISO())), h("div",{class:"d bad"},"Not saved yet")), h("span",{class:"a"},"Finish")) : null, l.slice(0, 6).map(r => { const d = reconcile(r).diff;
+  return sect("Cash recon", null, have, d ? h("button",{class:"r",type:"button",onclick:() => openRecon(d.date)}, h("span",{class:"m"}, h("div",{class:"t"},shortDay(d.date || localISO())), h("div",{class:"d bad"},"Not saved yet")), h("span",{class:"a"},"Finish")) : null, l.slice(0, 6).map(r => { const d = reconcile(r).diff;
       return h("button",{class:"r",type:"button",onclick:() => openRecon(r.date)}, h("span",{class:"m"}, h("div",{class:"t"},shortDay(r.date)), h("div",{class:"d"},`${peso(r.cents)} counted`)), h("span",{class:"a" + (d < 0 ? " bad" : d === 0 ? " good" : "")}, d == null ? "Starting point" : overShort(d))); }),
     l.length || d ? null : h("p",{class:"muted",style:"margin:4px 0 12px"},"Count what's in the bank and in cash, and see if it matches what you logged."),
     h("button",{class:"btn sec",type:"button",style:"margin-top:12px",onclick:openBalance},"Do a recon"));
@@ -1032,7 +1044,7 @@ function planView(){
     h("div",{class:"wrap"}, Object.keys(KIND).map(k => sect(KIND[k], peso(sum(k)) + " a month",
       lines(k).map(l => h("button",{class:"r",type:"button",onclick:() => openLine(l)}, h("span",{class:"m"}, h("div",{class:"t"},l.name), h("div",{class:"d"},when(l))), h("span",{class:"a"},l.cents ? peso(l.cents) : "–"))),
       h("button",{class:"link",type:"button",onclick:() => openLine({kind:k})}, {in:"Add money in",bill:"Add a bill",save:"Add savings",inv:"Add an investment",day:"Add everyday spending"}[k]))),
-      sect("Paydays", null, h("button",{class:"r",type:"button",onclick:openPaydays}, h("span",{class:"m"}, h("div",{class:"t"}, days.map(ordinal).join(" and ").replace(/^t/,"T")), h("div",{class:"d"},"For salaries and the cash forecast. The budget itself is monthly.")), h("span",{class:"a"},"Change"))))];
+      sect("Paydays", null, h("button",{class:"r",type:"button",onclick:openPaydays}, h("span",{class:"m"}, h("div",{class:"t"}, days.map(ordinal).join(" and ").replace(/^t/,"T")), h("div",{class:"d"},"When your salaries are due. The budget itself is monthly.")), h("span",{class:"a"},"Change"))))];
 }
 function openLine(l){
   const isNew = !l.id;
@@ -1072,7 +1084,7 @@ function paydayFields(days, onchange){
   return {get, el:h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Payday"), a), h("label",{class:"f"}, h("span",{},"Second payday"), b))};
 }
 function openPaydays(){
-  openSheet("When do you get paid?", close => { const f = paydayFields(S.budget.meta.paydays); return h("div",{}, f.el, h("p",{class:"muted"},"The budget runs by month. Paydays set when your salaries are expected and the dates in the cash forecast."),
+  openSheet("When do you get paid?", close => { const f = paydayFields(S.budget.meta.paydays); return h("div",{}, f.el, h("p",{class:"muted"},"The budget runs by month. Paydays set when your salaries are expected."),
     h("button",{class:"btn",type:"button",onclick:() => { S.budget.meta = Object.assign({}, S.budget.meta, {paydays:f.get(), upd:Date.now()}); if (f.get().length < 2) lines("in").forEach(l => l.slot && putLine({id:l.id, name:l.name, slot:0})); saveBudget(); viewOff = 0; close(); render(); toast("Saved"); }},"Save")); });
 }
 
@@ -1136,7 +1148,7 @@ function activityView(){
   const box = h("div",{});
   const update = () => {
     const q = hist.q.trim().toLowerCase();
-    const list = S.entries.filter(e => (!hist.month || e.date.startsWith(hist.month)) && (hist.kind === "all" || (hist.kind === "out") === (e.cents < 0)) && (!q || [e.item, e.sub, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q))).sort(byNewest);
+    const list = S.entries.filter(e => (!hist.month || e.date.startsWith(hist.month)) && (hist.kind === "all" || (!e.borrow && (hist.kind === "out") === (e.cents < 0))) && (!q || [e.borrow ? "borrowed" : "", e.item, e.sub, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q))).sort(byNewest);
     const inc = list.filter(e => e.cents > 0).reduce((t,e) => t + e.cents, 0), out = -list.filter(e => e.cents < 0).reduce((t,e) => t + e.cents, 0);
     const group = f => { const o = {}; list.filter(e => e.cents < 0).forEach(e => { const k = f(e); o[k] = (o[k] || 0) - e.cents; }); return Object.entries(o).sort((a,b) => b[1] - a[1]); };
     const cats = group(e => e.item || e.sub || "Not in the plan"), who = group(e => e.paidBy || "Shared account"), top = cats.length ? cats[0][1] : 1;
@@ -1168,7 +1180,7 @@ function moreView(){
     let d; try { d = JSON.parse(await f.text()); if (isImport(d)) { await runImport(d); return; } if (!d || !Array.isArray(d.entries)) throw 0; } catch (e) { toast("That file isn't a backup from this app."); return; }
     if (await ask("Replace everything with this backup?", `It has ${d.entries.length} entries. What's here now is backed up first.`, "Replace")) { await applyBackup(d); render(); toast("Backup restored"); }
   }});
-  const fresh = S.entries.filter(e => !e.copied), cut = shiftPeriod(periodAt(localISO()), -1).start, oldOnes = S.entries.filter(e => e.copied && e.date < cut && !isOwed(e));
+  const rowsOut = S.entries.filter(e => !e.borrow), fresh = rowsOut.filter(e => !e.copied), cut = shiftPeriod(periodAt(localISO()), -1).start, oldOnes = S.entries.filter(e => e.copied && e.date < cut && !isOwed(e));
   return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Settings"))), h("div",{class:"wrap",style:"padding-top:8px"},
     fold("People", h("label",{class:"f"}, h("span",{},"Names, separated by commas"), people), h("button",{class:"btn sec",type:"button",style:"margin-bottom:14px",onclick:() => { const p = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))]; if (!p.length) { toast("Add at least one name."); return; } S.people = p; if (!p.includes(S.me)) S.me = ""; S.cfgUpd = Date.now(); save(); render(); toast("Saved"); }},"Save names"),
       h("label",{class:"f"}, h("span",{},"This phone belongs to"), meSel)),
@@ -1178,8 +1190,8 @@ function moreView(){
         ruleErr.textContent = ""; S.rules = t === DEFAULT_RULES.join("\n") ? "" : t; S.cfgUpd = Date.now(); save(); toast("Saved"); }},"Save words"),
       h("strong",{},"Remembered from your corrections"), learned),
     fold("Copy to a spreadsheet", h("p",{class:"muted",style:"margin-top:0"}, fresh.length ? `${fresh.length} entr${fresh.length === 1 ? "y" : "ies"} not copied yet.` : "Everything has been copied."),
-      h("button",{class:"btn",type:"button",disabled:!fresh.length,onclick:() => copyRows(fresh)},"Copy new rows"), h("button",{class:"btn sec",type:"button",disabled:!S.entries.length,onclick:() => copyRows(S.entries)},"Copy all rows"),
-      h("button",{class:"btn sec",type:"button",disabled:!S.entries.length,style:"margin-bottom:18px",onclick:() => download(`actuals-${localISO()}.csv`, toCSV(S.entries), "text/csv")},"Download CSV"),
+      h("button",{class:"btn",type:"button",disabled:!fresh.length,onclick:() => copyRows(fresh)},"Copy new rows"), h("button",{class:"btn sec",type:"button",disabled:!S.entries.length,onclick:() => copyRows(rowsOut)},"Copy all rows"),
+      h("button",{class:"btn sec",type:"button",disabled:!S.entries.length,style:"margin-bottom:18px",onclick:() => download(`actuals-${localISO()}.csv`, toCSV(rowsOut), "text/csv")},"Download CSV"),
       chk("merchantCol","Shop in its own column",true), chk("tagUnplanned","Write “Unplanned” when there's no item"), chk("loggedCol","Include “Logged at”"), chk("addedByCol","Include “Added by”"), chk("modByCol","Include “Modified by”")),
     fold("Backups", h("p",{class:"muted",style:"margin-top:0"},"Made about once a day on this phone, and before anything is deleted or restored. The last 20 are kept."), bk,
       h("button",{class:"btn sec",type:"button",style:"margin-top:12px",onclick:() => download(`home-budget-backup-${localISO()}.json`, JSON.stringify(S,null,1), "application/json")},"Download a backup file"), h("label",{class:"btn sec",style:"margin-top:10px;cursor:pointer"},"Restore or bring in a file",file)),
@@ -1201,7 +1213,7 @@ function render(){
   ].flat().filter(Boolean));
   document.querySelectorAll("#app details>summary").forEach(s => { if (openD.includes(s.textContent)) s.parentElement.open = true; });
   const tb = (id, label, icon) => h("button",{type:"button","aria-current":tab === id ? "page" : null,onclick:() => { tab = id; viewOff = 0; render(); scrollTo(0,0); }}, svg(icon), label);
-  document.getElementById("tabs").replaceChildren(h("div",{}, tb("home","Home",ICON.home), tb("plan","Plan",ICON.plan), h("button",{class:"plus",type:"button","aria-label":"Add an entry",onclick:() => openAdd()}, svg(ICON.plus)), tb("activity","Activity",ICON.list), tb("more","Settings",ICON.more)));
+  document.getElementById("tabs").replaceChildren(h("div",{}, tb("home","Home",ICON.home), tb("activity","Activity",ICON.list), h("button",{class:"plus",type:"button","aria-label":"Add an entry",onclick:() => openAdd()}, svg(ICON.plus)), tb("plan","Plan",ICON.plan), tb("more","Settings",ICON.more)));
   scrollTo(0, y);
 }
 
@@ -1299,7 +1311,7 @@ const sv = v => ({stringValue: String(v || "")});
 const iv = v => ({integerValue: String(Math.trunc(v || 0))});
 function entryFields(e){
   return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
-    settledOn:sv(e.settledOn), settledAt:iv(e.settledAt), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), raw:sv(e.raw), sub:sv(e.sub), deleted:{booleanValue:false}};
+    settledOn:sv(e.settledOn), settledAt:iv(e.settledAt), borrow:iv(e.borrow), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), raw:sv(e.raw), sub:sv(e.sub), deleted:{booleanValue:false}};
 }
 const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
 const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol}, learned:sv(JSON.stringify(S.learned || {})), rules:sv(S.rules || ""),
@@ -1315,7 +1327,7 @@ function decodeDoc(doc){
   if (id === BUDID) { let b = null; try { b = JSON.parse(fStr(f,"plan")); } catch (e) {} return {kind:"budget", id, upd:fNum(f,"upd"), budget:b && b.meta && b.lines ? b : null}; }
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
-    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), settledAt:fNum(f,"settledAt"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), raw:fStr(f,"raw"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), settledAt:fNum(f,"settledAt"), borrow:fNum(f,"borrow"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), raw:fStr(f,"raw"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
 
