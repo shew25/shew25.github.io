@@ -18,11 +18,11 @@
 @font-face{font-family:"Space Grotesk";src:url(fonts/space-grotesk-ext.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20C0}
 @font-face{font-family:"Space Grotesk";src:url(fonts/space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
 :root{color-scheme:light;--bg:#fff;--ink:#0c0f0d;--mute:#59615c;--line:#dfe3e0;--soft:#f3f5f3;--field:#b8f5d0;--fieldink:#0c0f0d;--fieldmute:#23513a;--track:#8fdcb0;
-  --btn:#0c0f0d;--btnink:#fff;--good:#0a7040;--bad:#b3261e;--spent:#177a4b;--aside:#fff;--shade:rgba(0,0,0,.45)}
+  --btn:#0c0f0d;--btnink:#fff;--good:#0a7040;--bad:#b3261e;--spent:#177a4b;--fspent:#177a4b;--aside:#fff;--shade:rgba(0,0,0,.45)}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
-  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}}
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--fspent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
-  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--fspent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
@@ -35,9 +35,9 @@ section.s{padding-top:26px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
 .sh span{color:var(--mute);font-size:14px}
 button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+:focus-visible{outline:3px solid var(--spent);outline-offset:2px}
 /* hero */
-.hero{background:var(--field);color:var(--fieldink);padding:calc(env(safe-area-inset-top) + 14px) 0 20px}
+.hero{--spent:var(--fspent);background:var(--field);color:var(--fieldink);padding:calc(env(safe-area-inset-top) + 14px) 0 20px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
 .pn{display:flex;align-items:center;gap:2px;margin:10px 0 0 -10px;font-weight:600}
 .pn button{width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1}
@@ -121,6 +121,10 @@ details>div{padding-bottom:16px}form details{border:0}
 .lr{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.2em) 44px;gap:8px}
 .lr .w{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}.lr .w select{width:auto;min-height:44px}
 .lr .x{align-self:center;background:none}
+.shades{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.shades button{background:none;border:1px solid var(--line);border-radius:12px;padding:10px 6px;min-height:84px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.shades i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.shades button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+.kv{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv div{white-space:pre-line;overflow-wrap:anywhere}
+.chg{display:block;margin-bottom:8px}.chg s{color:var(--mute)}
 .steps{display:flex;gap:6px;margin-bottom:16px}.steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}.steps i.on{background:var(--spent)}
 .foot{position:sticky;bottom:calc(-1*env(safe-area-inset-bottom) - 20px);background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 20px)}
 .foot p{margin:0 0 10px;font-weight:600}
@@ -388,7 +392,7 @@ function importPlan(d){
 
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
-const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, reconDraft:null, budget:emptyBudget()});
+const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, reconDraft:null, look:{color:"mint", mode:"auto"}, budget:emptyBudget()});
 function load(){
   if (DEMO) return freshState();
   try {
@@ -406,6 +410,38 @@ function saveLocal(){
   catch (e) { memoryOnly = true; }
 }
 function save(){ saveLocal(); scheduleSync(); }
+
+/* ---------- theme: a colour and light/dark, kept on this phone only (never synced) ----------
+   Mint is what the stylesheet has. A pink shade replaces its colours: sw = the shade itself, deep = buttons, night = the same shade a little softer for dark mode. */
+const SHADES = {
+  mint:  {name:"Mint", sw:"#b8f5d0"},
+  baby:  {name:"Baby pink", sw:"#f8c8d8", track:"#e79bb3", deep:"#96385a", night:"#efb4c8", nTrack:"#cf8099"},
+  blush: {name:"Blush", sw:"#fde3e8", track:"#efb9c5", deep:"#9a4258", night:"#f3d0d8", nTrack:"#d79eac"},
+  candy: {name:"Cotton candy", sw:"#ffb3d6", track:"#ee85b3", deep:"#a02e64", night:"#f79dc6", nTrack:"#d56a99"},
+  rose:  {name:"Dusty rose", sw:"#e3adb9", track:"#c98797", deep:"#7d3648", night:"#cf96a4", nTrack:"#ab6d7d"}
+};
+const root = document.documentElement, hostMode = root.dataset.theme || "", nightQuery = window.matchMedia ? matchMedia("(prefers-color-scheme:dark)") : null;
+const isNight = () => root.dataset.theme ? root.dataset.theme === "dark" : !!(nightQuery && nightQuery.matches);
+function shadeVars(s, night){
+  return night
+    ? {"--bg":"#0f0b0c","--ink":"#f6eef0","--mute":"#b5a5aa","--line":"#35292c","--soft":"#1f1719","--field":s.night,"--fieldink":"#260b15","--fieldmute":"#4f2030","--track":s.nTrack,"--btn":s.night,"--btnink":"#210b12","--spent":"#dc8fc0","--fspent":"#7a3163","--aside":"#fff","--bad":"#ff8f6b"}
+    : {"--bg":"#fff","--ink":"#1c1014","--mute":"#685a5f","--line":"#ecdfe3","--soft":"#fbf3f5","--field":s.sw,"--fieldink":"#2b0f18","--fieldmute":"#64303f","--track":s.track,"--btn":s.deep,"--btnink":"#fff","--spent":"#8c3f74","--fspent":"#8c3f74","--aside":"#fff","--bad":"#b3261e"};
+}
+const VAR_NAMES = Object.keys(shadeVars(SHADES.baby, false));
+function applyTheme(){
+  const look = S.look || {}, s = SHADES[look.color] || SHADES.mint, mode = look.mode === "light" || look.mode === "dark" ? look.mode : hostMode;
+  if (mode) root.dataset.theme = mode; else delete root.dataset.theme;
+  const night = isNight(), vars = s === SHADES.mint ? {} : shadeVars(s, night);
+  VAR_NAMES.forEach(k => vars[k] ? root.style.setProperty(k, vars[k]) : root.style.removeProperty(k));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = s === SHADES.mint ? (night ? "#0e3a26" : "#b8f5d0") : vars["--field"]; });      // the phone's status bar
+}
+if (nightQuery && nightQuery.addEventListener) nightQuery.addEventListener("change", applyTheme);
+function themePicker(){
+  const look = Object.assign({color:"mint", mode:"auto"}, S.look), set = x => { S.look = Object.assign({}, look, x); saveLocal(); applyTheme(); render(); };
+  return [h("p",{class:"muted",style:"margin-top:0"},"Only this phone changes. Auto follows your phone's light or dark setting."),
+    h("div",{class:"shades",role:"group","aria-label":"Colour"}, Object.entries(SHADES).map(([k, s]) => h("button",{type:"button","aria-pressed":String(look.color === k),onclick:() => set({color:k})}, h("i",{style:`background:${s.sw}`,"aria-hidden":"true"}), h("span",{},s.name)))),
+    h("div",{class:"seg",role:"group","aria-label":"Light or dark",style:"margin:14px 0 0"}, [["auto","Auto"],["light","Light"],["dark","Dark"]].map(([k, t]) => h("button",{type:"button","aria-pressed":String(look.mode === k),onclick:() => set({mode:k})}, t)))];
+}
 
 /* ---------- toast ---------- */
 let toastEl, toastTimer;
@@ -510,6 +546,7 @@ function quickAdd(text){
 
 /* ---------- sheets ---------- */
 function openSheet(title, body, keep, onClose){          // keep: a tap outside doesn't close it (setup)
+  if (toastEl) toastEl.remove();                          // an old message must not sit on top of the new buttons
   const back = document.activeElement;
   const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (back && back.isConnected) back.focus({preventScroll:true}); if (onClose) onClose(); };
   const onKey = e => { if (e.key === "Escape" && [...document.querySelectorAll(".overlay")].pop() === ov) { e.stopImmediatePropagation(); close(); } };
@@ -562,7 +599,7 @@ function entryForm(entry, done, preset){
     outB.setAttribute("aria-pressed", String(type === "out")); inB.setAttribute("aria-pressed", String(type === "in")); chipBox.style.display = type === "in" ? "none" : ""; };
   item.onchange = () => { const l = lineByName(item.value); if (l) type = l.kind === "in" ? "in" : type; pick(); };
   pick();
-  const form = h("form",{novalidate:"",onsubmit:ev => {
+  const form = h("form",{novalidate:"",onsubmit:async ev => {
     ev.preventDefault();
     const c = toCents(amount.value);
     if (c == null) { err.textContent = "Enter an amount above zero, like 1250 or 1,250.50."; amount.focus(); return; }
@@ -570,11 +607,13 @@ function entryForm(entry, done, preset){
     if (!date.value) { err.textContent = "Pick a date."; return; }
     const un = item.value === UNPLANNED, rec = {date:date.value, cents:type === "out" ? -c : c, item:un ? "" : item.value, sub:un ? cleanText(sub.value) : "", merchant:cleanText(merchant.value), desc:normText(desc.value), paidBy:paid.value === SHARED ? "" : paid.value};
     if (!editing) { done("Added", addEntry(rec)); return; }
-    const was = entry.item || entry.sub, now = rec.item || rec.sub, t = Date.now();
-    if (entry.raw && now && was !== now) learnPhrase(entry.raw, now);          // a corrected quick entry is remembered
+    if (Object.keys(rec).every(k => (entry[k] || "") === (rec[k] || ""))) { done("Nothing changed", entry, null); return; }
+    if (!await okMoney(entry, rec)) return;
+    const was = entry.item || entry.sub, now = rec.item || rec.sub, t = Date.now(), before = copyOf(entry); let phrase = null;
+    if (entry.raw && now && was !== now) { const key = normWords(entry.raw); phrase = {key, to: (S.learned || {})[key]}; learnPhrase(entry.raw, now); }          // a corrected quick entry is remembered
     if (rec.paidBy !== entry.paidBy) { entry.settledOn = ""; entry.settledAt = 0; }          // a different payer has not been paid back yet
     Object.assign(entry, rec, {upd:t, modAt:t, modBy:meOr() || entry.modBy || entry.addedBy || ""});
-    save(); done("Saved", entry);
+    save(); done("Saved", entry, () => putBack(before, phrase));
   }},
     h("div",{class:"seg"}, outB, inB, brB), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amount),
     h("label",{class:"f"}, h("span",{},"Category"), item), chipBox, subWrap,
@@ -629,7 +668,7 @@ async function applyBackup(d){
   const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
   S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
   const cur = S.budget, was = d.budget && d.budget.meta ? d.budget : null;
-  S = Object.assign(freshState(), d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now, app: 2, budget: cur});
+  S = Object.assign(freshState(), d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now, app: 2, budget: cur, look: S.look});
   if (was) {                                     // a backup from before the plan existed leaves today's plan alone
     const b = Object.assign(emptyBudget(), JSON.parse(JSON.stringify(was)));
     for (const k in cur.lines) if (!b.lines[k]) b.lines[k] = Object.assign({}, cur.lines[k], {del: true});
@@ -737,11 +776,11 @@ const paidSelect = v => { const s = h("select",{"aria-label":"Paid by"}, h("opti
 const daySelect = (v, label) => { const s = h("select",{"aria-label":label}, Array.from({length:31}, (_, i) => h("option",{value:i+1}, i === 30 ? "Last day" : String(i+1)))); s.value = String(v || 15); return s; };
 
 function entryRow(e, showDate){
-  if (e.borrow) return h("button",{class:"r",type:"button",onclick:() => openBorrow(e)},
+  if (e.borrow) return h("button",{class:"r",type:"button",onclick:() => openEntry(e)},
     h("span",{class:"m"}, h("div",{class:"t"},`${e.paidBy} borrowed`), h("div",{class:"d"},[showDate ? shortDay(e.date) : "", oneLine(e.desc), isOwed(e) ? "From the shared account" : "Settled " + shortDay(e.settledOn)].filter(Boolean).join(" · "))), h("span",{class:"a"},"₱" + money(e.borrow)));
   const main = e.item || e.sub || "Not in the plan";
   const bits = [showDate ? shortDay(e.date) : "", !e.item && e.sub ? "Not in the plan" : "", e.merchant, oneLine(e.desc), isOwed(e) ? e.paidBy + (e.cents < 0 ? ", to pay back" : ", still holding it") : e.paidBy].filter(Boolean);
-  return h("button",{class:"r",type:"button",onclick:() => openEdit(e)},
+  return h("button",{class:"r",type:"button",onclick:() => openEntry(e)},
     h("span",{class:"m"}, h("div",{class:"t"},main), bits.length ? h("div",{class:"d"},bits.join(" · ")) : null),
     h("span",{class:"a" + (e.cents > 0 ? " good" : "")}, (e.cents < 0 ? "−₱" : "+₱") + money(e.cents)));
 }
@@ -909,7 +948,7 @@ function openAdd(item, type){
 /* someone takes money out of the shared account for themselves */
 function openBorrow(e, start){
   start = start || {};
-  openSheet("Borrow from shared account", close => {
+  openSheet(e ? "Edit borrowing" : "Borrow from shared account", close => {
     const amt = amountInput(e ? e.borrow : 0, "Amount borrowed", true), err = h("p",{class:"err",role:"alert"}), after = h("p",{class:"note",role:"status",style:"margin:0 0 12px"});
     if (!e && start.amount) amt.value = start.amount;
     const who = h("select",{"aria-label":"Who borrowed"}, S.people.map(n => h("option",{value:n},n))); if (e && !S.people.includes(e.paidBy)) who.append(h("option",{value:e.paidBy},e.paidBy)); who.value = e ? e.paidBy : meOr() || S.people[0];
@@ -920,30 +959,67 @@ function openBorrow(e, start){
       after.textContent = !c ? (owed > 0 ? `The shared account owes ${w} ${peso(owed)}. What ${w} borrows comes off that.` : `${w} will owe the shared account this amount.`)
         : left > 0 ? `After this, the shared account still owes ${w} ${peso(left)}.` : left < 0 ? `After this, ${w} owes the shared account ${peso(-left)}.` : `After this, ${w} and the shared account are even.`; };
     amt.addEventListener("input", draw); who.addEventListener("change", draw); draw();
-    return h("form",{novalidate:"",onsubmit:ev => {
+    return h("form",{novalidate:"",onsubmit:async ev => {
       ev.preventDefault(); const c = toCents(amt.value);
       if (c == null) { err.textContent = "Enter an amount above zero."; amt.focus(); return; }
       if (!date.value) { err.textContent = "Pick a date."; return; }
-      const rec = {borrow:c, cents:0, item:"", sub:"", date:date.value, paidBy:who.value, desc:cleanText(note.value)}, t = Date.now();
+      const rec = {borrow:c, cents:0, item:"", sub:"", date:date.value, paidBy:who.value, desc:cleanText(note.value)};
+      if (e && ["borrow","date","paidBy","desc"].every(k => (e[k] || "") === (rec[k] || ""))) { close(); toast("Nothing changed"); return; }
+      if (e && !await okMoney(e, rec)) return;
+      const t = Date.now(), was = e ? copyOf(e) : null;
       if (!e) addEntry(rec);
       else { if (rec.paidBy !== e.paidBy) { e.settledOn = ""; e.settledAt = 0; } Object.assign(e, rec, {upd:t, modAt:t, modBy:meOr() || e.modBy || e.addedBy || ""}); save(); }
-      close(); render(); popup(e ? "Saved" : "Borrowed", `₱${money(c)} · ${who.value}`);
+      close(); render(); if (e) toast(`Saved: ₱${money(c)} · ${who.value}`, "Undo", () => putBack(was)); else popup("Borrowed", `₱${money(c)} · ${who.value}`);
     }}, h("p",{class:"muted",style:"margin-top:0"},"This isn't counted as spending."), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amt),
       h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Who"), who), h("label",{class:"f"}, h("span",{},"Date"), date)), h("label",{class:"f"}, h("span",{},"Note"), note), after, err,
       h("button",{class:"btn",type:"submit"}, e ? "Save changes" : "Log the borrowing"),
-      e ? h("button",{class:"btn danger",type:"button",onclick:async () => { if (!await ask("Delete this borrowing?", `₱${money(e.borrow)} · ${e.paidBy}`, "Delete", true)) return; S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted"); }},"Delete") : null);
+      e ? h("button",{class:"btn danger",type:"button",onclick:() => deleteEntry(e, close)},"Delete") : null);
+  });
+}
+/* ---------- looking at an entry, and changing it on purpose ----------
+   A tap only shows it. Changing needs Edit, then Save; a change to the amount, date or payer is confirmed; and saving or deleting can be undone. */
+const when = ts => new Date(ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+function openEntry(e){
+  const kv = (k, v) => v ? h("div",{class:"kv"}, h("span",{},k), h("div",{},v)) : null;
+  openSheet(e.borrow ? `${e.paidBy} borrowed` : e.item || e.sub || "Not in the plan", close => h("div",{},
+    h("div",{class:"num" + (e.cents > 0 ? " good" : ""),style:"font-size:32px;font-weight:700;margin-bottom:8px"}, (e.borrow ? "₱" : e.cents < 0 ? "−₱" : "+₱") + money(e.borrow || e.cents)),
+    e.borrow ? null : kv("Category", e.item || "Not in the plan"), e.item ? null : kv("What for", e.sub), kv("Shop", e.merchant), kv("Note", e.desc), kv("Date", niceDay(e.date)),
+    e.borrow ? null : kv(e.cents > 0 ? "Went to" : "Paid by", e.paidBy || "Shared account"),
+    e.paidBy ? kv("Pay back", isOwed(e) ? (e.borrow ? "Not settled yet" : e.cents < 0 ? "Not paid back yet" : "Still holding it") : "Settled " + shortDay(e.settledOn)) : null,
+    e.ts && !/^sheet/.test(e.id) ? kv("Logged", when(e.ts) + (e.addedBy ? " by " + e.addedBy : "")) : null, e.modAt && e.modAt - e.ts > 60000 ? kv("Changed", when(e.modAt) + (e.modBy ? " by " + e.modBy : "")) : null,
+    h("button",{class:"btn sec",type:"button",style:"margin-top:18px",onclick:() => { close(); e.borrow ? openBorrow(e) : openEdit(e); }},"Edit")));
+}
+// Shows what is about to change when money is involved. Resolves true at once if only words or the category changed.
+async function okMoney(e, rec){
+  const amt = x => x.borrow ? "₱" + money(x.borrow) : (x.cents < 0 ? "Spent ₱" : "Money in ₱") + money(x.cents), who = x => x.paidBy || "Shared account", L = [];
+  if (amt(e) !== amt(rec)) L.push([amt(e), amt(rec)]);
+  if (e.date !== rec.date) L.push([niceDay(e.date), niceDay(rec.date)]);
+  if ((e.paidBy || "") !== rec.paidBy) L.push([who(e), who(rec)]);
+  if (!L.length) return true;
+  const rc = Object.values(S.budget.recs).filter(r => !r.del && inCount(r, e)).sort((x, y) => x.date < y.date ? -1 : 1)[0];
+  return ask("Save this change?", [L.map(([x, y]) => h("span",{class:"chg"}, h("s",{},x), " ", h("strong",{},"→ " + y))),
+    e.settledOn ? h("span",{class:"chg muted"},`This was already settled on ${shortDay(e.settledOn)}.`) : null, rc ? h("span",{class:"chg muted"},`It's already counted in your ${shortDay(rc.date)} recon.`) : null].flat().filter(Boolean), "Yes, save it");
+}
+// Puts an entry back the way it was, also after a delete. The newer time makes the other phone take it back too.
+function putBack(was, phrase){
+  const cur = S.entries.find(x => x.id === was.id), n = Math.max(Date.now(), (S.dead[was.id] || 0) + 1, ((cur || was).upd || 0) + 1);
+  if (cur) Object.assign(cur, was, {upd:n}); else S.entries.push(Object.assign({}, was, {upd:n}));
+  if (phrase) { if (phrase.to == null) delete S.learned[phrase.key]; else S.learned[phrase.key] = phrase.to; S.cfgUpd = n; }
+  save(); render(); toast("Undone");
+}
+const copyOf = e => JSON.parse(JSON.stringify(e));
+function deleteEntry(e, close){
+  const was = copyOf(e);
+  return ask(e.borrow ? "Delete this borrowing?" : "Delete this entry?", e.borrow ? `₱${money(e.borrow)} · ${e.paidBy}` : entryLine(e), "Delete", true).then(yes => {
+    if (!yes) return;
+    S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted", "Undo", () => putBack(was));
   });
 }
 function openEdit(e){
-  if (e.borrow) return openBorrow(e);
   openSheet("Edit entry", close => h("div",{},
-    e.ts ? h("p",{class:"muted",style:"margin-top:0"}, "Logged " + new Date(e.ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"}) + (e.addedBy ? " by " + e.addedBy : "") + (e.modAt && e.modAt - e.ts > 60000 ? ". Changed " + (e.modBy ? "by " + e.modBy + " " : "") + new Date(e.modAt).toLocaleString("en-PH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}) : "")) : null,
-    entryForm(e, (msg, ent) => { close(); render(); popup(msg, entryLine(ent)); }),
+    entryForm(e, (msg, ent, undo) => { close(); render(); if (undo) toast("Saved: " + entryLine(ent), "Undo", undo); else toast("Nothing changed"); }),
     e.paidBy && e.settledOn ? h("div",{class:"note"}, `Settled with ${e.paidBy} on ${shortDay(e.settledOn)}. `, h("button",{class:"link",type:"button",onclick:() => { unsettle([e]); close(); render(); toast("Back on the pay-back list"); }},"Undo")) : null,
-    h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:async () => {
-      if (!await ask("Delete this entry?", entryLine(e), "Delete", true)) return;
-      S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted");
-    }},"Delete")));
+    h("button",{class:"btn danger",type:"button",style:"margin-top:10px",onclick:() => deleteEntry(e, close)},"Delete")));
 }
 function openBalanceOn(iso){
   openSheet("Balance on a date", close => {
@@ -1182,6 +1258,7 @@ function moreView(){
   }});
   const rowsOut = S.entries.filter(e => !e.borrow), fresh = rowsOut.filter(e => !e.copied), cut = shiftPeriod(periodAt(localISO()), -1).start, oldOnes = S.entries.filter(e => e.copied && e.date < cut && !isOwed(e));
   return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("Settings"))), h("div",{class:"wrap",style:"padding-top:8px"},
+    fold("Theme", themePicker()),
     fold("People", h("label",{class:"f"}, h("span",{},"Names, separated by commas"), people), h("button",{class:"btn sec",type:"button",style:"margin-bottom:14px",onclick:() => { const p = [...new Set(people.value.split(",").map(cleanText).filter(Boolean))]; if (!p.length) { toast("Add at least one name."); return; } S.people = p; if (!p.includes(S.me)) S.me = ""; S.cfgUpd = Date.now(); save(); render(); toast("Saved"); }},"Save names"),
       h("label",{class:"f"}, h("span",{},"This phone belongs to"), meSel)),
     fold("Quick add words", h("p",{class:"muted",style:"margin-top:0"},"One category per line, like “Grocery: rice, eggs”. The names in your plan always work too."), rules, ruleErr, h("button",{class:"btn sec",type:"button",style:"margin:10px 0 18px",onclick:() => {
@@ -1465,6 +1542,7 @@ function openLogin(){
 
 function loadDemo(){}
 if (DEMO) loadDemo();
+applyTheme();
 guessMe();
 render();
 backup("Automatic");
