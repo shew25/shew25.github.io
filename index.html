@@ -304,15 +304,42 @@ const toward = e => e.cents + (e.borrow || 0);
 const isOwed = e => !!e.paidBy && !e.settledOn;
 const owedTo = () => { const o = {}; S.entries.filter(isOwed).forEach(e => (o[e.paidBy] = o[e.paidBy] || []).push(e)); return Object.entries(o).map(([who, list]) => ({who, list, cents: -list.reduce((t, e) => t + toward(e), 0)})).sort((a, b) => b.cents - a.cents); };
 const owedTotal = () => -S.entries.filter(isOwed).reduce((t, e) => t + toward(e), 0);
-function settle(list, earlier){
-  const n = Date.now(), who = S.me && S.people.includes(S.me) ? S.me : "";
-  list.forEach(e => { e.settledOn = localISO(); e.settledAt = earlier ? 0 : n; e.upd = n; e.modAt = n; if (who) e.modBy = who; }); save();
+function settle(list, earlier, on, at){
+  const n = at || Date.now(), who = S.me && S.people.includes(S.me) ? S.me : "";
+  list.forEach(e => { e.settledOn = on || localISO(); e.settledAt = earlier ? 0 : n; e.upd = n; e.modAt = n; if (who) e.modBy = who; }); save();
 }
 /* Each "mark as paid back" is one batch: same person, same moment. Ones that came in from the spreadsheet are not listed. */
 function settledBatches(){
   const o = {};
   S.entries.filter(e => e.paidBy && e.settledOn && (e.settledAt || e.settledOn >= (S.budget.meta.set || "9"))).forEach(e => { const k = [e.paidBy, e.settledOn, e.settledAt || 0].join("|"); (o[k] = o[k] || {who:e.paidBy, on:e.settledOn, at:e.settledAt || 0, list:[]}).list.push(e); });
-  return Object.values(o).map(b => Object.assign(b, {cents: -b.list.reduce((t, e) => t + toward(e), 0)})).sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : b.at - a.at);
+  const all = Object.values(o).map(b => Object.assign(b, {cents: -b.list.reduce((t, e) => t + toward(e), 0)}));
+  for (const p of S.entries.filter(e => e.pay)) {          // a typed amount: show what was really handed over, not just the purchases it covered
+    let b = all.find(x => x.who === p.paidBy && x.at === p.payAt);
+    if (!b) all.push(b = {who:p.paidBy, on:p.date, at:p.payAt, list:[]});
+    b.part = p; b.cents = p.pay;
+  }
+  return all.sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : b.at - a.at);
+}
+/* Paying back any amount: it covers the oldest purchases first, as many as it pays for in full. What's left over is kept as a part payment,
+   {cents:0, borrow:rest, pay:the whole amount, payAt:when}, which counts toward the next ones, the same way a borrowing does. */
+function partPlan(who, amount){
+  const l = S.entries.filter(e => isOwed(e) && e.paidBy === who).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts);
+  const credits = l.filter(e => toward(e) > 0), buys = l.filter(e => toward(e) < 0), cover = []; let room = amount + credits.reduce((t, e) => t + toward(e), 0);
+  for (const e of buys) { if (-toward(e) > room) break; room += toward(e); cover.push(e); }
+  return cover.length ? {cover, buys, used:credits, rest:room} : {cover, buys, used:[], rest:amount};
+}
+function payPart(who, amount, on){
+  const p = partPlan(who, amount), n = Date.now(), me = S.me && S.people.includes(S.me) ? S.me : "";
+  if (p.rest > 0) S.entries.push({id:uid(), ts:n, upd:n, modAt:n, date:on, cents:0, borrow:p.rest, pay:amount, payAt:n, item:"", sub:"", merchant:"", desc:"", paidBy:who, settledOn:"", settledAt:0, addedBy:me, modBy:me, copied:false});
+  settle([...p.cover, ...p.used], false, on, n);
+  return n;
+}
+// Undo one payback. A part payment already used up by a later payback has to wait until that one is undone.
+function undoBatch(who, at, on){
+  const b = settledBatches().find(x => x.who === who && x.at === at && (at || x.on === on)); if (!b) return true;
+  if (b.part && b.part.settledOn) return false;
+  if (b.part) { S.entries = S.entries.filter(e => e.id !== b.part.id); S.dead[b.part.id] = Date.now(); }
+  unsettle(b.list); return true;
 }
 function unsettle(list){ const n = Date.now(); list.forEach(e => { e.settledOn = ""; e.settledAt = 0; e.upd = n; }); save(); }
 
@@ -354,6 +381,19 @@ function removeEntries(list){        // clearing old entries must not change the
   if (r) { r.fold = (r.fold || 0) + list.reduce((t, e) => t + (inCount(r, e) ? owedThen(r, e) ? toward(e) : 0 : e.cents), 0); r.upd = n; }
   list.forEach(e => { S.dead[e.id] = n; }); S.entries = S.entries.filter(e => !ids.has(e.id));
   if (r && list.length) { S.budget.bal = Object.assign({}, S.budget.bal, {upd: n, cleared: list.reduce((m, e) => e.date > m ? e.date : m, S.budget.bal.cleared || "")}); S.budget.upd = n; }
+}
+
+/* Running balances. A savings or investment line can have base = what was in it at a moment, and goal; a bill that is a loan can have owe = what was
+   still to pay at a moment (payments left x the monthly amount). Everything logged under that name since then moves it. */
+const since = (l, from) => S.entries.reduce((t, e) => e.item === l.name && !inCount(from, e) ? t + e.cents : t, 0);
+const fundNow = l => l.base ? l.base.cents - since(l, l.base) : null;
+const loanLeft = l => l.owe ? Math.max(0, l.owe.cents + since(l, l.owe)) : null;
+const paymentsLeft = l => l.owe && l.cents > 0 ? Math.ceil(loanLeft(l) / l.cents - 1e-9) : null;
+function lastPayment(l, today = localISO()){          // the month of the final payment, counting from the next one not yet paid
+  const n = paymentsLeft(l); if (!n) return "";
+  const paid = new Set(S.entries.filter(e => e.item === l.name).map(e => nearestDue(l, e.date))), m = today.slice(0, 8) + "01";
+  let k = 0; while (k < 3 && (paid.has(dayInMonth(m, k, l.due || 1)) || (S.budget.skips[l.id + "|" + dayInMonth(m, k, l.due || 1)] || {}).on)) k++;
+  return dayInMonth(m, k + n - 1, l.due || 1);
 }
 
 /* Bring in a spreadsheet: adds to what's here, never deletes. Rows already in the app (same day and amount) are skipped, and importing twice adds nothing. */
@@ -776,6 +816,7 @@ const paidSelect = v => { const s = h("select",{"aria-label":"Paid by"}, h("opti
 const daySelect = (v, label) => { const s = h("select",{"aria-label":label}, Array.from({length:31}, (_, i) => h("option",{value:i+1}, i === 30 ? "Last day" : String(i+1)))); s.value = String(v || 15); return s; };
 
 function entryRow(e, showDate){
+  if (e.pay) return h("div",{class:"r"}, h("span",{class:"m"}, h("div",{class:"t"},"Part payment"), h("div",{class:"d"},`Left over from the ${peso(e.pay)} paid on ${shortDay(e.date)}`)), h("span",{class:"a good"},"−₱" + money(e.borrow)));
   if (e.borrow) return h("button",{class:"r",type:"button",onclick:() => openEntry(e)},
     h("span",{class:"m"}, h("div",{class:"t"},`${e.paidBy} borrowed`), h("div",{class:"d"},[showDate ? shortDay(e.date) : "", oneLine(e.desc), isOwed(e) ? "From the shared account" : "Settled " + shortDay(e.settledOn)].filter(Boolean).join(" · "))), h("span",{class:"a"},"₱" + money(e.borrow)));
   const main = e.item || e.sub || "Not in the plan";
@@ -857,7 +898,7 @@ function homeView(){
   body.push(sect("Bills to pay", due.length ? (open ? `${open} left` : "All done") : null, due.length ? foldDone(due, billRow) : h("p",{class:"empty"},"Nothing is due this month.")));
   const owed = owedTo(), batches = settledBatches().slice(0, 6);
   if (s.cur) body.push(sect("To pay back", owed.length ? null : "All settled", owed.map(o => h("button",{class:"r",type:"button",onclick:() => openSettle(o.who)},
-    h("span",{class:"ck","aria-hidden":"true"}), h("span",{class:"m"}, h("div",{class:"t"},o.cents < 0 ? `${o.who} holds shared money` : "Pay back " + o.who), h("div",{class:"d"}, `From ${o.list.length} entr${o.list.length === 1 ? "y" : "ies"}. Tap to see.`)), h("span",{class:"a"},peso(Math.abs(o.cents))))),
+    h("span",{class:"ck","aria-hidden":"true"}), h("span",{class:"m"}, h("div",{class:"t"},o.cents < 0 ? `${o.who} holds shared money` : "Pay back " + o.who), h("div",{class:"d"}, (() => { const k = o.list.filter(e => !e.pay).length, part = o.list.reduce((t,e) => e.pay ? t + e.borrow : t, 0); return `From ${k} entr${k === 1 ? "y" : "ies"}${part ? `, less ${peso(part)} already paid` : ""}. Tap to see.`; })())), h("span",{class:"a"},peso(Math.abs(o.cents))))),
     batches.length ? h("details",{}, h("summary",{},`Already paid back (${batches.length})`), h("div",{style:"padding:0"}, batches.map(b => h("button",{class:"r done",type:"button",onclick:() => openBatch(b)},
       h("span",{class:"ck","aria-hidden":"true"},"✓"), h("span",{class:"m"}, h("div",{class:"t"},b.who), h("div",{class:"d"},`${shortDay(b.on)}. Tap to see or undo.`)), h("span",{class:"a"},peso(Math.abs(b.cents))))))) : null,
     h("button",{class:"link",type:"button",onclick:() => openBorrow()},"Borrow from shared account")));
@@ -896,22 +937,40 @@ function welcome(){
 /* the shared account pays someone back */
 function openSettle(who){
   openSheet("Settle with " + who, close => {
-    const list = S.entries.filter(e => isOwed(e) && e.paidBy === who).sort(byNewest), on = new Set(list);
+    const list = S.entries.filter(e => isOwed(e) && e.paidBy === who).sort(byNewest), on = new Set(list), total = -list.reduce((t,e) => t + toward(e), 0);
+    const date = h("input",{type:"date","aria-label":"Date paid",value:localISO(),max:localISO()}), dateL = h("label",{class:"f"}, h("span",{},"Date paid"), date), err = h("p",{class:"err",role:"alert"});
+    const day = () => { const ok = date.value && date.value <= localISO(); err.textContent = ok ? "" : "Pick today or an earlier date."; return ok ? date.value : null; };
+    const undo = (at, d) => () => { const ok = undoBatch(who, at, d); render(); toast(ok ? "Undone" : "Undo the later payback first."); };
+    /* one way: tick the purchases */
     const go = h("button",{class:"btn",type:"button",onclick:() => finish(false)}), old = h("button",{class:"btn sec",type:"button",onclick:() => finish(true)},"These were settled before");
-    const finish = earlier => { const l = [...on], sum = l.reduce((t,e) => t + toward(e), 0); settle(l, earlier); close(); render(); toast(`₱${money(sum)} ${earlier ? "cleared for" : sum > 0 ? "handed over by" : "paid back to"} ${who}`, "Undo", () => { unsettle(l.map(e => S.entries.find(x => x.id === e.id)).filter(Boolean)); render(); toast("Undone"); }); };
+    const finish = earlier => { const d = earlier ? localISO() : day(); if (!d) return; const l = [...on], sum = l.reduce((t,e) => t + toward(e), 0), n = Date.now(); settle(l, earlier, d, n); close(); render();
+      toast(`₱${money(sum)} ${earlier ? "cleared for" : sum > 0 ? "handed over by" : "paid back to"} ${who}`, "Undo", earlier ? () => { unsettle(l.map(e => S.entries.find(x => x.id === e.id)).filter(Boolean)); render(); toast("Undone"); } : undo(n, d)); };
     const upd = () => { const sum = -[...on].reduce((t,e) => t + toward(e), 0); go.textContent = on.size ? `Mark ${peso(Math.abs(sum))} as ${sum < 0 ? "handed over" : "paid back"}` : "Tick what you're paying back"; go.disabled = old.disabled = !on.size; all.textContent = on.size === list.length ? "Untick all" : "Tick all"; };
     const boxes = list.map(e => { const i = h("input",{type:"checkbox",onchange:() => { i.checked ? on.add(e) : on.delete(e); upd(); }}); i.checked = true; return i; });
     const all = h("button",{class:"link",type:"button",onclick:() => { const v = on.size < list.length; list.forEach((e,k) => { boxes[k].checked = v; v ? on.add(e) : on.delete(e); }); upd(); }});
     upd();
-    return h("div",{}, h("p",{class:"muted",style:"margin:0"},`Move the money between the shared account and ${who}, then mark it here. Money ${who} received and still holds is taken off.`), all,
-      list.map((e,k) => h("label",{class:"r chk",style:"margin:0;align-items:center"}, boxes[k], h("span",{class:"m"}, h("div",{class:"t"},e.borrow ? "Borrowed" : e.item || e.sub || "Not in the plan"), h("div",{class:"d"},[shortDay(e.date), e.merchant, oneLine(e.desc)].filter(Boolean).join(" · "))), h("span",{class:"a" + (toward(e) > 0 ? " good" : "")},(toward(e) > 0 ? "−₱" : "₱") + money(toward(e))))),
-      h("div",{class:"foot"}, go, old));
+    const pick = h("div",{}, h("p",{class:"muted",style:"margin:0"},`Move the money between the shared account and ${who}, then mark it here. Money ${who} received and still holds is taken off.`), all,
+      list.map((e,k) => h("label",{class:"r chk",style:"margin:0;align-items:center"}, boxes[k], h("span",{class:"m"}, h("div",{class:"t"},e.pay ? "Part payment" : e.borrow ? "Borrowed" : e.item || e.sub || "Not in the plan"), h("div",{class:"d"},[shortDay(e.date), e.merchant, oneLine(e.desc)].filter(Boolean).join(" · "))), h("span",{class:"a" + (toward(e) > 0 ? " good" : "")},(toward(e) > 0 ? "−₱" : "₱") + money(toward(e))))));
+    /* the other way: type any amount, oldest purchases first */
+    const amt = amountInput(0, "Amount paid back", true), note = h("p",{class:"note",role:"status",style:"margin:0 0 12px"}), pay = h("button",{class:"btn",type:"button",onclick:() => {
+      const c = toCents(amt.value), d = day(); if (!c || c > total || !d) return;
+      const n = payPart(who, c, d); close(); render(); toast(`₱${money(c)} paid back to ${who}`, "Undo", undo(n, d)); }});
+    const draw = () => {
+      const c = toCents(amt.value) || 0, p = c && c <= total ? partPlan(who, c) : null; pay.disabled = !p; pay.textContent = p ? `Mark ${peso(c)} as paid back` : "Mark as paid back";
+      note.textContent = !c ? `The shared account owes ${who} ${peso(total)}. Type how much you're paying now.` : !p ? `That's more than the ${peso(total)} owed. Log the extra as Borrow from shared account.`
+        : c === total ? "This pays back everything." : `${p.cover.length ? `Covers ${p.cover.length} of ${p.buys.length} purchases, oldest first.` : "Goes toward the oldest purchase."}${p.cover.length && p.rest ? ` ${peso(p.rest)} goes toward the next one.` : ""} Still owed after this: ${peso(total - c)}.`; };
+    amt.addEventListener("input", draw); draw();
+    const typed = h("div",{style:"display:none"}, h("label",{class:"f"}, h("span",{},"Amount (₱)"), amt), note);
+    const foot = h("div",{class:"foot"}, dateL, err, go, old), foot2 = h("div",{style:"display:none"});
+    const a = h("button",{type:"button","aria-pressed":"true",onclick:() => mode(false)},"Choose purchases"), b = h("button",{type:"button","aria-pressed":"false",onclick:() => mode(true)},"Type an amount");
+    const mode = m => { a.setAttribute("aria-pressed", String(!m)); b.setAttribute("aria-pressed", String(m)); pick.style.display = foot.style.display = m ? "none" : ""; typed.style.display = foot2.style.display = m ? "" : "none"; (m ? foot2 : foot).prepend(dateL, err); if (m) { foot2.append(pay); amt.focus(); } };
+    return h("div",{}, total > 0 ? h("div",{class:"seg"}, a, b) : null, pick, typed, foot, foot2);
   });
 }
 function openBatch(b){
-  openSheet(`Paid back to ${b.who}`, close => h("div",{}, h("p",{class:"muted",style:"margin-top:0"},`${peso(Math.abs(b.cents))}, marked on ${shortDay(b.on)}`),
-    [...b.list].sort(byNewest).map(e => entryRow(e, true)), h("div",{style:"height:16px"}),
-    h("button",{class:"btn",type:"button",onclick:() => { unsettle(b.list.map(e => S.entries.find(x => x.id === e.id)).filter(Boolean)); close(); render(); toast("Undone. It's back under To pay back."); }},"Undo this payback")));
+  openSheet(`Paid back to ${b.who}`, close => h("div",{}, h("p",{class:"muted",style:"margin-top:0"},`${peso(Math.abs(b.cents))}, paid on ${shortDay(b.on)}`),
+    [...b.list].sort(byNewest).map(e => entryRow(e, true)), b.part ? h("p",{class:"note"}, `${b.list.length ? "The other " : ""}${peso(b.part.borrow)} ${b.part.settledOn ? "went" : "goes"} toward later purchases.`) : null, h("div",{style:"height:16px"}),
+    h("button",{class:"btn",type:"button",onclick:() => { const ok = undoBatch(b.who, b.at, b.on); if (ok) close(); render(); toast(ok ? "Undone. It's back under To pay back." : "Undo the later payback first."); }},"Undo this payback")));
 }
 /* tick a bill, savings or pay */
 function openPay(line, cents, due, b){
@@ -1117,10 +1176,34 @@ function planView(){
       h("p",{style:"margin-top:14px"}, free < 0 ? "Planned more than you earn by" : "Not assigned to anything yet"), h("b",{class:"big"}, peso(Math.abs(free))),
       h("div",{class:"flow"}, h("i",{class:"f1",style:`width:${pct(sum("bill"))}%`}), h("i",{class:"f3",style:`width:${pct(aside)}%`}), h("i",{class:"f2",style:`width:${pct(sum("day"))}%`})),
       h("div",{class:"legend"}, h("div",{style:"--c:var(--fieldink)"},"Bills",h("strong",{},whole(sum("bill")))), h("div",{style:"--c:var(--aside)"},"Set aside",h("strong",{},whole(aside))), h("div",{style:"--c:var(--spent)"},"Everyday",h("strong",{},peso(sum("day")))), h("div",{style:"--c:transparent"},"Money in",h("strong",{},peso(inc)))))),
-    h("div",{class:"wrap"}, Object.keys(KIND).map(k => sect(KIND[k], peso(sum(k)) + " a month",
+    h("div",{class:"wrap"}, balances(), Object.keys(KIND).map(k => sect(KIND[k], peso(sum(k)) + " a month",
       lines(k).map(l => h("button",{class:"r",type:"button",onclick:() => openLine(l)}, h("span",{class:"m"}, h("div",{class:"t"},l.name), h("div",{class:"d"},when(l))), h("span",{class:"a"},l.cents ? peso(l.cents) : "–"))),
       h("button",{class:"link",type:"button",onclick:() => openLine({kind:k})}, {in:"Add money in",bill:"Add a bill",save:"Add savings",inv:"Add an investment",day:"Add everyday spending"}[k]))),
       sect("Paydays", null, h("button",{class:"r",type:"button",onclick:openPaydays}, h("span",{class:"m"}, h("div",{class:"t"}, days.map(ordinal).join(" and ").replace(/^t/,"T")), h("div",{class:"d"},"When your salaries are due. The budget itself is monthly.")), h("span",{class:"a"},"Change"))))];
+}
+/* what's saved and what's still owed on loans: running balances, moved by what's logged */
+const looksLikeLoan = l => /loan|mortgage|amorti/i.test(l.name);
+const monthYear = iso => toDate(iso).toLocaleDateString("en-PH",{month:"short",year:"numeric"});
+function goalText(l, now){
+  if (!l.goal) return ""; const to = l.goal - now;
+  return to <= 0 ? `Goal of ${peso(l.goal)} reached` : `${peso(to)} to go of ${peso(l.goal)}` + (l.cents ? `, about ${Math.ceil(to / l.cents)} month${Math.ceil(to / l.cents) === 1 ? "" : "s"}` : "");
+}
+const progress = pc => h("div",{class:"bar",style:"margin:6px 0"}, h("i",{style:`width:${Math.max(0, Math.min(100, pc))}%`}));
+function balances(){
+  const funds = [...lines("save"), ...lines("inv")], loans = lines("bill").filter(l => l.owe || looksLikeLoan(l)), sum = (a, f) => a.reduce((t, l) => t + (f(l) || 0), 0);
+  const row = (l, d, a, bar) => h("button",{class:"r",type:"button",onclick:() => l.base || l.owe ? openFund(l) : openLine(l)}, h("span",{class:"m"}, h("div",{style:"display:flex;justify-content:space-between;gap:10px;align-items:baseline"}, h("span",{class:"t"},l.name), h("span",{class:"a"},a)), bar, d ? h("div",{class:"d"},d) : null));
+  return [funds.length ? sect("What you have saved", funds.some(l => l.base) ? peso(sum(funds, fundNow)) : null, funds.map(l => { const n = fundNow(l); return n == null ? row(l, "Tap to enter what's in it now", "Set up") : row(l, goalText(l, n), peso(n), l.goal ? progress(n / l.goal * 100) : null); })) : null,
+    loans.length ? sect("What's left on loans", loans.some(l => l.owe) ? peso(sum(loans, loanLeft)) : null, loans.map(l => { const n = loanLeft(l), k = paymentsLeft(l); return n == null ? row(l, "Tap to enter how many payments are left", "Set up") : row(l, k ? `${k} payment${k === 1 ? "" : "s"} left, last one ${monthYear(lastPayment(l))}` : "Fully paid", peso(n)); })) : null];
+}
+function openFund(l){
+  const loan = l.kind === "bill", n = loan ? loanLeft(l) : fundNow(l), k = loan ? paymentsLeft(l) : 0, list = S.entries.filter(e => e.item === l.name).sort(byNewest);
+  openSheet(l.name, close => { const then = f => () => { close(); f(); }; return h("div",{},
+    h("p",{class:"muted",style:"margin:0"}, loan ? "Left to pay" : "In it now"), h("div",{class:"num",style:"font-size:32px;font-weight:700"},peso(n)),
+    loan ? h("p",{class:"muted",style:"margin:4px 0 0"}, k ? `${k} payment${k === 1 ? "" : "s"} of ${peso(l.cents)}, last one ${monthYear(lastPayment(l))}. This counts your monthly payments with interest, so the bank's payoff amount is usually lower.` : "Fully paid.")
+      : l.goal ? [progress(n / l.goal * 100), h("p",{class:"muted",style:"margin:6px 0 0"},goalText(l, n))] : null,
+    h("div",{style:"height:10px"}), list.length ? list.slice(0, 8).map(e => { const into = e.cents < 0; return h("button",{class:"r",type:"button",onclick:then(() => openEntry(e))}, h("span",{class:"m"}, h("div",{class:"t"}, loan ? (into ? "Paid" : "Refunded") : into ? "Put in" : "Taken out"), h("div",{class:"d"},[shortDay(e.date), oneLine(e.desc), e.paidBy].filter(Boolean).join(" · "))), h("span",{class:"a" + (into && !loan ? " good" : "")}, (loan ? "" : into ? "+" : "−") + "₱" + money(e.cents))); }) : h("p",{class:"empty"},"Nothing logged yet."), h("div",{style:"height:16px"}),
+    loan ? null : [h("button",{class:"btn",type:"button",onclick:then(() => openPay(l, l.cents, localISO(), null))},"Put money in"), h("button",{class:"btn sec",type:"button",onclick:then(() => openAdd(l.name, "in"))},"Take money out")],
+    h("button",{class:"btn sec",type:"button",onclick:then(() => openLine(l))}, loan ? "Change the loan" : "Change the balance or goal")); });
 }
 function openLine(l){
   const isNew = !l.id;
@@ -1130,19 +1213,31 @@ function openLine(l){
     const kind = h("select",{"aria-label":"Type",onchange:() => sync2()}, Object.keys(KIND).map(k => h("option",{value:k},KIND[k]))); kind.value = l.kind;
     const due = daySelect(l.due, "Due day"), slot = slotSelect(l.slot);
     const dueL = h("label",{class:"f"}, h("span",{},"Day of the month it's due"), due), slotL = h("label",{class:"f"}, h("span",{},"When it arrives"), slot);
+    const nowWas = l.base ? fundNow(l) : null, leftWas = l.owe ? paymentsLeft(l) : null;
+    const base = amountInput(nowWas, "In it now"), goal = amountInput(l.goal, "Goal"), left = h("input",{inputmode:"numeric",autocomplete:"off",maxlength:"3",placeholder:"Only for loans","aria-label":"Payments left",value:leftWas == null ? "" : String(leftWas)});
+    if (nowWas === 0) base.value = "0"; base.placeholder = goal.placeholder = "Optional";
+    const fundL = h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"In it now (₱)"), base), h("label",{class:"f"}, h("span",{},"Goal (₱)"), goal));
+    const loanL = h("label",{class:"f"}, h("span",{},"Payments left, counting the next unpaid one"), left);
     const noAmountOk = () => kind.value === "day" || isAside({kind:kind.value});
     const hint = h("p",{class:"muted",style:"margin:-4px 0 12px"},"Leave it blank if it changes every time.");
-    const sync2 = () => { dueL.style.display = kind.value === "bill" || kind.value === "save" || kind.value === "inv" ? "" : "none"; hint.style.display = noAmountOk() ? "" : "none"; hint.textContent = kind.value === "day" ? "Leave it blank to just track the spending, with no allowance." : "Leave it blank if it changes every time."; slotL.style.display = kind.value === "in" && S.budget.meta.paydays.length > 1 ? "" : "none"; }; sync2();
+    const sync2 = () => { dueL.style.display = kind.value === "bill" || kind.value === "save" || kind.value === "inv" ? "" : "none"; hint.style.display = noAmountOk() ? "" : "none"; hint.textContent = kind.value === "day" ? "Leave it blank to just track the spending, with no allowance." : "Leave it blank if it changes every time."; fundL.style.display = isAside({kind:kind.value}) ? "" : "none"; loanL.style.display = kind.value === "bill" ? "" : "none"; slotL.style.display = kind.value === "in" && S.budget.meta.paydays.length > 1 ? "" : "none"; }; sync2();
     return h("form",{novalidate:"",onsubmit:ev => {
       ev.preventDefault(); const n = cleanText(name.value), c = toCents(amt.value) || (noAmountOk() && !Number(amt.value || 0) ? 0 : null);
       if (!n) { err.textContent = "Give it a name."; name.focus(); return; }
       if (c == null) { err.textContent = "Enter an amount above zero."; amt.focus(); return; }
       if (lines().some(x => x.id !== l.id && x.name.toLowerCase() === n.toLowerCase())) { err.textContent = `“${n}” is already in the plan.`; return; }
+      const k = left.value.trim(), num = Number(k), T = Date.now(), at = {at:T, date:localISO()}, extra = {}, isLoan = kind.value === "bill", isFund = isAside({kind:kind.value});
+      if (isLoan && k && !(Number.isInteger(num) && num >= 0)) { err.textContent = "Payments left should be a whole number, like 34."; left.focus(); return; }
+      if (isFund) {                                        // an untouched balance keeps its own starting moment, so what's logged isn't counted twice
+        const g = toCents(goal.value) || 0, v = base.value.trim() ? toCents(base.value) || 0 : g ? 0 : null; extra.goal = g;
+        if (v == null) extra.base = null; else if (nowWas == null || v !== nowWas) extra.base = Object.assign({cents:v}, at);
+      }
+      if (isLoan) { if (!k) extra.owe = null; else if (num !== leftWas || c !== l.cents) extra.owe = Object.assign({cents:num * c}, at); }
       if (!isNew && n !== l.name) {                       // renaming carries the logged entries, the item list and learned phrases along
         renameItem(l.name, n);
       }
-      putLine({id:l.id || uid(), kind:kind.value, name:n, cents:c, due:Number(due.value), slot:Number(slot.value), ord:l.ord || Date.now()}); saveBudget(); close(); render(); toast("Saved");
-    }}, h("label",{class:"f"}, h("span",{},"Name"), name), h("label",{class:"f"}, h("span",{},"Amount a month (₱)"), amt), hint, dueL, slotL,
+      putLine(Object.assign({id:l.id || uid(), kind:kind.value, name:n, cents:c, due:Number(due.value), slot:Number(slot.value), ord:l.ord || Date.now()}, extra)); saveBudget(); close(); render(); toast("Saved");
+    }}, h("label",{class:"f"}, h("span",{},"Name"), name), h("label",{class:"f"}, h("span",{},"Amount a month (₱)"), amt), hint, dueL, fundL, loanL, slotL,
       isNew ? null : h("label",{class:"f"}, h("span",{},"Type"), kind), err, h("button",{class:"btn",type:"submit"},"Save"),
       isNew ? null : h("button",{class:"btn danger",type:"button",onclick:async () => {
         if (!await ask(`Remove ${l.name} from the plan?`, "What you already logged stays in Activity.", "Remove", true)) return;
@@ -1224,7 +1319,7 @@ function activityView(){
   const box = h("div",{});
   const update = () => {
     const q = hist.q.trim().toLowerCase();
-    const list = S.entries.filter(e => (!hist.month || e.date.startsWith(hist.month)) && (hist.kind === "all" || (!e.borrow && (hist.kind === "out") === (e.cents < 0))) && (!q || [e.borrow ? "borrowed" : "", e.item, e.sub, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q))).sort(byNewest);
+    const list = S.entries.filter(e => !e.pay && (!hist.month || e.date.startsWith(hist.month)) && (hist.kind === "all" || (!e.borrow && (hist.kind === "out") === (e.cents < 0))) && (!q || [e.borrow ? "borrowed" : "", e.item, e.sub, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q))).sort(byNewest);
     const inc = list.filter(e => e.cents > 0).reduce((t,e) => t + e.cents, 0), out = -list.filter(e => e.cents < 0).reduce((t,e) => t + e.cents, 0);
     const group = f => { const o = {}; list.filter(e => e.cents < 0).forEach(e => { const k = f(e); o[k] = (o[k] || 0) - e.cents; }); return Object.entries(o).sort((a,b) => b[1] - a[1]); };
     const cats = group(e => e.item || e.sub || "Not in the plan"), who = group(e => e.paidBy || "Shared account"), top = cats.length ? cats[0][1] : 1;
@@ -1388,7 +1483,7 @@ const sv = v => ({stringValue: String(v || "")});
 const iv = v => ({integerValue: String(Math.trunc(v || 0))});
 function entryFields(e){
   return {id:sv(e.id), cents:iv(e.cents), date:sv(e.date), item:sv(e.item), merchant:sv(e.merchant), desc:sv(e.desc), paidBy:sv(e.paidBy),
-    settledOn:sv(e.settledOn), settledAt:iv(e.settledAt), borrow:iv(e.borrow), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), raw:sv(e.raw), sub:sv(e.sub), deleted:{booleanValue:false}};
+    settledOn:sv(e.settledOn), settledAt:iv(e.settledAt), borrow:iv(e.borrow), pay:iv(e.pay), payAt:iv(e.payAt), copied:{booleanValue:!!e.copied}, ts:iv(e.ts), upd:iv(e.upd), addedBy:sv(e.addedBy), modBy:sv(e.modBy), modAt:iv(e.modAt), raw:sv(e.raw), sub:sv(e.sub), deleted:{booleanValue:false}};
 }
 const tombFields = (id, upd) => ({id:sv(id), upd:iv(upd), deleted:{booleanValue:true}});
 const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.merchantCol}, learned:sv(JSON.stringify(S.learned || {})), rules:sv(S.rules || ""),
@@ -1404,7 +1499,7 @@ function decodeDoc(doc){
   if (id === BUDID) { let b = null; try { b = JSON.parse(fStr(f,"plan")); } catch (e) {} return {kind:"budget", id, upd:fNum(f,"upd"), budget:b && b.meta && b.lines ? b : null}; }
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
-    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), settledAt:fNum(f,"settledAt"), borrow:fNum(f,"borrow"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), raw:fStr(f,"raw"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
+    paidBy:fStr(f,"paidBy"), settledOn:fStr(f,"settledOn"), settledAt:fNum(f,"settledAt"), borrow:fNum(f,"borrow"), pay:fNum(f,"pay"), payAt:fNum(f,"payAt"), addedBy:fStr(f,"addedBy"), modBy:fStr(f,"modBy"), modAt:fNum(f,"modAt"), raw:fStr(f,"raw"), sub:fStr(f,"sub"), copied:!!(f.copied && f.copied.booleanValue), ts:fNum(f,"ts"), upd:fNum(f,"upd")}};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
 

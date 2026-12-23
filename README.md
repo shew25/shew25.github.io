@@ -22,6 +22,8 @@ To go back, upload the old `index.html` and `sw.js` again. Your entries stay.
 * It starts from the shared account amount you typed in, plus or minus what is logged after that. Entries dated before that day don't change it.
 * Theme (Settings): Mint or a shade of pink, and light or dark. Each phone keeps its own.
 * Tapping an entry only shows it. Tap Edit to change it. A change to the amount, date or payer is confirmed, and Undo is offered for 10 seconds after saving or deleting.
+* Paying back any amount: under To pay back, choose "Type an amount". It covers the oldest purchases first, and what is left over counts toward the next ones.
+* Balances (Plan): savings and investments show what is in them and an optional goal. A bill with "Payments left" is a loan and shows what is left. Both move with what you log.
 * Borrowing: "Borrow from shared account" is not spending. It lowers the shared account and comes off what that person is owed until you settle.
 * Cash recon: type what each account really has. The app takes the last count, adds what was logged since, and shows the difference. Adding a missing entry later updates it.
 * Leftover money is not added to the next month's "left to spend". It shows in "Money you have now".
