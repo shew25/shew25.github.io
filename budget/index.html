@@ -158,6 +158,12 @@ details>div{padding-bottom:16px}form details{border:0}
 .subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
 .bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
 .subs [aria-checked=true] .bx{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+/* grocery */
+.sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
+.gi{display:flex;border-bottom:1px solid var(--line)}.gi button{border:0;background:none;padding:0}
+.gt{flex:1;display:flex;align-items:center;gap:14px;min-height:50px;padding:6px 0!important;text-align:left}.gt .m{flex:1;display:grid}.gt .t{font-weight:600;overflow-wrap:anywhere}.gt .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}.gt .q{flex:none;max-width:40%;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ge{width:44px;flex:none;display:grid;place-items:center;color:var(--mute)}.ge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gi.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.gi.done .q{color:var(--mute);font-weight:500}
 .steps{display:flex;gap:6px;margin-bottom:16px}.steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}.steps i.on{background:var(--spent)}
 .foot{position:sticky;bottom:calc(-1*env(safe-area-inset-bottom) - 20px);background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 20px)}
 .foot p{margin:0 0 10px;font-weight:600}
@@ -465,7 +471,7 @@ function importPlan(d){
   saveBudget(); return {added, same, moved};
 }
 
-const TASKP = "_t_";          // to-do records share the collection; they belong to the to-do page
+const LISTREC = /^_[a-z]_/;          // records of the other pages (to-do, grocery) share the collection; the budget leaves them alone
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
 const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, reconDraft:null, look:{color:"mint", mode:"auto"}, budget:emptyBudget()});
@@ -478,7 +484,8 @@ function load(){
   } catch (e) { memoryOnly = true; return freshState(); }
 }
 let S = load();
-if (S.app !== 3) { S.app = 3; S.cursor = ""; for (const k in S.dead) if (k === BUDID || k.startsWith(TASKP)) delete S.dead[k]; }      // first run of this version: read everything once more, since older ones ignored the plan or the to-do list
+if (S.app !== 3) { S.app = 3; S.cursor = ""; for (const k in S.dead) if (k === BUDID) delete S.dead[k]; }      // first run of this version: read everything once more, since older ones ignored the plan or the to-do list
+for (const k in S.dead) if (LISTREC.test(k)) delete S.dead[k];          // an older version took these for deleted entries
 if (!S.cfgUpd && (JSON.stringify(S.items) !== JSON.stringify(DEFAULT_ITEMS) || JSON.stringify(S.people) !== JSON.stringify(DEFAULT_PEOPLE))) S.cfgUpd = Date.now();   // lists customised before sync existed
 function saveLocal(){
   if (DEMO) return;
@@ -1547,7 +1554,7 @@ const fArr = (f, k) => ((f[k] && f[k].arrayValue && f[k].arrayValue.values) || [
 function decodeDoc(doc){
   const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop();
   if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), learned:fStr(f,"learned"), rules:fStr(f,"rules"), upd:fNum(f,"upd")}};
-  if (id.startsWith(TASKP)) { return {kind:"task", id, upd:fNum(f,"upd")}; }
+  if (LISTREC.test(id)) { return {kind:"task", id, upd:fNum(f,"upd")}; }
   if (id === BUDID) { let b = null; try { b = JSON.parse(fStr(f,"plan")); } catch (e) {} return {kind:"budget", id, upd:fNum(f,"upd"), budget:b && b.meta && b.lines ? b : null}; }
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
@@ -1558,7 +1565,8 @@ const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.
 /* Pull everything changed since the last sync. Delivery uses the server's own clock (srv), so phones with wrong clocks still receive each other's entries. */
 async function pull(){
   const got = [];
-  let after = S.cursor ? Date.parse(S.cursor) - 5000 : 0, maxSrv = S.cursor ? Date.parse(S.cursor) : 0;
+  const seen = S.cursor ? Date.parse(S.cursor) : 0;
+  let after = !seen ? 0 : Date.now() - seen < 120000 ? seen - 5000 : seen + 1, maxSrv = S.cursor ? Date.parse(S.cursor) : 0;
   for (let page = 0; page < 40; page++) {
     const q = {from:[{collectionId:COLL}], orderBy:[{field:{fieldPath:"srv"},direction:"ASCENDING"}], limit:500};
     if (after) q.where = {fieldFilter:{field:{fieldPath:"srv"},op:"GREATER_THAN",value:{timestampValue:new Date(after).toISOString()}}};
@@ -1584,7 +1592,7 @@ async function pushLocal(){
     if (S.pushed[e.id] !== (e.upd || 0)) add(e.id, entryFields(Object.assign({}, e, {upd: e.upd || 0})), e.upd || 0);
   }
   for (const [id, upd] of Object.entries(S.dead)) {
-    if (id === BUDID || id.startsWith(TASKP)) continue;
+    if (id === BUDID || LISTREC.test(id)) continue;
     const e = byId.get(id);
     if (e && (e.upd || 0) > upd) continue;
     if (S.pushed[id] !== upd) add(id, tombFields(id, upd), upd);

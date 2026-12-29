@@ -158,6 +158,12 @@ details>div{padding-bottom:16px}form details{border:0}
 .subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
 .bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
 .subs [aria-checked=true] .bx{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+/* grocery */
+.sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
+.gi{display:flex;border-bottom:1px solid var(--line)}.gi button{border:0;background:none;padding:0}
+.gt{flex:1;display:flex;align-items:center;gap:14px;min-height:50px;padding:6px 0!important;text-align:left}.gt .m{flex:1;display:grid}.gt .t{font-weight:600;overflow-wrap:anywhere}.gt .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}.gt .q{flex:none;max-width:40%;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ge{width:44px;flex:none;display:grid;place-items:center;color:var(--mute)}.ge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gi.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.gi.done .q{color:var(--mute);font-weight:500}
 .steps{display:flex;gap:6px;margin-bottom:16px}.steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}.steps i.on{background:var(--spent)}
 .foot{position:sticky;bottom:calc(-1*env(safe-area-inset-bottom) - 20px);background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 20px)}
 .foot p{margin:0 0 10px;font-weight:600}
@@ -205,18 +211,12 @@ const shortDay = iso => toDate(iso).toLocaleDateString("en-PH", {day:"numeric", 
 // one text for equal contents, whatever order the keys are in
 const canon = o => o && typeof o === "object" ? Array.isArray(o) ? "[" + o.map(canon) + "]" : "{" + Object.keys(o).sort().map(k => k + ":" + canon(o[k])) + "}" : JSON.stringify(o);
 
-/* ---------- to-do list ----------
-   S.tasks = {id: {id, title, date, time, who ("" = anyone, "*" = everyone, or a name), cat, pri: high|normal|low, rep: ""|daily|weekly|monthly,
-              note, items: [{t, x, u}], done, doneAt, ord, upd, del}}
-   Each task syncs on its own. u and doneAt are when a tick changed, so two phones ticking the same shopping list both count. */
-const TASKP = "_t_";
-const CATS = ["Home","Errands","Shopping","Party","Money","Work","Rest","Other"], PRI = {high:0, normal:1, low:2}, REP = {daily:"Every day", weekly:"Every week", monthly:"Every month"};
+/* ---------- shared lists (to-do, grocery) ----------
+   S.tasks holds one record per task or product. Each syncs on its own; a tick keeps its own time (doneAt, or u for a checklist line), so two phones ticking at once both count. */
 const tasks = () => Object.values(S.tasks).filter(t => !t.del);
 const byOrd = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
 const taskSig = t => canon(Object.assign({}, t, {upd:0}));
 const topOrd = () => tasks().reduce((m, t) => Math.max(m, t.ord || 0), 0) + 1;
-const nextRepeat = (iso, rep, first) => rep === "daily" ? addDays(iso, 1) : rep === "weekly" ? addDays(iso, 7) : dayInMonth(iso, 1, Number((first || iso).slice(8)));
-const whoText = w => w === "*" ? S.people.join(" and ") : w;
 function mergeTask(a, b){
   if (!a || !b) return a || b;
   const [n, o] = (b.upd || 0) > (a.upd || 0) ? [b, a] : [a, b], r = Object.assign({}, n);
@@ -249,6 +249,15 @@ function changeTasks(list, msg){              // [[id, new task or null]], with 
   list.forEach(([id, v]) => putTask(id, v)); save(); render();
   if (msg) toast(msg, "Undo", () => { before.forEach(([id, v]) => putTask(id, v)); save(); render(); toast("Undone"); });
 }
+const short = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
+/* ---------- to-do list ----------
+   S.tasks = {id: {id, title, date, time, who ("" = anyone, "*" = everyone, or a name), cat, pri: high|normal|low, rep: ""|daily|weekly|monthly,
+              note, items: [{t, x, u}], done, doneAt, ord, upd, del}}
+   Each task syncs on its own. u and doneAt are when a tick changed, so two phones ticking the same shopping list both count. */
+const TASKP = "_t_";
+const CATS = ["Home","Errands","Shopping","Party","Money","Work","Rest","Other"], PRI = {high:0, normal:1, low:2}, REP = {daily:"Every day", weekly:"Every week", monthly:"Every month"};
+const nextRepeat = (iso, rep, first) => rep === "daily" ? addDays(iso, 1) : rep === "weekly" ? addDays(iso, 7) : dayInMonth(iso, 1, Number((first || iso).slice(8)));
+const whoText = w => w === "*" ? S.people.join(" and ") : w;
 function setDone(t, x, items){
   const out = [[t.id, Object.assign({}, t, {done:x}, items ? {items} : {})]];
   if (t.rep) {                                // a repeating task leaves a fresh copy on its next day; the id is the same on both phones, so there's only ever one
@@ -258,7 +267,7 @@ function setDone(t, x, items){
   }
   changeTasks(out, x ? "Done: " + short(t.title) : "Back on the list");
 }
-const short = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
+
 
 /* a list brought in from a file: {todo:1, tasks:[...]}. Ones already here, or deleted here, are left as they are. */
 // A file saved here with "Save a copy" (copy:1) also brings back tasks that were deleted since.
@@ -380,7 +389,7 @@ function openTask(t){
 }
 
 /* ---------- storage: the list has its own place on the phone, apart from the budget ---------- */
-const TKEY = "home-todo-v1";
+const TKEY = TASKP === "_g_" ? "home-grocery-v1" : "home-todo-v1";
 let memoryOnly = false;
 const freshState = () => ({v:1, tasks:{}, pushed:{}, cursor:"", people:[], peopleUpd:0, todoSort:"order", look:null});
 function load(){
@@ -400,7 +409,7 @@ function save(){ saveLocal(); scheduleSync(); }
   if (!b) return;
   if (Array.isArray(b.people) && b.people.length && (b.cfgUpd || 0) >= S.peopleUpd) { S.people = b.people; S.peopleUpd = b.cfgUpd || 0; }
   S.look = b.look || null;
-  for (const t of Object.values(b.tasks || {})) {
+  if (TASKP === "_t_") for (const t of Object.values(b.tasks || {})) {
     const l = S.tasks[t.id], x = mergeTask(l, t);
     if (l && taskSig(x) !== taskSig(l) && x.upd <= l.upd) x.upd = Math.max(Date.now(), l.upd + 1);
     S.tasks[t.id] = x;
@@ -491,7 +500,7 @@ function render(){
   sync.pendingRender = false;
   const y = scrollY, openD = [...document.querySelectorAll("#app details[open]>summary")].map(s => s.textContent);
   document.getElementById("app").replaceChildren(...[...todoView(),
-    memoryOnly && !DEMO ? h("div",{class:"wrap"}, h("p",{class:"note"},"This browser isn't saving anything (private mode, or storage is blocked). Tasks disappear when you close the page.")) : null].flat().filter(Boolean));
+    memoryOnly && !DEMO ? h("div",{class:"wrap"}, h("p",{class:"note"},"This browser isn't saving anything (private mode, or storage is blocked). Changes disappear when you close the page.")) : null].flat().filter(Boolean));
   document.querySelectorAll("#app details>summary").forEach(s => { if (openD.includes(s.textContent)) s.parentElement.open = true; });
   scrollTo(0, y);
 }
@@ -576,7 +585,7 @@ async function api(path, body){
     return r.json();
   }
 }
-/* Tasks sit in the same Firestore collection as the budget, one record each (id starts with _t_), so the rules stay the same.
+/* Tasks and groceries sit in the same Firestore collection as the budget, one record each (ids start with _t_ or _g_), so the rules stay the same.
    They are marked as deleted, so a phone still running an older version skips them. */
 const sv = v => ({stringValue: String(v || "")}), iv = v => ({integerValue: String(Math.trunc(v || 0))});
 const taskFields = t => ({id:sv(TASKP + t.id), upd:iv(t.upd), deleted:{booleanValue:true}, task:sv(JSON.stringify(t))});
@@ -592,7 +601,8 @@ const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.
 /* Pull everything changed since the last sync. Delivery uses the server's own clock (srv), so phones with wrong clocks still receive each other's entries. */
 async function pull(){
   const got = [];
-  let after = S.cursor ? Date.parse(S.cursor) - 5000 : 0, maxSrv = S.cursor ? Date.parse(S.cursor) : 0;
+  const seen = S.cursor ? Date.parse(S.cursor) : 0;
+  let after = !seen ? 0 : Date.now() - seen < 120000 ? seen - 5000 : seen + 1, maxSrv = S.cursor ? Date.parse(S.cursor) : 0;
   for (let page = 0; page < 40; page++) {
     const q = {from:[{collectionId:COLL}], orderBy:[{field:{fieldPath:"srv"},direction:"ASCENDING"}], limit:500};
     if (after) q.where = {fieldFilter:{field:{fieldPath:"srv"},op:"GREATER_THAN",value:{timestampValue:new Date(after).toISOString()}}};
@@ -613,7 +623,7 @@ async function syncNow(){
   try {
     const got = [];
     for (const d of await pull()) {
-      if (d.kind === "task") { S.pushed[d.id] = d.upd; if (d.task) got.push(d.task); }
+      if (d.kind === "task") { S.pushed[d.id] = d.upd; if (d.task) got.push(d.task); else if (S.tasks[d.id.slice(TASKP.length)]) S.pushed[d.id] = 0; }      // blank on the server: send ours again
       else if (d.kind === "cfg" && d.people.length && d.upd > S.peopleUpd) { S.people = d.people; S.peopleUpd = d.upd; changed = true; }
     }
     if (applyTasks(got)) changed = true;

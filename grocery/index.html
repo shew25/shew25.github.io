@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grocery checklist</title>
+<meta name="theme-color" content="#b8f5d0" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0e3a26" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Home">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<script src="../config.js"></script>
+<style>
+@font-face{font-family:"Space Grotesk";src:url(../fonts/space-grotesk-ext.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:"Space Grotesk";src:url(../fonts/space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
+:root{color-scheme:light;--bg:#fff;--ink:#0c0f0d;--mute:#59615c;--line:#dfe3e0;--soft:#f3f5f3;--field:#b8f5d0;--fieldink:#0c0f0d;--fieldmute:#23513a;--track:#8fdcb0;
+  --btn:#0c0f0d;--btnink:#fff;--good:#0a7040;--bad:#b3261e;--spent:#177a4b;--fspent:#177a4b;--aside:#fff;--shade:rgba(0,0,0,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--fspent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--fspent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+h1,h2,h3,.num,.hero b{font-family:"Space Grotesk",-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:22px;margin:0;line-height:1.2}
+h2{font-size:20px;margin:0;line-height:1.2}
+h3{font-size:20px;margin:0 0 12px;line-height:1.2}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+section.s{padding-top:26px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.sh span{color:var(--mute);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--spent);outline-offset:2px}
+/* hero */
+.hero{--spent:var(--fspent);background:var(--field);color:var(--fieldink);padding:calc(env(safe-area-inset-top) + 14px) 0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.pn{display:flex;align-items:center;gap:2px;margin:10px 0 0 -10px;font-weight:600}
+.pn button{width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1}
+.hero p{margin:6px 0 0;color:var(--fieldmute);font-size:15px}
+.hero b.big{display:block;font-size:clamp(40px,13vw,64px);line-height:1.02;letter-spacing:-.03em;font-weight:700;margin-top:2px;white-space:nowrap}
+.hero .per{font-size:17px;color:var(--fieldink);font-weight:600;margin-top:8px}
+.flow{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--track);margin-top:18px}
+.flow i{display:block}
+.flow .f1{background:var(--fieldink)}.flow .f2{background:var(--spent)}.flow .f3{background:var(--aside)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin-top:8px;font-size:13px;color:var(--fieldmute)}
+.legend strong{display:block;color:var(--fieldink);font-size:15px;font-variant-numeric:tabular-nums}
+.legend div::before{content:"";display:block;width:18px;height:4px;border-radius:2px;background:var(--c);margin-bottom:4px}
+.sync{display:block;border:0;background:none;color:var(--fieldmute);font-size:13px;padding:2px 0;text-align:left;min-height:24px}
+.have{font-size:16px;color:var(--fieldink);text-decoration:underline;text-underline-offset:3px;min-height:44px;margin-bottom:-12px}
+.sync.bad{color:var(--fieldink);font-weight:600;text-decoration:underline}
+/* rows */
+.r{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;min-height:60px}
+.r .m{flex:1}.r .t{font-weight:600;overflow-wrap:anywhere}.r .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.r .a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.r .a small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.r.done .t,.r.done .a{color:var(--mute);font-weight:500}
+.ck{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-size:15px;line-height:1}
+.done .ck{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+.bad{color:var(--bad)!important}.good{color:var(--good)!important}
+.bar{height:10px;border-radius:5px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;background:var(--spent)}.bar i.over{background:var(--bad)}
+.day{font-family:"Space Grotesk",-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;font-weight:700;color:var(--fieldink);background:var(--field);border-radius:10px;padding:9px 12px;margin:22px 0 2px}
+/* forms */
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:10px;padding:10px 12px;min-height:48px}
+textarea{min-height:120px;resize:vertical}.notes{min-height:48px;height:48px}
+.amount{font-family:"Space Grotesk",sans-serif;font-size:32px;font-weight:700;min-height:64px}
+.chk{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;font-size:15px}
+.chk input{width:22px;min-height:22px;height:22px;flex:none;margin:0;accent-color:var(--spent)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:48px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
+select{-webkit-appearance:none;appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;margin-bottom:12px;border:1px solid var(--mute);border-radius:10px;overflow:hidden}
+.seg button{min-height:46px;border:0;background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chips button{border:1px solid var(--mute);background:none;border-radius:999px;padding:0 14px;min-height:44px;font-size:15px}
+.chips.sm{gap:6px;margin-top:-4px}.chips.sm button{min-height:36px;padding:0 11px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:0;background:var(--btn);color:var(--btnink);font-weight:700;padding:6px 16px;text-align:center}
+.btn.sec{background:none;color:var(--ink);border:1px solid var(--mute);font-weight:600}
+.btn.danger{background:none;color:var(--bad);border:1px solid var(--bad);font-weight:600}
+.btn:disabled{opacity:.45}.btn+.btn{margin-top:10px}
+.link{border:0;background:none;padding:0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.muted{color:var(--mute);font-size:14px}
+.err{color:var(--bad);font-size:14px;margin:0 0 8px}.err:empty{display:none}
+details{border-bottom:1px solid var(--line)}summary{padding:14px 0;font-weight:600;cursor:pointer;min-height:50px}
+details>div{padding-bottom:16px}form details{border:0}
+.quick{display:flex;gap:8px;margin-top:16px}
+.quick input{background:var(--bg);border-color:var(--fieldink);flex:1}
+.quick .btn{width:auto;margin:0;background:var(--fieldink);color:var(--field)}
+.quick .mic{width:50px;flex:none;padding:0;background:none;color:var(--fieldink);border:1px solid var(--fieldink)}
+.quick .mic[aria-pressed=true]{background:var(--fieldink);color:var(--field)}
+.hero .err{color:var(--fieldink);margin:8px 0 0;font-weight:600}
+.overlay{position:fixed;inset:0;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet:focus{outline:none}
+.shh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.shh h3{margin:0}
+.x{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--soft);font-size:22px;line-height:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;width:max-content;max-width:90vw;text-align:center}
+.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;margin:-10px -6px -10px 8px;padding:0 8px}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:20px;padding:18px 28px;z-index:30;text-align:center;pointer-events:none;width:max-content;max-width:80vw}
+.pop .tick{font-size:34px;line-height:1}.pop b{display:block;font-size:18px;margin-top:6px}.pop span{display:block;font-size:15px;overflow-wrap:anywhere}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar>div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.tabbar button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;min-height:64px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabbar button[aria-current=page]{color:var(--ink)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .plus{width:54px;height:54px;min-height:54px;border-radius:50%;background:var(--btn);color:var(--btnink);justify-self:center}
+.proj{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.proj .bar{height:18px;margin:0;background:none;box-shadow:none;border-radius:4px}
+.empty{color:var(--mute);padding:20px 0}
+.lr{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.2em) 44px;gap:8px}
+.lr .w{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}.lr .w select{width:auto;min-height:44px}
+.lr .x{align-self:center;background:none}
+.shades{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.shades button{background:none;border:1px solid var(--line);border-radius:12px;padding:10px 6px;min-height:84px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.shades i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.shades button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+.kv{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv div{white-space:pre-line;overflow-wrap:anywhere}
+.chg{display:block;margin-bottom:8px}.chg s{color:var(--mute)}
+/* the way back to the homepage */
+.apps{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 14px 0 11px;border-radius:22px;border:1px solid var(--fieldink);color:var(--fieldink);font-size:14px;font-weight:600;text-decoration:none}
+.apps svg,.door1 svg,.fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* homepage */
+.door{padding-top:calc(env(safe-area-inset-top) + 34px);padding-bottom:34px}.door h1{font-size:clamp(30px,9vw,44px);line-height:1.08;letter-spacing:-.02em;margin-top:4px;overflow-wrap:anywhere}
+.doors{display:grid;gap:12px;padding:20px 0 6px}
+.door1{display:flex;align-items:center;gap:16px;min-height:116px;padding:18px 16px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none}
+.door1:active{background:var(--soft)}.door1 .m{flex:1;display:grid;gap:2px}.door1 strong{font-family:"Space Grotesk",sans-serif;font-size:23px;line-height:1.2}
+.door1 .l1{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}.door1 .l2{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}.door1>svg{color:var(--mute)}
+.door1 .ic{width:58px;height:58px;flex:none;border-radius:17px;background:var(--field);color:var(--fieldink);display:grid;place-items:center}.door1 .ic svg{width:28px;height:28px}
+/* to-do */
+.slim{padding:calc(env(safe-area-inset-top) + 6px) 0 12px}.slim h1{font-size:20px;line-height:1.15}.slim .sync{min-height:18px;padding:0;line-height:1.3}.slim .apps{min-height:40px}
+.tally{display:flex;align-items:baseline;gap:8px;margin-top:4px;font-size:14px;color:var(--fieldmute);white-space:nowrap}.tally b{font-size:20px;line-height:1.3;color:var(--fieldink)}.tally .ny{margin-left:auto}
+.slim .flow{height:6px;border-radius:3px;margin-top:5px}.slim .quick{margin-top:10px}.slim .quick input,.slim .quick .btn{min-height:46px;padding-top:8px;padding-bottom:8px}
+@media (max-width:359px){.tally .ny{display:none}}
+.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:5;width:58px;height:58px;border:0;border-radius:50%;background:var(--btn);color:var(--btnink);display:grid;place-items:center;box-shadow:0 3px 12px rgba(0,0,0,.25)}.fab svg{width:26px;height:26px}
+.dayrow{display:flex;gap:8px;padding:10px 0 2px}.days{flex:1;display:flex;gap:8px;overflow-x:auto;margin-left:-16px;padding-left:16px;scrollbar-width:none;overscroll-behavior-x:contain}.days::-webkit-scrollbar{display:none}
+.dayrow button{flex:none;width:58px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:5px 5px 7px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute);line-height:1.2}
+.dayrow b{font-family:"Space Grotesk",sans-serif;font-size:18px;color:var(--ink);line-height:1.15}
+.dayrow i{display:block;width:34px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.dayrow i.no{visibility:hidden}.dayrow u{display:block;height:100%;background:var(--spent)}
+.dayrow button[aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnink)}.dayrow [aria-pressed=true] b{color:var(--btnink)}.dayrow [aria-pressed=true] i{background:color-mix(in srgb,var(--btnink) 35%,transparent)}.dayrow [aria-pressed=true] u{background:var(--btnink)}
+.dayrow>button b{font-size:15px;line-height:1.38}
+.late{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:4px 14px}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr);border-bottom:1px solid var(--line);padding:6px 0}
+.task button{border:0;background:none;padding:0;text-align:left}
+.tk{min-height:48px;display:flex;align-items:center}.to{min-height:48px;padding:8px 0!important}
+.to .t{font-weight:600;overflow-wrap:anywhere}.to .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}
+.task.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}
+.subs{grid-column:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
+.subs button{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere;font-size:15px;line-height:1.25}
+.subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
+.bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
+.subs [aria-checked=true] .bx{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+/* grocery */
+.sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
+.gi{display:flex;border-bottom:1px solid var(--line)}.gi button{border:0;background:none;padding:0}
+.gt{flex:1;display:flex;align-items:center;gap:14px;min-height:50px;padding:6px 0!important;text-align:left}.gt .m{flex:1;display:grid}.gt .t{font-weight:600;overflow-wrap:anywhere}.gt .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}.gt .q{flex:none;max-width:40%;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ge{width:44px;flex:none;display:grid;place-items:center;color:var(--mute)}.ge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gi.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.gi.done .q{color:var(--mute);font-weight:500}
+.steps{display:flex;gap:6px;margin-bottom:16px}.steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}.steps i.on{background:var(--spent)}
+.foot{position:sticky;bottom:calc(-1*env(safe-area-inset-bottom) - 20px);background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 20px)}
+.foot p{margin:0 0 10px;font-weight:600}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){.bar i,.flow i{transition:width .35s ease-out}.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* ---------- tiny helpers ---------- */
+const DEMO = !!window.BUDGET_DEMO;
+const KEY = "budget-log-v1";              // same key as before, so entries already on a phone carry over
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs || {})) {
+    if (k.startsWith("aria-") && typeof v === "boolean") { e.setAttribute(k, String(v)); continue; }
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const pad = n => String(n).padStart(2,"0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const money = c => nf.format(Math.abs(c)/100);
+const cleanText = s => String(s || "").replace(/[\t\r\n]+/g," ").trim();
+// Notes may span lines; only tabs are flattened, and blank edges removed
+const normText = s => String(s || "").replace(/\r\n?/g,"\n").replace(/\t+/g," ").replace(/[ ]*\n[ ]*/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+const oneLine = s => normText(s).replace(/\n+/g," / ");
+/* dates */
+const toDate = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (iso, n) => { const d = toDate(iso); d.setDate(d.getDate() + n); return localISO(d); };
+const diffDays = (a, b) => { const u = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((u(b) - u(a)) / 864e5); };
+function dayInMonth(iso, shift, day){        // the given day, `shift` months from iso's month, never past the month's end
+  const d = toDate(iso), y = d.getFullYear(), m = d.getMonth() + shift;
+  return localISO(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate())));
+}
+const shortDay = iso => toDate(iso).toLocaleDateString("en-PH", {day:"numeric", month:"short"});
+// one text for equal contents, whatever order the keys are in
+const canon = o => o && typeof o === "object" ? Array.isArray(o) ? "[" + o.map(canon) + "]" : "{" + Object.keys(o).sort().map(k => k + ":" + canon(o[k])) + "}" : JSON.stringify(o);
+
+/* ---------- shared lists (to-do, grocery) ----------
+   S.tasks holds one record per task or product. Each syncs on its own; a tick keeps its own time (doneAt, or u for a checklist line), so two phones ticking at once both count. */
+const tasks = () => Object.values(S.tasks).filter(t => !t.del);
+const byOrd = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
+const taskSig = t => canon(Object.assign({}, t, {upd:0}));
+const topOrd = () => tasks().reduce((m, t) => Math.max(m, t.ord || 0), 0) + 1;
+function mergeTask(a, b){
+  if (!a || !b) return a || b;
+  const [n, o] = (b.upd || 0) > (a.upd || 0) ? [b, a] : [a, b], r = Object.assign({}, n);
+  if (n.del || o.del) return r;
+  if ((o.doneAt || 0) > (n.doneAt || 0)) { r.done = o.done; r.doneAt = o.doneAt; }
+  r.items = (n.items || []).map(i => { const j = (o.items || []).find(x => x.t === i.t); return j && (j.u || 0) > (i.u || 0) ? Object.assign({}, i, {x:j.x, u:j.u}) : i; });
+  return r;
+}
+function applyTasks(list){                    // from the other phone; true when something here changed
+  let changed = false;
+  for (const r of list) {
+    const l = S.tasks[r.id], x = mergeTask(l, r);
+    if (!l || taskSig(x) !== taskSig(l)) changed = true;
+    if (taskSig(x) !== taskSig(r) && x.upd <= r.upd) x.upd = Math.max(Date.now(), r.upd + 1);      // the mix of both has to go back out
+    S.tasks[r.id] = x;
+  }
+  return changed;
+}
+function putTask(id, v){                      // v = null deletes
+  const cur = S.tasks[id] || {}, now = Date.now(), t = v ? Object.assign({}, v, {id}) : {id, del:true};
+  t.upd = Math.max(now, (cur.upd || 0) + 1);
+  if (v) {
+    delete t.del; t.doneAt = !!cur.done !== !!t.done ? now : t.doneAt || 0;
+    t.items = (t.items || []).map(i => { const c = (cur.items || []).find(x => x.t === i.t); return c && !!c.x !== !!i.x ? Object.assign({}, i, {u:now}) : i; });
+  }
+  S.tasks[id] = t;
+}
+function changeTasks(list, msg){              // [[id, new task or null]], with Undo
+  const before = list.map(([id]) => [id, S.tasks[id] && !S.tasks[id].del ? S.tasks[id] : null]);
+  list.forEach(([id, v]) => putTask(id, v)); save(); render();
+  if (msg) toast(msg, "Undo", () => { before.forEach(([id, v]) => putTask(id, v)); save(); render(); toast("Undone"); });
+}
+const short = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
+/* ---------- grocery checklist ----------
+   One record per product, kept after it's bought so it can be added again with a tap:
+   S.tasks = {id: {id, name, qty, note, cat, on (on the list), done (in the cart), doneAt, n (times bought), last (day last bought), ord, upd, del}}
+   The id comes from the name, so two phones adding "Milk" at the same time make one Milk. */
+const TASKP = "_g_";
+const SECTIONS = ["Fruits and vegetables","Meat and fish","Eggs and dairy","Rice and bread","Cooking needs","Canned and instant","Snacks and drinks","Frozen","Baby","Personal care","Cleaning and home","Other"];
+/* which part of the store a word belongs to, English or Filipino. The first match wins, so mixed names ("tomato sauce", "corned beef") come before plain ones. */
+const GUESS = [
+  ["Fruits and vegetables", "eggplant|watermelon|strawberr|bell pepper|sweet potato|green chil"],
+  ["Baby", "diaper|huggies|pampers|baby|infant"],
+  ["Frozen", "frozen|ice cream|nugget|hot ?dog|tocino|longgani|siomai|french fries|bacon|ham\\b|tapa\\b"],
+  ["Canned and instant", "corned|tuna|sardin|spam|luncheon|canned|de lata|lucky me|pancit|instant|noodle|meat ?loaf|beef loaf|century|555|argentina"],
+  ["Cleaning and home", "dish|joy\\b|detergent|tide|ariel|surf|downy|fabric|bleach|zonrox|laundry|panlaba|sponge|garbage|trash|tissue|toilet|paper ?(towel|plate|cup)|plastic|straw|foil|cling|candle|batter(y|ies)|domex|lysol|ampao|insect|baygon"],
+  ["Snacks and drinks", "chips|cracker|biscuit|cookie|chocolate|cand(y|ies)|coke|cola|soda|soft ?drink|sprite|royal|juice|coffee|kape|creamer|milo|tea\\b|water\\b|tubig|beer|wine|snack|mamon|cake|nuts|piattos|nova|skyflakes|oreo|popcorn"],
+  ["Cooking needs", "oil\\b|mantika|soy|toyo|suka\\b|vinegar|patis|fish sauce|sauce|salt\\b|asin\\b|sugar|asukal|black pepper|paminta|ketchup|catsup|season|magic sarap|knorr|cubes?\\b|mix\\b|gata\\b|coconut milk|flour|harina|cornstarch|bread ?crumbs|condensed|evap|all.purpose cream|mayo|pasta|spaghetti|macaroni|peanut butter|jam\\b|honey|vetsin|bagoong|curry"],
+  ["Personal care", "shampoo|conditioner|soap|sabon|tooth|colgate|deo|lotion|napkin|pads\\b|cotton|razor|alcohol|mouthwash|facial|face|wipes|vitamin|sunblock|perfume"],
+  ["Rice and bread", "rice\\b|bigas|bread|tinapay|pan ?de ?sal|loaf|oat|cereal|tortilla|buns?\\b"],
+  ["Meat and fish", "chicken|manok|pork|baboy|beef|baka|fish|isda|bangus|tilapia|galunggong|shrimp|hipon|squid|pusit|crab|alimasag|liempo|giniling|ground|meat|karne|salmon|tahong|dory"],
+  ["Fruits and vegetables", "onion|sibuyas|garlic|bawang|ginger|luya|tomato|kamatis|potato|patatas|carrot|cabbage|repolyo|pechay|kangkong|sitaw|talong|ampalaya|okra|kalabasa|squash|sayote|lettuce|cucumber|pipino|corn|mais\\b|malunggay|gulay|vegetable|fruit|prutas|apple|banana|saging|mango|mangga|orange|grape|ubas|pakwan|melon|pineapple|pinya|papaya|calamansi|kalamansi|lemon|avocado|sili|chil[li]|pepper|monggo|tofu|tokwa|mushroom|labanos|upo\\b|broccoli"],
+  ["Eggs and dairy", "egg|itlog|milk|gatas|cheese|keso|butter|yogurt|yakult|cream"]
+].map(([s, w]) => [s, new RegExp("\\b(" + w + ")", "i")]);
+const COMMON = ["Rice","Eggs","Milk","Bread","Chicken","Pork","Fish","Onion","Garlic","Tomato","Potato","Banana","Cooking oil","Soy sauce","Vinegar","Salt","Sugar","Coffee","Water","Noodles","Toilet paper","Dish soap","Detergent","Shampoo"];
+const sectionOf = name => (GUESS.find(([, r]) => r.test(name)) || ["Other"])[0];
+const nameKey = s => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/(.{2})s$/, "$1").slice(0, 60);
+const findItem = name => { const k = nameKey(name); return k ? tasks().find(t => nameKey(t.name) === k) : tasks().find(t => t.name === name); };
+const onList = () => tasks().filter(t => t.on);
+
+/* "2 kg rice", "rice 5kg", "eggs x12", "milk" -> a name and how much */
+const UNIT = "kgs?|kilos?|g|grams?|l|li?ters?|litros?|ml|pcs?|pieces?|packs?|cans?|bottles?|box(?:es)?|dozen|trays?|bags?|sachets?|rolls?|bundles?|tali|sacks?|cavans?|gallons?", NUM = "\\d+(?:[.,/]\\d+)?";
+const tidyUnit = (n, u) => n + (u ? " " + u.toLowerCase().replace(/^kilos?$|^kgs$/, "kg") : "");
+function readItem(text){
+  const s = cleanText(text.replace(/^\s*(?:[-•*✓☑☐]\s*)+/, "").replace(/^\s*\d+[.)]\s+/, "")); if (!s) return null;
+  let m = s.match(new RegExp(`^(${NUM})\\s*(${UNIT})\\b\\.?\\s+(?:of\\s+)?(.+)$`, "i")), name = s, qty = "";
+  if (m) { qty = tidyUnit(m[1], m[2]); name = m[3]; }
+  else if ((m = s.match(/^(\d{1,2})\s*x?\s+(?!in\b)(.*[a-z].*)$/i))) { qty = m[1]; name = m[2]; }
+  else if ((m = s.match(new RegExp(`^(.*[a-z].*?)[\\s(]+(${NUM})\\s*(${UNIT})\\)?$`, "i")))) { qty = tidyUnit(m[2], m[3]); name = m[1]; }
+  else if ((m = s.match(/^(.*[a-z].*?)[\s(]+x\s?(\d{1,3})\)?$/i) || s.match(/^(.*[a-z].*?)[\s(]+(\d{1,2})\)?$/i))) { qty = m[2]; name = m[1]; }
+  name = name.trim(); return {name: name.charAt(0).toUpperCase() + name.slice(1), qty};
+}
+function addItems(text){
+  const got = text.split(/[\n;]+|,(?!\d{3}\b)/).map(readItem).filter(Boolean), out = new Map(); let o = topOrd(), had = 0;
+  for (const {name, qty} of got) {
+    const k = nameKey(name), cur = findItem(name), id = cur ? cur.id : k && !(S.tasks[k] && !S.tasks[k].del) ? k : uid(), was = out.get(id) || cur;
+    if (was && was.on && !was.done && !qty) { had++; continue; }
+    out.set(id, Object.assign({name, note:"", cat:sectionOf(name), n:0, last:""}, was, {qty:qty || (was && was.qty) || "", on:true, done:false, ord:was && was.on ? was.ord : o++}));
+  }
+  if (!out.size) { if (had) toast(had === 1 ? `${got[0].name} is already on the list` : "Those are already on the list"); return; }
+  changeTasks([...out], out.size === 1 ? `Added ${short([...out.values()][0].name)}` : `Added ${out.size} items`);
+}
+function tick(t){ changeTasks([[t.id, Object.assign({}, t, {done:!t.done})]]); }
+function doneShopping(){
+  const l = onList().filter(t => t.done), today = localISO();
+  changeTasks(l.map(t => [t.id, Object.assign({}, t, {on:false, done:false, n:(t.n || 0) + 1, last:today})]), `${l.length} item${l.length === 1 ? "" : "s"} bought. You'll find ${l.length === 1 ? "it" : "them"} under Buy again.`);
+}
+
+/* ---------- grocery screen ---------- */
+const gro = {cartOpen:true};
+function itemRow(t){
+  return h("div",{class:"gi" + (t.done ? " done" : "")},
+    h("button",{class:"gt",type:"button",role:"checkbox","aria-checked":!!t.done,onclick:() => tick(t)}, h("span",{class:"ck","aria-hidden":"true"}, t.done ? "✓" : ""), h("span",{class:"m"}, h("span",{class:"t"},t.name), t.note ? h("span",{class:"d"},t.note) : null), t.qty ? h("span",{class:"q"},t.qty) : null),
+    h("button",{class:"ge",type:"button","aria-label":"Edit " + t.name,onclick:() => openItem(t)}, svg("M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4")));
+}
+function groceryView(){
+  const all = tasks(), list = onList().sort(byOrd), left = list.filter(t => !t.done), cart = list.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const add = h("input",{"aria-label":"Add items",placeholder:"Add: milk, 2 kg rice, eggs",autocomplete:"off",maxlength:"600",enterkeyhint:"done",
+    onpaste:ev => { const t = (ev.clipboardData && ev.clipboardData.getData("text")) || ""; if (!/\n/.test(t.trim())) return; ev.preventDefault(); add.value = [add.value.trim(), ...t.split(/\n+/).map(x => x.trim()).filter(Boolean)].filter(Boolean).join(", "); }});
+  const quick = h("form",{class:"quick",onsubmit:ev => { ev.preventDefault(); const v = add.value; if (!v.trim()) return; add.value = ""; addItems(v); const i = document.querySelector(".quick input"); if (i) i.focus({preventScroll:true}); }}, add, h("button",{class:"btn",type:"submit"},"Add"));
+  const chips = names => h("div",{class:"chips"}, names.map(n => h("button",{type:"button",onclick:() => addItems(n)}, "+ " + n)));
+  const again = all.filter(t => !t.on && t.n).sort((a, b) => b.n - a.n || (a.last < b.last ? 1 : -1)).slice(0, 40), known = new Set([...list, ...again].map(t => nameKey(t.name))), common = COMMON.filter(n => !known.has(nameKey(n)));
+  const pick = (title, names, open) => { if (!names.length) return null; const d = h("details",{}, h("summary",{},title), chips(names)); d.open = open; return d; };
+  return [h("div",{class:"hero slim"}, h("div",{class:"wrap"}, header("Grocery checklist"),
+      h("div",{class:"tally"}, h("b",{}, left.length ? `${left.length} to buy` : cart.length ? "All in the cart" : "Nothing to buy"), cart.length ? h("span",{},`${cart.length} of ${list.length} in the cart`) : null),
+      list.length ? h("div",{class:"flow"}, h("i",{class:"f2",style:`width:${cart.length / list.length * 100}%`})) : null, quick)),
+    h("div",{class:"wrap"},
+      SECTIONS.flatMap(s => { const l = left.filter(t => (SECTIONS.includes(t.cat) ? t.cat : "Other") === s); return l.length ? [h("h3",{class:"sec"},s), ...l.map(itemRow)] : []; }),
+      !list.length ? h("p",{class:"empty"},"Your list is empty. Type what you need above, or tap an item below.") : null,
+      cart.length ? [(() => { const d = h("details",{ontoggle:() => { gro.cartOpen = d.open; },style:"margin-top:14px"}, h("summary",{},`In the cart (${cart.length})`), h("div",{}, cart.map(itemRow))); d.open = gro.cartOpen; return d; })(),
+        h("button",{class:"btn",type:"button",style:"margin:14px 0",onclick:doneShopping},"Done shopping"), left.length ? h("p",{class:"muted",style:"margin-top:0"},`Clears the cart. The ${left.length} you didn't get stay${left.length === 1 ? "s" : ""} on the list.`) : null] : null,
+      pick("Buy again", again.map(t => t.name), !list.length), pick("Common items", common, !list.length && !again.length),
+      list.length ? h("button",{class:"link",type:"button",onclick:copyItems},"Copy this list") : null)];
+}
+async function copyItems(){
+  const list = onList().filter(t => !t.done).sort(byOrd), text = "Grocery checklist\n" + SECTIONS.map(s => { const l = list.filter(t => (SECTIONS.includes(t.cat) ? t.cat : "Other") === s); return l.length ? `\n${s}\n` + l.map(t => `- ${t.name}${t.qty ? " " + t.qty : ""}${t.note ? ` (${t.note})` : ""}`).join("\n") : ""; }).filter(Boolean).join("\n");
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into any chat."); } catch (e) { toast("Copying isn't available here."); }
+}
+function openItem(t){
+  openSheet("Edit item", close => {
+    const f = (label, el) => h("label",{class:"f"}, h("span",{},label), el), name = h("input",{"aria-label":"Item",maxlength:"80",autocomplete:"off",value:t.name}), qty = h("input",{"aria-label":"How much",maxlength:"30",autocomplete:"off",placeholder:"Like 2 kg",value:t.qty || ""});
+    const cat = h("select",{"aria-label":"Section"}, SECTIONS.map(s => h("option",{value:s},s))), note = h("input",{"aria-label":"Note",maxlength:"120",autocomplete:"off",placeholder:"Brand, size, or which store",value:t.note || ""}), err = h("p",{class:"err",role:"alert"});
+    cat.value = SECTIONS.includes(t.cat) ? t.cat : "Other";
+    const now = () => S.tasks[t.id] && !S.tasks[t.id].del ? S.tasks[t.id] : t, b = (label, fn, cls) => h("button",{class:"btn " + cls,type:"button",style:"margin:0",onclick:fn},label);
+    return h("form",{novalidate:"",onsubmit:ev => { ev.preventDefault(); const n = cleanText(name.value); if (!n) { err.textContent = "What is it?"; name.focus(); return; }
+      const twin = findItem(n); if (twin && twin.id !== t.id) { err.textContent = `${twin.name} is already ${twin.on ? "on the list" : "under Buy again"}.`; return; }
+      close(); changeTasks([[t.id, Object.assign({}, now(), {name:n, qty:cleanText(qty.value), cat:cat.value, note:cleanText(note.value)})]], "Saved"); }},
+      f("Item", name), h("div",{class:"row2"}, f("How much", qty), f("Section", cat)), f("Note", note), err, h("button",{class:"btn",type:"submit"},"Save"),
+      h("div",{class:"row2",style:"margin-top:10px"}, b("Take off the list", () => { close(); changeTasks([[t.id, now().n ? Object.assign({}, now(), {on:false, done:false}) : null]], "Taken off the list"); }, "sec"), b("Delete", () => { close(); changeTasks([[t.id, null]], "Deleted: " + short(t.name)); }, "danger")));
+  });
+}
+
+/* ---------- storage: the list has its own place on the phone, apart from the budget ---------- */
+const TKEY = TASKP === "_g_" ? "home-grocery-v1" : "home-todo-v1";
+let memoryOnly = false;
+const freshState = () => ({v:1, tasks:{}, pushed:{}, cursor:"", people:[], peopleUpd:0, todoSort:"order", look:null});
+function load(){
+  if (DEMO) return freshState();
+  try { const s = JSON.parse(localStorage.getItem(TKEY) || "null"); return s && s.tasks ? Object.assign(freshState(), s) : freshState(); }
+  catch (e) { memoryOnly = true; return freshState(); }
+}
+let S = load();
+function saveLocal(){
+  if (DEMO) return;
+  try { localStorage.setItem(TKEY, JSON.stringify(S)); memoryOnly = false; } catch (e) { memoryOnly = true; }
+}
+function save(){ saveLocal(); scheduleSync(); }
+/* Names and colours come from the budget on the same phone. For one version the list itself lived there too, so tasks still in there are picked up. */
+(function fromBudget(){
+  let b = null; if (!DEMO) try { b = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  if (!b) return;
+  if (Array.isArray(b.people) && b.people.length && (b.cfgUpd || 0) >= S.peopleUpd) { S.people = b.people; S.peopleUpd = b.cfgUpd || 0; }
+  S.look = b.look || null;
+  if (TASKP === "_t_") for (const t of Object.values(b.tasks || {})) {
+    const l = S.tasks[t.id], x = mergeTask(l, t);
+    if (l && taskSig(x) !== taskSig(l) && x.upd <= l.upd) x.upd = Math.max(Date.now(), l.upd + 1);
+    S.tasks[t.id] = x;
+  }
+  saveLocal();
+})();
+
+/* ---------- shared by the pages of this site ---------- */
+const svg = d => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); const p = document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); s.append(p); return s; };
+const ICON = {home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",plan:"M4 6h16M4 12h10M4 18h6",list:"M5 4h14v17l-3.5-2-3.5 2-3.5-2L5 21zM9 9h6M9 13h6",todo:"M4 6.5l1.5 1.5L8 5M4 12.5l1.5 1.5L8 11M4 18.5l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8",more:"M5 12h.01M12 12h.01M19 12h.01",grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",plus:"M12 5v14M5 12h14"};
+const HOME_URL = "../";
+// Every page has a way back to the homepage; an app opened from the home screen has no back button of its own
+const homeLink = () => h("a",{class:"apps",href:HOME_URL,onclick:ev => { if (DEMO) { ev.preventDefault(); parent.postMessage({home:1}, "*"); } }}, svg(ICON.grid), "Homepage");
+function header(title){
+  return h("div",{class:"top"}, h("div",{id:"hd"}, h("h1",{},title), DEMO ? h("div",{class:"sync"},"Sample data. Changes reset when you reopen.") : syncStatusEl()), homeLink());
+}
+// Coming back with the phone's back gesture can show a frozen copy of the page. Reload it, so an old copy never saves over newer data.
+window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
+
+/* ---------- theme: a colour and light/dark, kept on this phone only (never synced), the same on every page of this site ----------
+   Mint is what the stylesheet has. A pink shade replaces its colours: sw = the shade itself, deep = buttons, night = the same shade a little softer for dark mode. */
+const SHADES = {
+  mint:  {name:"Mint", sw:"#b8f5d0"},
+  baby:  {name:"Baby pink", sw:"#f8c8d8", track:"#e79bb3", deep:"#96385a", night:"#efb4c8", nTrack:"#cf8099"},
+  blush: {name:"Blush", sw:"#fde3e8", track:"#efb9c5", deep:"#9a4258", night:"#f3d0d8", nTrack:"#d79eac"},
+  candy: {name:"Cotton candy", sw:"#ffb3d6", track:"#ee85b3", deep:"#a02e64", night:"#f79dc6", nTrack:"#d56a99"},
+  rose:  {name:"Dusty rose", sw:"#e3adb9", track:"#c98797", deep:"#7d3648", night:"#cf96a4", nTrack:"#ab6d7d"}
+};
+const root = document.documentElement, hostMode = root.dataset.theme || "", nightQuery = window.matchMedia ? matchMedia("(prefers-color-scheme:dark)") : null;
+const isNight = () => root.dataset.theme ? root.dataset.theme === "dark" : !!(nightQuery && nightQuery.matches);
+function shadeVars(s, night){
+  return night
+    ? {"--bg":"#0f0b0c","--ink":"#f6eef0","--mute":"#b5a5aa","--line":"#35292c","--soft":"#1f1719","--field":s.night,"--fieldink":"#260b15","--fieldmute":"#4f2030","--track":s.nTrack,"--btn":s.night,"--btnink":"#210b12","--spent":"#dc8fc0","--fspent":"#7a3163","--aside":"#fff","--bad":"#ff8f6b"}
+    : {"--bg":"#fff","--ink":"#1c1014","--mute":"#685a5f","--line":"#ecdfe3","--soft":"#fbf3f5","--field":s.sw,"--fieldink":"#2b0f18","--fieldmute":"#64303f","--track":s.track,"--btn":s.deep,"--btnink":"#fff","--spent":"#8c3f74","--fspent":"#8c3f74","--aside":"#fff","--bad":"#b3261e"};
+}
+const VAR_NAMES = Object.keys(shadeVars(SHADES.baby, false));
+const LOOK_KEY = "home-look";
+function getLook(){ try { const l = JSON.parse(localStorage.getItem(LOOK_KEY) || "null"); if (l && l.color) return l; } catch (e) {} return S.look || {}; }
+function applyTheme(){
+  const look = getLook(), s = SHADES[look.color] || SHADES.mint, mode = look.mode === "light" || look.mode === "dark" ? look.mode : hostMode;
+  if (mode) root.dataset.theme = mode; else delete root.dataset.theme;
+  const night = isNight(), vars = s === SHADES.mint ? {} : shadeVars(s, night);
+  VAR_NAMES.forEach(k => vars[k] ? root.style.setProperty(k, vars[k]) : root.style.removeProperty(k));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = s === SHADES.mint ? (night ? "#0e3a26" : "#b8f5d0") : vars["--field"]; });      // the phone's status bar
+}
+if (nightQuery && nightQuery.addEventListener) nightQuery.addEventListener("change", applyTheme);
+function themePicker(){
+  const look = Object.assign({color:"mint", mode:"auto"}, getLook()), set = x => { S.look = Object.assign({}, look, x); try { localStorage.setItem(LOOK_KEY, JSON.stringify(S.look)); } catch (e) {} saveLocal(); applyTheme(); render(); };
+  return [h("p",{class:"muted",style:"margin-top:0"},"Changes every page, on this phone only. Auto follows your phone's light or dark setting."),
+    h("div",{class:"shades",role:"group","aria-label":"Colour"}, Object.entries(SHADES).map(([k, s]) => h("button",{type:"button","aria-pressed":String(look.color === k),onclick:() => set({color:k})}, h("i",{style:`background:${s.sw}`,"aria-hidden":"true"}), h("span",{},s.name)))),
+    h("div",{class:"seg",role:"group","aria-label":"Light or dark",style:"margin:14px 0 0"}, [["auto","Auto"],["light","Light"],["dark","Dark"]].map(([k, t]) => h("button",{type:"button","aria-pressed":String(look.mode === k),onclick:() => set({mode:k})}, t)))];
+}
+
+/* ---------- toast ---------- */
+let toastEl, toastTimer;
+function toast(msg, action, onAction){       // action: an optional button such as Undo, which keeps it up longer
+  if (toastEl) toastEl.remove();
+  toastEl = h("div",{class:"toast",role:"status"},msg, action ? h("button",{type:"button",onclick:() => { toastEl.remove(); onAction(); }},action) : null);
+  document.body.append(toastEl);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl && toastEl.remove(), action ? 10000 : 3200);
+}
+
+/* ---------- sheets ---------- */
+function openSheet(title, body, keep, onClose){          // keep: a tap outside doesn't close it (setup)
+  if (toastEl) toastEl.remove();                          // an old message must not sit on top of the new buttons
+  const back = document.activeElement;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (back && back.isConnected) back.focus({preventScroll:true}); if (onClose) onClose(); };
+  const onKey = e => { if (e.key === "Escape" && [...document.querySelectorAll(".overlay")].pop() === ov) { e.stopImmediatePropagation(); close(); } };
+  const sheet = h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title,tabindex:"-1"});
+  const ov = h("div",{class:"overlay",onclick:e => { if (e.target === ov && !keep) close(); }}, sheet);
+  sheet.append(h("div",{class:"shh"}, h("h3",{},title), h("button",{class:"x",type:"button","aria-label":"Close",onclick:close},"×")), body(close));
+  document.addEventListener("keydown", onKey);
+  document.body.append(ov); sheet.focus({preventScroll:true});
+  return close;
+}
+function ask(title, text, yes, danger){
+  return new Promise(res => {
+    let answered = false; const done = (v, close) => { answered = true; close(); res(v); };
+    const close = openSheet(title, c => h("div",{}, text ? h("p",{style:"margin-top:0"},text) : null,
+      h("button",{class:"btn" + (danger ? " danger" : ""),type:"button",onclick:() => done(true, c)},yes), h("button",{class:"btn sec",type:"button",onclick:() => done(false, c)},"Cancel")));
+    const ov = [...document.querySelectorAll(".overlay")].pop();
+    new MutationObserver((_, o) => { if (!ov.isConnected) { o.disconnect(); if (!answered) res(false); } }).observe(document.body, {childList:true});
+  });
+}
+
+function render(){
+  sync.pendingRender = false;
+  const y = scrollY, openD = [...document.querySelectorAll("#app details[open]>summary")].map(s => s.textContent);
+  document.getElementById("app").replaceChildren(...[...groceryView(),
+    memoryOnly && !DEMO ? h("div",{class:"wrap"}, h("p",{class:"note"},"This browser isn't saving anything (private mode, or storage is blocked). Changes disappear when you close the page.")) : null].flat().filter(Boolean));
+  document.querySelectorAll("#app details>summary").forEach(s => { if (openD.includes(s.textContent)) s.parentElement.open = true; });
+  scrollTo(0, y);
+}
+/* ---------- shared sync through Firebase (Firestore + sign-in), plain REST calls, no library ---------- */
+const FB = window.FIREBASE || {};
+const fbOn = !DEMO && !!(FB.apiKey && FB.projectId) && /^https?:$/.test(location.protocol);
+const AUTH_KEY = "budget-log-auth";
+const IDENTITY = FB.identityUrl || "https://identitytoolkit.googleapis.com";
+const SECURETOKEN = FB.tokenUrl || "https://securetoken.googleapis.com";
+const DOCS = (FB.firestoreUrl || "https://firestore.googleapis.com") + "/v1/projects/" + encodeURIComponent(FB.projectId || "x") + "/databases/(default)/documents";
+const DOCPATH = "projects/" + (FB.projectId || "x") + "/databases/(default)/documents";
+const COLL = "log", CFGID = "_cfg";
+const sync = {state: fbOn ? "idle" : "off", err: "", auth: null, idToken: "", exp: 0, busy: false, again: false, timer: 0, pendingRender: false, asked: false};
+try { sync.auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
+const STATUS = {idle:["",false], syncing:["Syncing…",false], ok:["Synced ✓",false], offline:["Offline · saved on this phone, will sync later",true], login:["Tap to sign in and sync",true], denied:["This account isn't allowed. Tap to sign in again",true], off:["",false]};
+function syncStatusEl(){
+  let [label, bad] = STATUS[sync.state] || ["", false];
+  if (sync.state === "error") [label, bad] = [`Sync problem: ${sync.err}. Tap to retry`, true];
+  if (!label) return null;
+  return h("button",{type:"button",id:"syncstat",class:"sync" + (bad ? " bad" : ""),onclick:() => (sync.state === "login" || sync.state === "denied") ? openLogin() : syncNow()}, label);
+}
+function setSync(state){
+  sync.state = state;
+  const old = document.getElementById("syncstat"), next = syncStatusEl();
+  if (old && next) old.replaceWith(next);
+  else if (old) old.remove();
+  else if (next) { const hd = document.getElementById("hd"); if (hd) hd.append(next); }
+}
+function scheduleSync(){
+  if (sync.state === "off") return;
+  clearTimeout(sync.timer); sync.timer = setTimeout(syncNow, 700);
+}
+function signOut(){
+  sync.auth = null; sync.idToken = ""; sync.exp = 0;
+  try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  setSync("login");
+}
+class NeedLogin extends Error {}
+class Denied extends Error {}
+const post = (url, body, headers) => fetch(url, {method:"POST", headers: Object.assign({"Content-Type":"application/json"}, headers || {}), body: JSON.stringify(body)});
+function friendlyAuthError(code){
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(code)) return "Wrong email or password.";
+  if (/TOO_MANY_ATTEMPTS/.test(code)) return "Too many tries. Wait a few minutes.";
+  if (/USER_DISABLED/.test(code)) return "That account is disabled.";
+  return "Couldn't sign in (" + code + ").";
+}
+async function fbSignIn(email, password){
+  const r = await post(IDENTITY + "/v1/accounts:signInWithPassword?key=" + encodeURIComponent(FB.apiKey), {email, password, returnSecureToken:true});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(friendlyAuthError((d.error && d.error.message) || String(r.status)));
+  sync.idToken = d.idToken; sync.exp = Date.now() + (Number(d.expiresIn) || 3600) * 1000;
+  sync.auth = {refresh: d.refreshToken, email};
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(sync.auth)); } catch (e) {}
+}
+async function getToken(force){
+  if (!sync.auth) throw new NeedLogin();
+  if (!force && sync.idToken && Date.now() < sync.exp - 60000) return sync.idToken;
+  const r = await fetch(SECURETOKEN + "/v1/token?key=" + encodeURIComponent(FB.apiKey), {method:"POST",
+    headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"grant_type=refresh_token&refresh_token=" + encodeURIComponent(sync.auth.refresh)});
+  if (r.status === 400 || r.status === 401) throw new NeedLogin();        // password changed, account removed, token revoked
+  if (!r.ok) throw new Error("token " + r.status);
+  const d = await r.json();
+  sync.idToken = d.id_token; sync.exp = Date.now() + (Number(d.expires_in) || 3600) * 1000;
+  if (d.refresh_token && d.refresh_token !== sync.auth.refresh) {
+    sync.auth.refresh = d.refresh_token;
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(sync.auth)); } catch (e) {}
+  }
+  return sync.idToken;
+}
+async function api(path, body){
+  for (let tries = 0; tries < 2; tries++) {
+    const tok = await getToken(tries > 0);
+    const r = await post(DOCS + path, body, {Authorization: "Bearer " + tok});
+    if (r.status === 401 && tries === 0) continue;
+    if (r.status === 401) throw new NeedLogin();
+    if (r.status === 403) throw new Denied();
+    if (!r.ok) {
+      let why = "";
+      try { const j = await r.json(); why = (j.error && (j.error.message || j.error.status)) || ""; } catch (e) {}
+      throw new Error(("Firestore " + r.status + (why ? " " + why : "")).slice(0, 110));
+    }
+    return r.json();
+  }
+}
+/* Tasks and groceries sit in the same Firestore collection as the budget, one record each (ids start with _t_ or _g_), so the rules stay the same.
+   They are marked as deleted, so a phone still running an older version skips them. */
+const sv = v => ({stringValue: String(v || "")}), iv = v => ({integerValue: String(Math.trunc(v || 0))});
+const taskFields = t => ({id:sv(TASKP + t.id), upd:iv(t.upd), deleted:{booleanValue:true}, task:sv(JSON.stringify(t))});
+const fStr = (f, k) => f[k] && f[k].stringValue != null ? f[k].stringValue : "", fNum = (f, k) => f[k] && f[k].integerValue != null ? Number(f[k].integerValue) : 0;
+function decodeDoc(doc){
+  const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop(), upd = fNum(f, "upd");
+  if (id === CFGID) return {kind:"cfg", id, upd, people:((f.people && f.people.arrayValue && f.people.arrayValue.values) || []).map(x => x.stringValue || "").filter(Boolean)};
+  if (!id.startsWith(TASKP)) return {kind:"budget"};
+  let t = null; try { t = JSON.parse(fStr(f, "task")); } catch (e) {} return {kind:"task", id, upd, task:t && t.id ? t : null};
+}
+const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
+
+/* Pull everything changed since the last sync. Delivery uses the server's own clock (srv), so phones with wrong clocks still receive each other's entries. */
+async function pull(){
+  const got = [];
+  const seen = S.cursor ? Date.parse(S.cursor) : 0;
+  let after = !seen ? 0 : Date.now() - seen < 120000 ? seen - 5000 : seen + 1, maxSrv = S.cursor ? Date.parse(S.cursor) : 0;
+  for (let page = 0; page < 40; page++) {
+    const q = {from:[{collectionId:COLL}], orderBy:[{field:{fieldPath:"srv"},direction:"ASCENDING"}], limit:500};
+    if (after) q.where = {fieldFilter:{field:{fieldPath:"srv"},op:"GREATER_THAN",value:{timestampValue:new Date(after).toISOString()}}};
+    const rows = (await api(":runQuery", {structuredQuery:q})).filter(x => x.document);
+    let top = after;
+    for (const x of rows) { got.push(decodeDoc(x.document)); top = Math.max(top, srvMs(x.document)); maxSrv = Math.max(maxSrv, srvMs(x.document)); }
+    if (rows.length < 500 || top <= after) break;
+    after = top;
+  }
+  if (maxSrv) S.cursor = new Date(maxSrv).toISOString();
+  return got;
+}
+async function syncNow(){
+  if (sync.state === "off") return;
+  if (sync.busy) { sync.again = true; return; }
+  sync.busy = true; setSync("syncing");
+  let next = "offline", changed = false;
+  try {
+    const got = [];
+    for (const d of await pull()) {
+      if (d.kind === "task") { S.pushed[d.id] = d.upd; if (d.task) got.push(d.task); else if (S.tasks[d.id.slice(TASKP.length)]) S.pushed[d.id] = 0; }      // blank on the server: send ours again
+      else if (d.kind === "cfg" && d.people.length && d.upd > S.peopleUpd) { S.people = d.people; S.peopleUpd = d.upd; changed = true; }
+    }
+    if (applyTasks(got)) changed = true;
+    saveLocal();
+    const out = Object.values(S.tasks).filter(t => S.pushed[TASKP + t.id] !== t.upd).map(t => [TASKP + t.id, t.upd, taskFields(t)]);
+    for (let i = 0; i < out.length; i += 200) {
+      const part = out.slice(i, i + 200);
+      await api(":commit", {writes: part.map(([id, , fields]) => ({update:{name:`${DOCPATH}/${COLL}/${id}`, fields}, updateTransforms:[{fieldPath:"srv", setToServerValue:"REQUEST_TIME"}]}))});
+      part.forEach(([id, upd]) => { S.pushed[id] = upd; });
+    }
+    saveLocal(); next = "ok";
+  } catch (e) {
+    if (e instanceof NeedLogin) { next = "login"; if (sync.auth) signOut(); if (!sync.asked) { sync.asked = true; setTimeout(openLogin, 0); } }
+    else if (e instanceof Denied) next = "denied";
+    else if (e instanceof TypeError || !navigator.onLine) next = "offline";
+    else { next = "error"; sync.err = String(e && e.message || e).slice(0, 110); }
+  }
+  sync.busy = false; setSync(next);
+  if (sync.again) { sync.again = false; scheduleSync(); }
+  if (changed || sync.pendingRender) renderIfIdle();
+}
+// Don't rebuild the screen under someone's thumb: wait while a sheet is open, a field is focused or the new-entry form has text in it.
+function renderIfIdle(){
+  const a = document.activeElement;
+  const typing = a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
+  const dirty = [...document.querySelectorAll("#app form input[maxlength]")].some(f => f.value);
+  if (document.querySelector(".overlay") || typing || dirty) { sync.pendingRender = true; return; }
+  render();
+}
+function openLogin(){
+  if (document.querySelector(".overlay")) return;
+  openSheet("Sign in", close => {
+    const err = h("p",{class:"err",role:"alert"});
+    const email = h("input",{type:"email",autocomplete:"username",autocapitalize:"none",autocorrect:"off",spellcheck:"false",enterkeyhint:"next","aria-label":"Email",value:(sync.auth && sync.auth.email) || ""});
+    const pass = h("input",{type:"password",autocomplete:"current-password",enterkeyhint:"go","aria-label":"Password"});
+    const go = async ev => {
+      ev.preventDefault();
+      if (!email.value.trim() || !pass.value) { err.textContent = "Enter the email and password."; return; }
+      err.textContent = "";
+      try { await fbSignIn(email.value.trim(), pass.value); close(); toast("Signed in"); syncNow(); }
+      catch (e) { err.textContent = /Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? "Can't reach the internet." : e.message; }
+    };
+    return h("form",{onsubmit:go},
+      h("p",{class:"muted",style:"margin-top:0"},"Use the same account as the budget. Your list stays on this phone and sync once you're signed in."),
+      h("label",{class:"f"}, h("span",{},"Email"), email),
+      h("label",{class:"f"}, h("span",{},"Password"), pass), err,
+      h("button",{class:"btn",type:"submit"},"Sign in"));
+  });
+}
+
+
+function loadDemo(){}
+if (DEMO) loadDemo();
+applyTheme();
+render();
+syncNow();
+setInterval(() => { if (!document.hidden) syncNow(); }, 30000);
+window.addEventListener("online", () => syncNow());
+let shownDay = localISO();                         // left open past midnight: redraw for the new day
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (shownDay !== localISO()) { shownDay = localISO(); renderIfIdle(); }  syncNow(); });
+if (!DEMO && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("../sw.js").catch(() => {});
+</script>
+</body>
+</html>

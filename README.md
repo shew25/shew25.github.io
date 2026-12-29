@@ -1,12 +1,13 @@
 # Our Home
 
-One website, one sign-in, three pages:
+One website, one sign-in, four pages:
 
 | Page | File | What it is |
 |---|---|---|
 | Homepage | `index.html` | The door to the other pages |
 | Budget | `budget/index.html` | Spending, bills, plan, paybacks and recons |
 | To-do list | `todo/index.html` | Shared tasks and checklists |
+| Grocery checklist | `grocery/index.html` | Shared shopping list, sorted by store section, with one-tap "Buy again" |
 
 `config.js`, `fonts`, `icons` and `sw.js` (which keeps every page opening offline) are shared. To add a page, make its folder, add a line to `PAGES` in `index.html` and add the folder to `SHELL` in `sw.js`.
 
@@ -16,7 +17,7 @@ Replaces Budget Log at the same web address. Your logged entries, sign-in and sy
 
 ## Install
 1. On both phones, in the current app: Settings > Download backup (JSON). Check that it says "Synced".
-2. In your GitHub repository, upload everything in this folder: `index.html`, `sw.js`, `manifest.webmanifest`, and the `budget`, `todo`, `icons` and `fonts` folders.
+2. In your GitHub repository, upload everything in this folder: `index.html`, `sw.js`, `manifest.webmanifest`, and the `budget`, `todo`, `grocery`, `icons` and `fonts` folders.
    **Keep the `config.js` you already have.** It is left out of this folder on purpose.
 3. Wait a minute or two, then close and reopen the app twice on each phone.
 4. One of you taps "Set up my budget". The other phone gets the plan through sync.
@@ -34,6 +35,7 @@ To go back, upload the old `index.html` and `sw.js` again. Your entries stay.
 * It starts from the shared account amount you typed in, plus or minus what is logged after that. Entries dated before that day don't change it.
 * Theme (homepage, or Settings in the budget): Mint or a shade of pink, and light or dark, for every page. Each phone keeps its own.
 * Tapping an entry only shows it. Tap Edit to change it. A change to the amount, date or payer is confirmed, and Undo is offered for 10 seconds after saving or deleting.
+* Grocery checklist: a separate page that syncs the same way as the to-do list. Type several items at once with commas, with or without amounts ("2 kg rice, eggs, milk"). "Done shopping" clears the cart and keeps the items under "Buy again".
 * To-do list: a separate page with its own storage on the phone. It syncs through the same `log` collection (one record per task), so the Firebase rules stay the same. "Save a copy" and "Bring in a list" use a small JSON file.
 * Paying back any amount: under To pay back, choose "Type an amount". It covers the oldest purchases first, and what is left over counts toward the next ones.
 * Balances (Plan): savings and investments show what is in them and an optional goal. A bill with "Payments left" is a loan and shows what is left. Both move with what you log.
