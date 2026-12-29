@@ -177,6 +177,7 @@ details>div{padding-bottom:16px}form details{border:0}
 .cr.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.cr.done .q{color:var(--mute);font-weight:500}
 /* baby prep */
 .seg.three{margin:12px 0 4px;grid-auto-columns:auto}.seg.three button{font-size:15px;padding:0 6px;white-space:nowrap;min-height:44px}
+@media (max-width:359px){.seg.three small{display:none}}
 .tally .due{margin-left:auto;font-size:14px;color:var(--fieldink);min-height:32px}.seg small{font-size:13px;font-weight:600;opacity:.75}
 .vd{flex:none;width:46px;border-radius:11px;background:var(--field);color:var(--fieldink);text-align:center;padding:4px 0 5px;align-self:flex-start;margin-top:2px}.vd span{display:block;font-size:12px;line-height:1.3;font-weight:600}.vd b{display:block;font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1.1}
 /* grocery */
@@ -274,13 +275,15 @@ const short = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
 /* ---------- reading typed items (grocery, baby prep) ---------- */
 const nameKey = s => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/(.{2})s$/, "$1").slice(0, 60);
 /* "2 kg rice", "rice 5kg", "eggs x12", "milk" -> a name and how much */
-const UNIT = "kgs?|kilos?|g|grams?|l|li?ters?|litros?|ml|pcs?|pieces?|packs?|cans?|bottles?|box(?:es)?|dozen|trays?|bags?|sachets?|rolls?|bundles?|tali|sacks?|cavans?|gallons?", NUM = "\\d+(?:[.,/]\\d+)?";
-const tidyUnit = (n, u) => n + (u ? " " + u.toLowerCase().replace(/^kilos?$|^kgs$/, "kg") : "");
+const UNIT = "kgs?|kilos?|g|grams?|l|li?ters?|litros?|ml|pcs?|pieces?|packs?|cans?|bottles?|box(?:es)?|dozen|trays?|bags?|sachets?|rolls?|bundles?|tali|sacks?|cavans?|gallons?", NUM = "\\d+(?:[.,/]\\d+)?(?:\\s?[-–]\\s?\\d+)?";          // also a range, like 4-8
+const tidyUnit = (n, u) => n.replace(/\s?[-–]\s?/, "-") + (u ? " " + u.toLowerCase().replace(/^kilos?$|^kgs$/, "kg") : "");
+// A pasted list keeps its lines: a one-line box would run them together
+const pasteLines = ev => { const box = ev.target, t = (ev.clipboardData && ev.clipboardData.getData("text")) || ""; if (!/\n/.test(t.trim())) return; ev.preventDefault(); box.value = [box.value.trim(), ...t.split(/\n+/).map(x => x.trim()).filter(Boolean)].filter(Boolean).join(", "); };
 function readItem(text){
   const s = cleanText(text.replace(/^\s*(?:[-•*✓☑☐]\s*)+/, "").replace(/^\s*\d+[.)]\s+/, "")); if (!s) return null;
   let m = s.match(new RegExp(`^(${NUM})\\s*(${UNIT})\\b\\.?\\s+(?:of\\s+)?(.+)$`, "i")), name = s, qty = "";
   if (m) { qty = tidyUnit(m[1], m[2]); name = m[3]; }
-  else if ((m = s.match(/^(\d{1,2})\s*x?\s+(?!in\b)(.*[a-z].*)$/i))) { qty = m[1]; name = m[2]; }
+  else if ((m = s.match(/^(\d{1,2}(?:\s?[-–]\s?\d{1,2})?)\s*x?\s+(?!in\b)(.*[a-z].*)$/i))) { qty = m[1].replace(/\s?[-–]\s?/, "-"); name = m[2]; }
   else if ((m = s.match(new RegExp(`^(.*[a-z].*?)[\\s(]+(${NUM})\\s*(${UNIT})\\)?$`, "i")))) { qty = tidyUnit(m[2], m[3]); name = m[1]; }
   else if ((m = s.match(/^(.*[a-z].*?)[\s(]+x\s?(\d{1,3})\)?$/i) || s.match(/^(.*[a-z].*?)[\s(]+(\d{1,2})\)?$/i))) { qty = m[2]; name = m[1]; }
   name = name.trim(); return {name: name.charAt(0).toUpperCase() + name.slice(1), qty};
@@ -337,8 +340,8 @@ function itemRow(t){
 }
 function groceryView(){
   const all = tasks(), list = onList().sort(byOrd), left = list.filter(t => !t.done), cart = list.filter(t => t.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-  const add = h("input",{"aria-label":"Add items",placeholder:"Add: milk, 2 kg rice, eggs",autocomplete:"off",maxlength:"600",enterkeyhint:"done",
-    onpaste:ev => { const t = (ev.clipboardData && ev.clipboardData.getData("text")) || ""; if (!/\n/.test(t.trim())) return; ev.preventDefault(); add.value = [add.value.trim(), ...t.split(/\n+/).map(x => x.trim()).filter(Boolean)].filter(Boolean).join(", "); }});
+  const add = h("input",{"aria-label":"Add items",placeholder:"Add: milk, 2 kg rice, eggs",autocomplete:"off",maxlength:"3000",enterkeyhint:"done",
+    onpaste:pasteLines});
   const quick = h("form",{class:"quick",onsubmit:ev => { ev.preventDefault(); const v = add.value; if (!v.trim()) return; add.value = ""; addItems(v); const i = document.querySelector(".quick input"); if (i) i.focus({preventScroll:true}); }}, add, h("button",{class:"btn",type:"submit"},"Add"));
   const chips = names => h("div",{class:"chips"}, names.map(n => h("button",{type:"button",onclick:() => addItems(n)}, "+ " + n)));
   const again = all.filter(t => !t.on && t.n).sort((a, b) => b.n - a.n || (a.last < b.last ? 1 : -1)).slice(0, 40), known = new Set([...list, ...again].map(t => nameKey(t.name))), common = COMMON.filter(n => !known.has(nameKey(n)));

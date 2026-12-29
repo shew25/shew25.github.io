@@ -177,6 +177,7 @@ details>div{padding-bottom:16px}form details{border:0}
 .cr.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.cr.done .q{color:var(--mute);font-weight:500}
 /* baby prep */
 .seg.three{margin:12px 0 4px;grid-auto-columns:auto}.seg.three button{font-size:15px;padding:0 6px;white-space:nowrap;min-height:44px}
+@media (max-width:359px){.seg.three small{display:none}}
 .tally .due{margin-left:auto;font-size:14px;color:var(--fieldink);min-height:32px}.seg small{font-size:13px;font-weight:600;opacity:.75}
 .vd{flex:none;width:46px;border-radius:11px;background:var(--field);color:var(--fieldink);text-align:center;padding:4px 0 5px;align-self:flex-start;margin-top:2px}.vd span{display:block;font-size:12px;line-height:1.3;font-weight:600}.vd b{display:block;font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1.1}
 /* grocery */
@@ -274,13 +275,15 @@ const short = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
 /* ---------- reading typed items (grocery, baby prep) ---------- */
 const nameKey = s => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/(.{2})s$/, "$1").slice(0, 60);
 /* "2 kg rice", "rice 5kg", "eggs x12", "milk" -> a name and how much */
-const UNIT = "kgs?|kilos?|g|grams?|l|li?ters?|litros?|ml|pcs?|pieces?|packs?|cans?|bottles?|box(?:es)?|dozen|trays?|bags?|sachets?|rolls?|bundles?|tali|sacks?|cavans?|gallons?", NUM = "\\d+(?:[.,/]\\d+)?";
-const tidyUnit = (n, u) => n + (u ? " " + u.toLowerCase().replace(/^kilos?$|^kgs$/, "kg") : "");
+const UNIT = "kgs?|kilos?|g|grams?|l|li?ters?|litros?|ml|pcs?|pieces?|packs?|cans?|bottles?|box(?:es)?|dozen|trays?|bags?|sachets?|rolls?|bundles?|tali|sacks?|cavans?|gallons?", NUM = "\\d+(?:[.,/]\\d+)?(?:\\s?[-–]\\s?\\d+)?";          // also a range, like 4-8
+const tidyUnit = (n, u) => n.replace(/\s?[-–]\s?/, "-") + (u ? " " + u.toLowerCase().replace(/^kilos?$|^kgs$/, "kg") : "");
+// A pasted list keeps its lines: a one-line box would run them together
+const pasteLines = ev => { const box = ev.target, t = (ev.clipboardData && ev.clipboardData.getData("text")) || ""; if (!/\n/.test(t.trim())) return; ev.preventDefault(); box.value = [box.value.trim(), ...t.split(/\n+/).map(x => x.trim()).filter(Boolean)].filter(Boolean).join(", "); };
 function readItem(text){
   const s = cleanText(text.replace(/^\s*(?:[-•*✓☑☐]\s*)+/, "").replace(/^\s*\d+[.)]\s+/, "")); if (!s) return null;
   let m = s.match(new RegExp(`^(${NUM})\\s*(${UNIT})\\b\\.?\\s+(?:of\\s+)?(.+)$`, "i")), name = s, qty = "";
   if (m) { qty = tidyUnit(m[1], m[2]); name = m[3]; }
-  else if ((m = s.match(/^(\d{1,2})\s*x?\s+(?!in\b)(.*[a-z].*)$/i))) { qty = m[1]; name = m[2]; }
+  else if ((m = s.match(/^(\d{1,2}(?:\s?[-–]\s?\d{1,2})?)\s*x?\s+(?!in\b)(.*[a-z].*)$/i))) { qty = m[1].replace(/\s?[-–]\s?/, "-"); name = m[2]; }
   else if ((m = s.match(new RegExp(`^(.*[a-z].*?)[\\s(]+(${NUM})\\s*(${UNIT})\\)?$`, "i")))) { qty = tidyUnit(m[2], m[3]); name = m[1]; }
   else if ((m = s.match(/^(.*[a-z].*?)[\s(]+x\s?(\d{1,3})\)?$/i) || s.match(/^(.*[a-z].*?)[\s(]+(\d{1,2})\)?$/i))) { qty = m[2]; name = m[1]; }
   name = name.trim(); return {name: name.charAt(0).toUpperCase() + name.slice(1), qty};
@@ -372,6 +375,21 @@ function addThings(k, text){
 const ideasLeft = k => Object.entries(IDEAS[k]).flatMap(([cat, l]) => l.map(name => ({id:k + "-" + nameKey(name), cat, name}))).filter(x => !S.tasks[x.id] || S.tasks[x.id].del);
 function addIdeas(k, l){ let o = topOrd(); changeTasks(l.map(x => [x.id, {k, name:x.name, note:IDEA_NOTE[x.name] || "", cat:x.cat, qty:"", price:0, done:false, ord:o++}]), l.length === 1 ? "Added " + short(l[0].name) : `Added ${l.length} items`); }
 
+/* A list from a file: {baby:1, items:[{k:"buy"|"bag", name, qty, cat, note, price}]}. What's already here stays as it is. */
+async function bringThings(d){
+  const seen = new Set(), l = (d.items || []).map(x => Object.assign({}, x, {k:x && x.k === "bag" ? "bag" : "buy", name:cleanText(String((x && x.name) || ""))})).filter(x => x.name).map(x => Object.assign(x, {id:x.k + "-" + (nameKey(x.name) || uid())})).filter(x => !seen.has(x.id) && seen.add(x.id));
+  const fresh = l.filter(x => !S.tasks[x.id] || S.tasks[x.id].del), had = l.length - fresh.length;
+  if (!fresh.length) { toast(l.length ? "Everything in that list is already here." : "That file has no items."); return; }
+  if (!await ask("Bring in this list?", `${many(fresh.length, "item")} will be added${had ? `. ${had} already here won't change` : ""}.`, "Add them")) return;
+  let o = topOrd(); baby.tab = fresh[0].k; scrollTo(0, 0);
+  changeTasks(fresh.map(x => [x.id, {k:x.k, name:x.name, qty:cleanText(String(x.qty || "")), price:Math.max(0, Math.round(Number(x.price) || 0)), cat:SECT[x.k].includes(x.cat) ? x.cat : guess(x.k, x.name), note:cleanText(String(x.note || "")), done:false, ord:o++}]), many(fresh.length, "item") + " added");
+}
+function bringButton(){
+  const i = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    let d = null; try { d = JSON.parse(await f.text()); } catch (e) {} if (d && d.baby === 1 && Array.isArray(d.items)) bringThings(d); else toast("That isn't a baby prep list."); }});
+  return h("label",{class:"link",style:"cursor:pointer;display:inline-flex;align-items:center;margin-top:10px"}, "Bring in a list", i);
+}
+
 /* ---------- baby prep screen ---------- */
 const baby = {tab:"visit", doneOpen:false};
 const TABS = {visit:"Checkups", buy:"To buy", bag:"Hospital bag"};
@@ -400,11 +418,11 @@ function thingsTab(k){
   return [cost ? h("p",{class:"muted",style:"margin:12px 0 0"},`About ${pesos(cost)} left to buy`) : null,
     ...SECT[k].flatMap(s => { const l = left.filter(t => sec(t) === s); return l.length ? [h("h3",{class:"sec"},s), ...l.map(thingRow)] : []; }),
     !all.length ? h("p",{class:"empty"}, k === "buy" ? "Nothing here yet. Type what you need above, or tap an idea below." : "The bag is empty. Type what to pack above, or tap an idea below.") : !left.length ? h("p",{class:"empty"}, k === "buy" ? "You have everything on the list." : "All packed.") : null,
-    done.length ? (() => { const d = h("details",{style:"margin-top:14px",ontoggle:() => { baby.doneOpen = d.open; }}, h("summary",{},`${k === "buy" ? "Got it" : "Packed"} (${done.length})`), h("div",{}, done.map(thingRow))); d.open = baby.doneOpen; return d; })() : null, more];
+    done.length ? (() => { const d = h("details",{style:"margin-top:14px",ontoggle:() => { baby.doneOpen = d.open; }}, h("summary",{},`${k === "buy" ? "Got it" : "Packed"} (${done.length})`), h("div",{}, done.map(thingRow))); d.open = baby.doneOpen; return d; })() : null, more, bringButton()];
 }
 function babyView(){
   const s = stage(), k = baby.tab, n = {visit:recs("visit").filter(v => v.date >= localISO()).length, buy:recs("buy").filter(t => !t.done).length, bag:recs("bag").filter(t => !t.done).length};
-  const add = h("input",{"aria-label":{visit:"New checkup",buy:"Add things to buy",bag:"Add to the hospital bag"}[k],placeholder:{visit:"Add: Checkup Jan 12 10am",buy:"Add: crib 5000, 2 packs diapers",bag:"Add: slippers, phone charger"}[k],autocomplete:"off",maxlength:"600",enterkeyhint:"done"});
+  const add = h("input",{"aria-label":{visit:"New checkup",buy:"Add things to buy",bag:"Add to the hospital bag"}[k],placeholder:{visit:"Add: Checkup Jan 12 10am",buy:"Add: crib 5000, 2 packs diapers",bag:"Add: slippers, phone charger"}[k],autocomplete:"off",maxlength:"3000",enterkeyhint:"done",onpaste:k === "visit" ? null : pasteLines});
   const quick = h("form",{class:"quick",onsubmit:ev => { ev.preventDefault(); const v = add.value; if (!v.trim()) return; add.value = "";
     if (k === "visit") { add.blur(); const e = readEvent(v, localISO()); changeTasks([[uid(), {k:"visit", title:e.title, date:e.date, time:e.time, place:"", note:""}]], "Added to " + shortDay(e.date)); }
     else { addThings(k, v); const i = document.querySelector(".quick input"); if (i) i.focus({preventScroll:true}); } }}, add, h("button",{class:"btn",type:"submit"},"Add"));
