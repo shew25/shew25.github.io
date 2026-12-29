@@ -129,12 +129,15 @@ details>div{padding-bottom:16px}form details{border:0}
 .apps{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 14px 0 11px;border-radius:22px;border:1px solid var(--fieldink);color:var(--fieldink);font-size:14px;font-weight:600;text-decoration:none}
 .apps svg,.door1 svg,.fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* homepage */
-.door{padding-top:calc(env(safe-area-inset-top) + 34px);padding-bottom:34px}.door h1{font-size:clamp(30px,9vw,44px);line-height:1.08;letter-spacing:-.02em;margin-top:4px;overflow-wrap:anywhere}
-.doors{display:grid;gap:12px;padding:20px 0 6px}
-.door1{display:flex;align-items:center;gap:16px;min-height:116px;padding:18px 16px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none}
+.door{padding-top:calc(env(safe-area-inset-top) + 24px);padding-bottom:24px}.door h1{font-size:clamp(26px,8.4vw,44px);line-height:1.08;letter-spacing:-.02em;margin-top:4px;overflow-wrap:anywhere}
+.hi{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.hi h1{text-wrap:balance}
+.today{flex:none;width:56px;height:60px;border-radius:13px;overflow:hidden;background:var(--bg);color:var(--ink);border:1.5px solid var(--fieldink);display:flex;flex-direction:column;text-align:center;text-decoration:none}
+.today span{background:var(--fieldink);color:var(--field);font-size:12px;font-weight:700;line-height:20px}.today b{flex:1;display:grid;place-items:center;font-size:25px;line-height:1;letter-spacing:-.02em}.today:active{opacity:.7}
+.doors{display:grid;gap:10px;padding:16px 0 6px}
+.door1{display:flex;align-items:center;gap:14px;min-height:96px;padding:12px 14px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none}
 .door1:active{background:var(--soft)}.door1 .m{flex:1;display:grid;gap:2px}.door1 strong{font-family:"Space Grotesk",sans-serif;font-size:23px;line-height:1.2}
 .door1 .l1{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}.door1 .l2{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}.door1>svg{color:var(--mute)}
-.door1 .ic{width:58px;height:58px;flex:none;border-radius:17px;background:var(--field);color:var(--fieldink);display:grid;place-items:center}.door1 .ic svg{width:28px;height:28px}
+.door1 .ic{width:52px;height:52px;flex:none;border-radius:15px;background:var(--field);color:var(--fieldink);display:grid;place-items:center}.door1 .ic svg{width:28px;height:28px}
 /* to-do */
 .slim{padding:calc(env(safe-area-inset-top) + 6px) 0 12px}.slim h1{font-size:20px;line-height:1.15}.slim .sync{min-height:18px;padding:0;line-height:1.3}.slim .apps{min-height:40px}
 .tally{display:flex;align-items:baseline;gap:8px;margin-top:4px;font-size:14px;color:var(--fieldmute);white-space:nowrap}.tally b{font-size:20px;line-height:1.3;color:var(--fieldink)}.tally .ny{margin-left:auto}
@@ -158,6 +161,24 @@ details>div{padding-bottom:16px}form details{border:0}
 .subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
 .bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
 .subs [aria-checked=true] .bx{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+/* calendar */
+:root{--cev:#1d5fd6;--cta:#7a3fd0;--cbi:#b8450c;--cpa:#0f7a43;--cho:#c4162a}
+@supports (color:light-dark(#000,#fff)){:root{--cev:light-dark(#1d5fd6,#84b4ff);--cta:light-dark(#7a3fd0,#c9a6ff);--cbi:light-dark(#b8450c,#ffa36b);--cpa:light-dark(#0f7a43,#6fdc9a);--cho:light-dark(#c4162a,#ff8b8b)}}
+.dot{display:block;width:7px;height:7px;border-radius:50%;flex:none;background:var(--mute)}.dot.k-event{background:var(--cev)}.dot.k-task{background:var(--cta)}.dot.k-bill{background:var(--cbi)}.dot.k-pay{background:var(--cpa)}.dot.k-hol{background:var(--cho)}
+.mon{display:flex;align-items:center;gap:2px;margin-top:2px}.mon b{font-size:20px;line-height:1.2}.mon .nav{width:44px;height:40px;min-height:40px;padding:0;border:0;background:none;color:var(--fieldink);display:grid;place-items:center;flex:none}.mon .nav:first-child{margin-left:-12px}.mon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.mon .link{margin-left:auto;color:var(--fieldink)}
+.mon+.quick{margin-top:4px!important}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:8px -6px 0;touch-action:pan-y}.cal .wd{text-align:center;font-size:12px;color:var(--mute);padding-bottom:2px}
+.cal button{border:0;background:none;padding:4px 0 0;min-height:46px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink)}
+.cal b{font-weight:600;font-size:16px;line-height:26px;width:28px;height:26px;border-radius:13px;font-variant-numeric:tabular-nums}.cal .hol b{color:var(--cho)}.cal .out{opacity:.45}
+.cal .now b{box-shadow:inset 0 0 0 2px currentColor}.cal [aria-pressed=true]{background:var(--btn);color:var(--btnink)}.cal [aria-pressed=true] b{color:var(--btnink)}
+.cal button>span{display:flex;gap:3px;height:7px}.cal [aria-pressed=true] .dot{background:var(--btnink)}
+.legend{display:flex;flex-wrap:wrap;gap:0 4px;margin:4px -8px 0}.legend button{display:flex;align-items:center;gap:7px;border:0;background:none;color:var(--ink);font-size:14px;min-height:40px;padding:0 8px}.legend [aria-pressed=false]{color:var(--mute);text-decoration:line-through}.legend [aria-pressed=false] .dot{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.cr{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;text-decoration:none;font-size:16px}.cr .dot{width:10px;height:10px;margin-left:2px}.cr .m{flex:1;display:grid}.cr .t{font-weight:600;overflow-wrap:anywhere}.cr .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}.cr .d.bad{color:var(--bad)}.cr .q{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
+.cr.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.cr.done .q{color:var(--mute);font-weight:500}
+/* baby prep */
+.seg.three{margin:12px 0 4px;grid-auto-columns:auto}.seg.three button{font-size:15px;padding:0 6px;white-space:nowrap;min-height:44px}
+.tally .due{margin-left:auto;font-size:14px;color:var(--fieldink);min-height:32px}.seg small{font-size:13px;font-weight:600;opacity:.75}
+.vd{flex:none;width:46px;border-radius:11px;background:var(--field);color:var(--fieldink);text-align:center;padding:4px 0 5px;align-self:flex-start;margin-top:2px}.vd span{display:block;font-size:12px;line-height:1.3;font-weight:600}.vd b{display:block;font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1.1}
 /* grocery */
 .sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
 .gi{display:flex;border-bottom:1px solid var(--line)}.gi button{border:0;background:none;padding:0}
@@ -287,6 +308,8 @@ function fileButton(label, cls){
 
 /* ---------- to-do screen ---------- */
 const todo = {day:"", q:"", cat:"", who:"", doneOpen:false, sx:null};          // day: "" = today, "all", or a date
+{ const m = location.hash.match(/^#day-(\d{4}-\d\d-\d\d)$/);          // opened from a day in the calendar
+  if (m) { todo.day = m[1] === localISO() ? "" : m[1]; try { history.replaceState(null, "", location.pathname); } catch (e) {} } }
 const dayTitle = iso => toDate(iso).toLocaleDateString("en-PH",{weekday:"long",month:"short",day:"numeric"});
 const clockText = t => { const [hh, m] = t.split(":").map(Number); return `${hh % 12 || 12}:${pad(m)} ${hh < 12 ? "AM" : "PM"}`; };
 const dueCount = () => { const now = localISO(); return tasks().filter(t => !t.done && t.date <= now).length; };
@@ -389,7 +412,7 @@ function openTask(t){
 }
 
 /* ---------- storage: the list has its own place on the phone, apart from the budget ---------- */
-const TKEY = TASKP === "_g_" ? "home-grocery-v1" : "home-todo-v1";
+const TKEY = {_t_:"home-todo-v1", _g_:"home-grocery-v1", _c_:"home-calendar-v1", _b_:"home-baby-v1"}[TASKP];
 let memoryOnly = false;
 const freshState = () => ({v:1, tasks:{}, pushed:{}, cursor:"", people:[], peopleUpd:0, todoSort:"order", look:null});
 function load(){
@@ -423,6 +446,8 @@ const ICON = {home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",plan:"M4 6h16M4 12h10M4 18h6",
 const HOME_URL = "../";
 // Every page has a way back to the homepage; an app opened from the home screen has no back button of its own
 const homeLink = () => h("a",{class:"apps",href:HOME_URL,onclick:ev => { if (DEMO) { ev.preventDefault(); parent.postMessage({home:1}, "*"); } }}, svg(ICON.grid), "Homepage");
+// A link to another page of this site, at a certain spot
+const pageLink = (page, hash, attrs, body) => h("a",Object.assign({href:HOME_URL + page + hash,onclick:ev => { if (DEMO) { ev.preventDefault(); parent.postMessage({open:page, hash}, "*"); } }}, attrs), body);
 function header(title){
   return h("div",{class:"top"}, h("div",{id:"hd"}, h("h1",{},title), DEMO ? h("div",{class:"sync"},"Sample data. Changes reset when you reopen.") : syncStatusEl()), homeLink());
 }
@@ -585,7 +610,7 @@ async function api(path, body){
     return r.json();
   }
 }
-/* Tasks and groceries sit in the same Firestore collection as the budget, one record each (ids start with _t_ or _g_), so the rules stay the same.
+/* Tasks, groceries, events and baby prep sit in the same Firestore collection as the budget, one record each (ids start with _t_, _g_, _c_ or _b_), so the rules stay the same.
    They are marked as deleted, so a phone still running an older version skips them. */
 const sv = v => ({stringValue: String(v || "")}), iv = v => ({integerValue: String(Math.trunc(v || 0))});
 const taskFields = t => ({id:sv(TASKP + t.id), upd:iv(t.upd), deleted:{booleanValue:true}, task:sv(JSON.stringify(t))});
@@ -593,7 +618,7 @@ const fStr = (f, k) => f[k] && f[k].stringValue != null ? f[k].stringValue : "",
 function decodeDoc(doc){
   const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop(), upd = fNum(f, "upd");
   if (id === CFGID) return {kind:"cfg", id, upd, people:((f.people && f.people.arrayValue && f.people.arrayValue.values) || []).map(x => x.stringValue || "").filter(Boolean)};
-  if (!id.startsWith(TASKP)) return {kind:"budget"};
+  if (!id.startsWith(TASKP)) return {kind:"other", id, upd, f};
   let t = null; try { t = JSON.parse(fStr(f, "task")); } catch (e) {} return {kind:"task", id, upd, task:t && t.id ? t : null};
 }
 const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
@@ -624,6 +649,7 @@ async function syncNow(){
     const got = [];
     for (const d of await pull()) {
       if (d.kind === "task") { S.pushed[d.id] = d.upd; if (d.task) got.push(d.task); else if (S.tasks[d.id.slice(TASKP.length)]) S.pushed[d.id] = 0; }      // blank on the server: send ours again
+      else if (d.kind === "other") { if (typeof takeOutside === "function" && takeOutside(d.id, d.upd, d.f)) changed = true; }      // only the calendar looks at the other pages' records
       else if (d.kind === "cfg" && d.people.length && d.upd > S.peopleUpd) { S.people = d.people; S.peopleUpd = d.upd; changed = true; }
     }
     if (applyTasks(got)) changed = true;
@@ -648,10 +674,11 @@ async function syncNow(){
 // Don't rebuild the screen under someone's thumb: wait while a sheet is open, a field is focused or the new-entry form has text in it.
 function renderIfIdle(){
   const a = document.activeElement;
-  const typing = a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
+  const waiting = !!(a && a.matches && a.matches(".quick input") && !a.value), typing = !waiting && a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
   const dirty = [...document.querySelectorAll("#app form input[maxlength]")].some(f => f.value);
   if (document.querySelector(".overlay") || typing || dirty) { sync.pendingRender = true; return; }
   render();
+  if (waiting) { const i = document.querySelector(".quick input"); if (i) i.focus({preventScroll:true}); }
 }
 function openLogin(){
   if (document.querySelector(".overlay")) return;
