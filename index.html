@@ -74,8 +74,8 @@ textarea{min-height:120px;resize:vertical}.notes{min-height:48px;height:48px}
 .chk{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;font-size:15px}
 .chk input{width:22px;min-height:22px;height:22px;flex:none;margin:0;accent-color:var(--spent)}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-input[type=date]{-webkit-appearance:none;appearance:none;display:block;height:48px;text-align:left}
-input[type=date]::-webkit-date-and-time-value{text-align:left}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:48px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
 select{-webkit-appearance:none;appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
   background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;margin-bottom:12px;border:1px solid var(--mute);border-radius:10px;overflow:hidden}
@@ -110,9 +110,11 @@ details>div{padding-bottom:16px}form details{border:0}
 .pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:20px;padding:18px 28px;z-index:30;text-align:center;pointer-events:none;width:max-content;max-width:80vw}
 .pop .tick{font-size:34px;line-height:1}.pop b{display:block;font-size:18px;margin-top:6px}.pop span{display:block;font-size:15px;overflow-wrap:anywhere}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar>div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.tabbar>div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center}
 .tabbar button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;min-height:64px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .tabbar button[aria-current=page]{color:var(--ink)}
+.tabbar button{position:relative}.bdg{position:absolute;top:7px;left:calc(50% + 5px);min-width:18px;height:18px;border-radius:9px;padding:0 5px;background:var(--spent);color:var(--bg);font-size:11px;line-height:18px;font-weight:700}
+@media (max-width:359px){.tabbar button{font-size:12px}.tabbar .plus{width:48px;height:48px;min-height:48px}}
 .tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabbar .plus{width:54px;height:54px;min-height:54px;border-radius:50%;background:var(--btn);color:var(--btnink);justify-self:center}
 .proj{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
@@ -125,6 +127,24 @@ details>div{padding-bottom:16px}form details{border:0}
 .shades i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.shades button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
 .kv{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv div{white-space:pre-line;overflow-wrap:anywhere}
 .chg{display:block;margin-bottom:8px}.chg s{color:var(--mute)}
+/* to-do */
+.dayrow{display:flex;gap:8px;padding:16px 0 6px}.days{flex:1;display:flex;gap:8px;overflow-x:auto;margin-left:-16px;padding-left:16px;scrollbar-width:none;overscroll-behavior-x:contain}.days::-webkit-scrollbar{display:none}
+.dayrow button{flex:none;width:60px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 6px 9px;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute);line-height:1.2}
+.dayrow b{font-family:"Space Grotesk",sans-serif;font-size:21px;color:var(--ink);line-height:1.15}
+.dayrow i{display:block;width:34px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.dayrow i.no{visibility:hidden}.dayrow u{display:block;height:100%;background:var(--spent)}
+.dayrow button[aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnink)}.dayrow [aria-pressed=true] b{color:var(--btnink)}.dayrow [aria-pressed=true] i{background:color-mix(in srgb,var(--btnink) 35%,transparent)}.dayrow [aria-pressed=true] u{background:var(--btnink)}
+.dayrow>button b{font-size:17px;line-height:1.4}
+.late{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:4px 14px}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr);border-bottom:1px solid var(--line);padding:6px 0}
+.task button{border:0;background:none;padding:0;text-align:left}
+.tk{min-height:48px;display:flex;align-items:center}.to{min-height:48px;padding:8px 0!important}
+.to .t{font-weight:600;overflow-wrap:anywhere}.to .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}
+.task.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}
+.subs{grid-column:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
+.subs button{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere;font-size:15px;line-height:1.25}
+.subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
+.bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
+.subs [aria-checked=true] .bx{background:var(--spent);border-color:var(--spent);color:var(--bg)}
 .steps{display:flex;gap:6px;margin-bottom:16px}.steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}.steps i.on{background:var(--spent)}
 .foot{position:sticky;bottom:calc(-1*env(safe-area-inset-bottom) - 20px);background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 20px)}
 .foot p{margin:0 0 10px;font-weight:600}
@@ -430,9 +450,173 @@ function importPlan(d){
   saveBudget(); return {added, same, moved};
 }
 
+/* ---------- to-do list ----------
+   S.tasks = {id: {id, title, date, time, who ("" = anyone, "*" = everyone, or a name), cat, pri: high|normal|low, rep: ""|daily|weekly|monthly,
+              note, items: [{t, x, u}], done, doneAt, ord, upd, del}}
+   Each task syncs on its own. u and doneAt are when a tick changed, so two phones ticking the same shopping list both count. */
+const TASKP = "_t_";
+const CATS = ["Home","Errands","Shopping","Party","Money","Work","Rest","Other"], PRI = {high:0, normal:1, low:2}, REP = {daily:"Every day", weekly:"Every week", monthly:"Every month"};
+const tasks = () => Object.values(S.tasks).filter(t => !t.del);
+const byOrd = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
+const taskSig = t => canon(Object.assign({}, t, {upd:0}));
+const topOrd = () => tasks().reduce((m, t) => Math.max(m, t.ord || 0), 0) + 1;
+const nextRepeat = (iso, rep, first) => rep === "daily" ? addDays(iso, 1) : rep === "weekly" ? addDays(iso, 7) : dayInMonth(iso, 1, Number((first || iso).slice(8)));
+const whoText = w => w === "*" ? S.people.join(" and ") : w;
+function mergeTask(a, b){
+  if (!a || !b) return a || b;
+  const [n, o] = (b.upd || 0) > (a.upd || 0) ? [b, a] : [a, b], r = Object.assign({}, n);
+  if (n.del || o.del) return r;
+  if ((o.doneAt || 0) > (n.doneAt || 0)) { r.done = o.done; r.doneAt = o.doneAt; }
+  r.items = (n.items || []).map(i => { const j = (o.items || []).find(x => x.t === i.t); return j && (j.u || 0) > (i.u || 0) ? Object.assign({}, i, {x:j.x, u:j.u}) : i; });
+  return r;
+}
+function applyTasks(list){                    // from the other phone; true when something here changed
+  let changed = false;
+  for (const r of list) {
+    const l = S.tasks[r.id], x = mergeTask(l, r);
+    if (!l || taskSig(x) !== taskSig(l)) changed = true;
+    if (taskSig(x) !== taskSig(r) && x.upd <= r.upd) x.upd = Math.max(Date.now(), r.upd + 1);      // the mix of both has to go back out
+    S.tasks[r.id] = x;
+  }
+  return changed;
+}
+function putTask(id, v){                      // v = null deletes
+  const cur = S.tasks[id] || {}, now = Date.now(), t = v ? Object.assign({}, v, {id}) : {id, del:true};
+  t.upd = Math.max(now, (cur.upd || 0) + 1);
+  if (v) {
+    delete t.del; t.doneAt = !!cur.done !== !!t.done ? now : t.doneAt || 0;
+    t.items = (t.items || []).map(i => { const c = (cur.items || []).find(x => x.t === i.t); return c && !!c.x !== !!i.x ? Object.assign({}, i, {u:now}) : i; });
+  }
+  S.tasks[id] = t;
+}
+function changeTasks(list, msg){              // [[id, new task or null]], with Undo
+  const before = list.map(([id]) => [id, S.tasks[id] && !S.tasks[id].del ? S.tasks[id] : null]);
+  list.forEach(([id, v]) => putTask(id, v)); save(); render();
+  if (msg) toast(msg, "Undo", () => { before.forEach(([id, v]) => putTask(id, v)); save(); render(); toast("Undone"); });
+}
+function setDone(t, x, items){
+  const out = [[t.id, Object.assign({}, t, {done:x}, items ? {items} : {})]];
+  if (t.rep) {                                // a repeating task leaves a fresh copy on its next day; the id is the same on both phones, so there's only ever one
+    const d = nextRepeat(t.date, t.rep, t.first), id = t.id.split("_r")[0] + "_r" + d, n = S.tasks[id];
+    if (x && !(n && !n.del)) out.push([id, Object.assign({}, t, {done:false, doneAt:0, date:d, first:t.first || t.date, items:(t.items || []).map(i => ({t:i.t, x:false, u:0}))})]);
+    if (!x && n && !n.del && !n.done) out.push([id, null]);
+  }
+  changeTasks(out, x ? "Done: " + short(t.title) : "Back on the list");
+}
+const short = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
+
+/* a list brought in from a file: {todo:1, tasks:[...]}. Ones already here, or deleted here, are left as they are. */
+const isTodo = d => !!d && d.todo === 1 && Array.isArray(d.tasks);
+async function bringTasks(d){
+  const list = d.tasks.filter(t => t && t.id && t.title && /^\d{4}-\d\d-\d\d$/.test(t.date)), fresh = list.filter(t => !S.tasks[t.id]);
+  if (!fresh.length) { toast("Everything in that list is already here."); return; }
+  if (!await ask("Bring in this to-do list?", `${fresh.length} task${fresh.length === 1 ? "" : "s"} will be added${fresh.length < list.length ? `. ${list.length - fresh.length} already here won't change` : ""}. Your budget isn't touched.`, "Add them")) return;
+  let o = topOrd(); fresh.sort(byOrd).forEach(t => putTask(t.id, {title:cleanText(t.title), date:t.date, time:t.time || "", who:t.who || "", cat:CATS.includes(t.cat) ? t.cat : "Other", pri:t.pri in PRI ? t.pri : "normal", rep:t.rep in REP ? t.rep : "", note:t.note || "", items:(t.items || []).map(i => ({t:cleanText(i.t), x:!!i.x, u:0})), done:!!t.done, ord:o++}));
+  save(); tab = "todo"; todo.day = ""; render(); scrollTo(0, 0); toast(`${fresh.length} task${fresh.length === 1 ? "" : "s"} added`);
+}
+function fileButton(label, cls){
+  const i = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    let d = null; try { d = JSON.parse(await f.text()); } catch (e) {} if (isTodo(d)) bringTasks(d); else toast("That isn't a to-do list file."); }});
+  return h("label",{class:cls,style:"cursor:pointer;display:inline-flex;align-items:center"}, label, i);
+}
+
+/* ---------- to-do screen ---------- */
+const todo = {day:"", q:"", cat:"", who:"", doneOpen:false, sx:null};          // day: "" = today, "all", or a date
+const dayTitle = iso => toDate(iso).toLocaleDateString("en-PH",{weekday:"long",month:"short",day:"numeric"});
+const clockText = t => { const [hh, m] = t.split(":").map(Number); return `${hh % 12 || 12}:${pad(m)} ${hh < 12 ? "AM" : "PM"}`; };
+const dueCount = () => { const now = localISO(); return tasks().filter(t => !t.done && t.date <= now).length; };
+function newYearText(now){
+  if (now.slice(5) === "01-01") return "Happy New Year!";
+  const n = diffDays(now, Number(now.slice(0, 4)) + 1 + "-01-01"); return n > 31 ? "" : n === 1 ? "New Year is tomorrow" : `${n} days to New Year`;
+}
+const TSORT = {order:byOrd, time:(a, b) => (a.time || "99").localeCompare(b.time || "99") || byOrd(a, b), pri:(a, b) => PRI[a.pri] - PRI[b.pri] || byOrd(a, b), cat:(a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || byOrd(a, b)};
+const taskSort = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (TSORT[S.todoSort] || byOrd)(a, b);
+const taskFilter = t => (!todo.cat || t.cat === todo.cat) && (!todo.who || (todo.who === "-" ? !t.who : t.who === todo.who || t.who === "*"));
+function shownTasks(){
+  const now = localISO(), q = todo.q.trim().toLowerCase(), day = todo.day || now;
+  return tasks().filter(t => (q ? [t.title, t.note, ...(t.items || []).map(i => i.t)].join(" ").toLowerCase().includes(q) : day === "all" || t.date === day) && taskFilter(t)).sort(taskSort);
+}
+function taskRow(t){
+  const it = t.items || [], late = !t.done && t.date < localISO();
+  const meta = [late ? h("span",{class:"bad"},"Overdue") : "", t.pri === "high" ? h("span",{class:"bad"},"High priority") : t.pri === "low" ? "Low priority" : "", t.time ? clockText(t.time) : "", whoText(t.who), t.cat === "Other" ? "" : t.cat, REP[t.rep] || "", it.length ? `${it.filter(i => i.x).length} of ${it.length} items` : ""].filter(Boolean);
+  return h("div",{class:"task" + (t.done ? " done" : "")},
+    h("button",{class:"tk",type:"button",role:"checkbox","aria-checked":!!t.done,"aria-label":"Done: " + t.title,onclick:() => setDone(t, !t.done)}, h("span",{class:"ck","aria-hidden":"true"}, t.done ? "✓" : "")),
+    h("button",{class:"to",type:"button",onclick:() => openTask(t)}, h("div",{class:"t"},t.title), meta.length ? h("div",{class:"d"}, meta.flatMap((m, i) => i ? [" · ", m] : [m])) : null, t.note ? h("div",{class:"d"},t.note) : null),
+    it.length && !t.done ? h("div",{class:"subs"}, it.map((i, n) => h("button",{type:"button",role:"checkbox","aria-checked":!!i.x,onclick:() => {
+      const items = it.map((x, k) => k === n ? Object.assign({}, x, {x:!x.x}) : x);
+      if (items.every(x => x.x)) setDone(t, true, items); else changeTasks([[t.id, Object.assign({}, t, {items})]]); }}, h("span",{class:"bx","aria-hidden":"true"}, i.x ? "✓" : ""), h("span",{},i.t)))) : null);
+}
+function todoView(){
+  const now = localISO(), day = todo.day || now, all = tasks(), isAll = day === "all";
+  const of = d => all.filter(t => t.date === d), scope = isAll ? all.filter(t => !t.done || t.date >= now) : of(day), done = scope.filter(t => t.done).length, left = scope.length - done, late = all.filter(t => !t.done && t.date < now);
+  /* quick add */
+  const add = h("input",{"aria-label":"New task",placeholder:"Add a task",autocomplete:"off",maxlength:"200",enterkeyhint:"done"});
+  const quick = h("form",{class:"quick",onsubmit:ev => { ev.preventDefault(); const v = cleanText(add.value); if (!v) return; add.value = ""; add.blur(); const d = isAll ? now : day;
+    changeTasks([[uid(), blankTask({title:v, date:d, who:todo.who === "-" ? "" : todo.who, cat:todo.cat || "Other"})]], isAll || d !== now ? "Added to " + shortDay(d) : "Added"); }}, add, h("button",{class:"btn",type:"submit"},"Add"));
+  /* days: today and the week ahead, plus any other day that has tasks */
+  const set = new Set([now, ...Array.from({length:6}, (_, i) => addDays(now, i + 1)), ...all.filter(t => t.date >= addDays(now, -3) || !t.done).map(t => t.date)]); if (!isAll) set.add(day);
+  const dayBtn = (d, a, b, l, label) => { const p = l.length ? l.filter(t => t.done).length / l.length * 100 : 0; return h("button",{type:"button","aria-pressed":(isAll ? "all" : day) === d,"aria-label":label,onclick:() => { todo.day = d === now ? "" : d; todo.q = ""; render(); }}, h("span",{},a), h("b",{},b), h("i",{class:l.length ? "" : "no","aria-hidden":"true"}, h("u",{style:`width:${p}%`}))); };
+  const strip = h("div",{class:"days",onscroll:() => { todo.sx = strip.scrollLeft; }}, [...set].sort().map(d => { const l = of(d); return dayBtn(d, d === now ? "Today" : toDate(d).toLocaleDateString("en-PH",{weekday:"short"}), String(Number(d.slice(8))), l, `${dayTitle(d)}, ${l.filter(t => !t.done).length} to do`); })), allBtn = dayBtn("all", "All", "days", all.filter(t => !t.done || t.date >= now), "All days");
+  queueMicrotask(() => { if (todo.sx == null) { const b = [...set].sort().indexOf(now); strip.scrollLeft = b > 0 ? strip.children[b].offsetLeft - strip.offsetLeft - 60 : 0; } else strip.scrollLeft = todo.sx; });
+  /* the list */
+  const box = h("div",{});
+  const draw = () => {
+    const q = todo.q.trim(), l = shownTasks(), multi = isAll || !!q, open = q ? l : l.filter(t => !t.done), fin = q ? [] : l.filter(t => t.done).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : byOrd(a, b));
+    const group = list => { let prev = ""; return list.flatMap(t => { const head = multi && t.date !== prev ? [h("h3",{class:"day"}, t.date === now ? "Today" : dayTitle(t.date))] : []; prev = t.date; return [...head, taskRow(t)]; }); };
+    const filtered = q || todo.cat || todo.who;
+    box.replaceChildren(...[
+      ...group(open),
+      !open.length && !fin.length ? h("p",{class:"empty"}, filtered ? "Nothing matches. Clear the search or the filters." : all.length ? "Nothing planned for this day." : "No tasks yet. Type one above, or bring in a list.") : !open.length && !q ? h("p",{class:"empty"}, isAll ? "Everything is done." : "All done for this day.") : null,
+      fin.length ? (() => { const d = h("details",{ontoggle:() => { todo.doneOpen = d.open; }}, h("summary",{},`Done (${fin.length})`), h("div",{}, group(fin.slice(0, 100)))); d.open = todo.doneOpen; return d; })() : null].filter(Boolean));
+  };
+  const pickr = (key, label, opts, get, put) => { const s = h("select",{"aria-label":label,onchange:() => { put(s.value); draw(); }}, opts.map(([v, n]) => h("option",{value:v},n))); s.value = get; return h("label",{class:"f"}, h("span",{},label), s); };
+  const search = h("input",{type:"search","aria-label":"Search tasks",placeholder:"Search all days",autocomplete:"off",value:todo.q,oninput:() => { todo.q = search.value; draw(); }});
+  draw();
+  return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("To-do list"),
+      h("p",{style:"margin-top:14px"}, [isAll ? "All days" : dayTitle(day), newYearText(now)].filter(Boolean).join(" · ")),
+      h("b",{class:"big"}, !scope.length ? "Nothing yet" : left ? `${left} to do` : "All done"),
+      scope.length ? [h("div",{class:"flow",style:"height:12px"}, h("i",{class:"f2",style:`width:${done / scope.length * 100}%`})), h("p",{},`${done} of ${scope.length} done`)] : null, quick)),
+    h("div",{class:"wrap"}, h("div",{class:"dayrow"}, strip, allBtn),
+      late.length && !todo.day ? h("div",{class:"note late"}, h("span",{},`${late.length} unfinished from earlier days`), h("button",{class:"link",type:"button",onclick:() => changeTasks(late.map(t => [t.id, Object.assign({}, t, {date:now})]), `Moved ${late.length} to today`)},"Move to today")) : null,
+      box,
+      h("details",{style:"margin-top:18px"}, h("summary",{},"Search and filter"), h("div",{}, h("label",{class:"f"}, h("span",{},"Search"), search),
+        h("div",{class:"row2"}, pickr("cat","Category",[["","All"], ...CATS.map(c => [c, c])], todo.cat, v => { todo.cat = v; }), pickr("who","Who",[["","Everyone"], ...S.people.map(n => [n, n]), ["-","Not assigned"]], todo.who, v => { todo.who = v; })),
+        pickr("sort","Sort by",[["order","My order"],["time","Time"],["pri","Priority"],["cat","Category"]], S.todoSort || "order", v => { S.todoSort = v; saveLocal(); }))),
+      h("div",{style:"display:flex;flex-wrap:wrap;gap:0 22px;margin-top:6px"}, all.length ? h("button",{class:"link",type:"button",onclick:copyTasks},"Copy this list") : null, all.length ? null : fileButton("Bring in a list","link")))];
+}
+async function copyTasks(){
+  const now = localISO(), day = todo.day || now, multi = day === "all" || !!todo.q.trim(); let prev = "";
+  const text = (multi ? "To-do list" : dayTitle(day)) + "\n" + shownTasks().map(t => (multi && t.date !== prev ? `\n${dayTitle(prev = t.date)}\n` : "") + `${t.done ? "✓" : "-"} ${t.title}` + (t.items || []).map(i => `\n   ${i.x ? "✓" : "-"} ${i.t}`).join("")).join("\n");
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into any chat."); } catch (e) { toast("Copying isn't available here."); }
+}
+const blankTask = o => Object.assign({title:"", date:localISO(), time:"", who:"", cat:"Other", pri:"normal", rep:"", note:"", items:[], done:false, doneAt:0, ord:topOrd()}, o);
+function openTask(t){
+  const id = t ? t.id : uid(), v = t || blankTask({date:todo.day && todo.day !== "all" ? todo.day : localISO(), who:todo.who === "-" ? "" : todo.who, cat:todo.cat || "Other"});
+  openSheet(t ? "Edit task" : "Add a task", close => {
+    const sel = (label, opts, val) => { const s = h("select",{"aria-label":label}, opts.map(([k, n]) => h("option",{value:k},n))); if (!opts.some(o => o[0] === val)) s.append(h("option",{value:val},val)); s.value = val; return s; }, f = (label, el) => h("label",{class:"f"}, h("span",{},label), el);
+    const title = h("input",{"aria-label":"Task",maxlength:"200",autocomplete:"off",value:v.title}), date = h("input",{type:"date","aria-label":"Day",value:v.date}), time = h("input",{type:"time","aria-label":"Time",value:v.time || ""});
+    const who = sel("Who", [["","Anyone"], ...S.people.map(n => [n, n]), ...(S.people.length > 1 ? [["*", S.people.length === 2 ? "Both" : "Everyone"]] : [])], v.who || ""), cat = sel("Category", CATS.map(c => [c, c]), v.cat), pri = sel("Priority", [["high","High"],["normal","Normal"],["low","Low"]], v.pri), rep = sel("Repeat", [["","Never"], ...Object.entries(REP)], v.rep || "");
+    const items = h("textarea",{"aria-label":"Checklist",rows:"4",style:"min-height:104px",placeholder:"One item per line"}, (v.items || []).map(i => i.t).join("\n")), note = h("textarea",{class:"notes",rows:"1","aria-label":"Note",placeholder:"Optional",maxlength:"400"}, v.note || ""), err = h("p",{class:"err",role:"alert"});
+    const collect = () => {
+      const n = cleanText(title.value); if (!n) { err.textContent = "What needs to be done?"; title.focus(); return null; } if (!date.value) { err.textContent = "Pick a day."; return null; }
+      const cur = S.tasks[id] && !S.tasks[id].del ? S.tasks[id] : v, old = [...(cur.items || [])];               // ticks that arrived from the other phone meanwhile are kept
+      return Object.assign({}, cur, {title:n, date:date.value, first:rep.value === cur.rep && date.value === cur.date ? cur.first || "" : "", time:time.value, who:who.value, cat:cat.value, pri:pri.value, rep:rep.value, note:normText(note.value),
+        items:items.value.split("\n").map(cleanText).filter(Boolean).map(s => { const i = old.findIndex(o => o.t === s); return i >= 0 ? old.splice(i, 1)[0] : {t:s, x:false, u:0}; })});
+    };
+    const store = (fn, msg) => { const n = collect(); if (!n) return; if (fn) fn(n); close(); changeTasks([[id, n]], msg(n)); };
+    const shift = k => { const me = S.tasks[id], l = tasks().filter(x => x.date === me.date && !x.done === !me.done).sort(byOrd), o = l[l.findIndex(x => x.id === id) + k]; close(); if (!o) { toast(k < 0 ? "Already at the top" : "Already at the bottom"); return; }
+      S.todoSort = "order"; changeTasks([[id, Object.assign({}, me, {ord:o.ord})], [o.id, Object.assign({}, o, {ord:me.ord})]], k < 0 ? "Moved up" : "Moved down"); };
+    const b = (label, fn, cls) => h("button",{class:"btn " + (cls || "sec"),type:"button",style:"margin:0",onclick:fn},label);
+    return h("form",{novalidate:"",onsubmit:ev => { ev.preventDefault(); store(null, n => t ? "Saved" : "Added to " + shortDay(n.date)); }},
+      f("Task", title), h("div",{class:"row2"}, f("Day", date), f("Time (optional)", time)), h("div",{class:"row2"}, f("Who", who), f("Category", cat)), f("Checklist", items),
+      h("div",{class:"row2"}, f("Priority", pri), f("Repeat", rep)), f("Note", note), err, h("button",{class:"btn",type:"submit"}, t ? "Save" : "Add"),
+      t ? h("div",{class:"row2",style:"margin-top:10px"}, b("Move to next day", () => store(n => { n.date = addDays(n.date, 1); }, n => "Moved to " + shortDay(n.date))), b("Delete", () => { close(); changeTasks([[id, null]], "Deleted: " + short(v.title)); }, "danger"), t.done ? null : [b("Move up", () => shift(-1)), b("Move down", () => shift(1))]) : null);
+  });
+}
+
 /* ---------- storage (every access guarded: it can throw in private windows) ---------- */
 let memoryOnly = false;
-const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, reconDraft:null, look:{color:"mint", mode:"auto"}, budget:emptyBudget()});
+const freshState = () => ({v:1, items:[...DEFAULT_ITEMS], people:[...DEFAULT_PEOPLE], entries:[], dead:{}, cfgUpd:0, pushed:{}, cursor:"", me:"", loggedCol:true, tagUnplanned:true, addedByCol:true, modByCol:true, learned:{}, rules:"", type:"out", date:null, merchantCol:false, app:0, reconDraft:null, tasks:{}, todoSort:"order", look:{color:"mint", mode:"auto"}, budget:emptyBudget()});
 function load(){
   if (DEMO) return freshState();
   try {
@@ -442,7 +626,7 @@ function load(){
   } catch (e) { memoryOnly = true; return freshState(); }
 }
 let S = load();
-if (S.app !== 2) { S.app = 2; S.cursor = ""; delete S.dead[BUDID]; }      // first run of this version: read everything once more, since the old one ignored the plan
+if (S.app !== 3) { S.app = 3; S.cursor = ""; for (const k in S.dead) if (k === BUDID || k.startsWith(TASKP)) delete S.dead[k]; }      // first run of this version: read everything once more, since older ones ignored the plan or the to-do list
 if (!S.cfgUpd && (JSON.stringify(S.items) !== JSON.stringify(DEFAULT_ITEMS) || JSON.stringify(S.people) !== JSON.stringify(DEFAULT_PEOPLE))) S.cfgUpd = Date.now();   // lists customised before sync existed
 function saveLocal(){
   if (DEMO) return;
@@ -677,7 +861,7 @@ async function bkAll(){
   finally { db.close(); }
 }
 function bkSig(){      // a fingerprint of the data, so identical snapshots aren't stored twice
-  const core = JSON.stringify({i: S.items, p: S.people, e: [...S.entries].sort((a, b) => a.id < b.id ? -1 : 1), d: S.dead, b: S.budget});
+  const core = JSON.stringify({i: S.items, p: S.people, e: [...S.entries].sort((a, b) => a.id < b.id ? -1 : 1), d: S.dead, b: S.budget, t: S.tasks});
   let x = 2166136261;
   for (let i = 0; i < core.length; i++) { x ^= core.charCodeAt(i); x = Math.imul(x, 16777619); }
   return core.length + ":" + (x >>> 0);
@@ -707,8 +891,9 @@ async function applyBackup(d){
   await backup("Before restore", true);
   const keep = new Set(d.entries.map(x => x.id)), now = Date.now(), dead = {};
   S.entries.forEach(x => { if (!keep.has(x.id)) dead[x.id] = now; });      // so the other phone drops them too
-  const cur = S.budget, was = d.budget && d.budget.meta ? d.budget : null;
-  S = Object.assign(freshState(), d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now, app: 2, budget: cur, look: S.look});
+  const cur = S.budget, was = d.budget && d.budget.meta ? d.budget : null, curT = S.tasks;
+  S = Object.assign(freshState(), d, {dead: Object.assign({}, S.dead, dead), cfgUpd: now, app: 3, budget: cur, look: S.look, tasks: curT});
+  if (d.tasks) { for (const id in curT) if (!curT[id].del && (!d.tasks[id] || d.tasks[id].del)) putTask(id, null); for (const [id, t] of Object.entries(d.tasks)) if (!t.del) putTask(id, t); }      // a backup from before the to-do list leaves today's list alone
   if (was) {                                     // a backup from before the plan existed leaves today's plan alone
     const b = Object.assign(emptyBudget(), JSON.parse(JSON.stringify(was)));
     for (const k in cur.lines) if (!b.lines[k]) b.lines[k] = Object.assign({}, cur.lines[k], {del: true});
@@ -804,7 +989,7 @@ const monthLabel = m => toDate(m + "-01").toLocaleDateString("en-PH",{month:"lon
 const peso = c => (c < 0 ? "−₱" : "₱") + money(c).replace(/\.00$/,"");
 const whole = c => peso(Math.round(c/100)*100);
 const svg = d => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); const p = document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); s.append(p); return s; };
-const ICON = {home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",plan:"M4 6h16M4 12h10M4 18h6",list:"M5 4h14v17l-3.5-2-3.5 2-3.5-2L5 21zM9 9h6M9 13h6",more:"M5 12h.01M12 12h.01M19 12h.01",plus:"M12 5v14M5 12h14"};
+const ICON = {home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",plan:"M4 6h16M4 12h10M4 18h6",list:"M5 4h14v17l-3.5-2-3.5 2-3.5-2L5 21zM9 9h6M9 13h6",todo:"M4 6.5l1.5 1.5L8 5M4 12.5l1.5 1.5L8 11M4 18.5l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8",more:"M5 12h.01M12 12h.01M19 12h.01",plus:"M12 5v14M5 12h14"};
 const meOr = () => S.me && S.people.includes(S.me) ? S.me : "";
 function addEntry(rec){
   const now = Date.now(), who = meOr();
@@ -1348,7 +1533,7 @@ function moreView(){
   const bk = h("div",{}, h("p",{class:"muted"},"Loading…")); fillBackups(bk);
   const file = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => {
     const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
-    let d; try { d = JSON.parse(await f.text()); if (isImport(d)) { await runImport(d); return; } if (!d || !Array.isArray(d.entries)) throw 0; } catch (e) { toast("That file isn't a backup from this app."); return; }
+    let d; try { d = JSON.parse(await f.text()); if (isImport(d)) { await runImport(d); return; } if (isTodo(d)) { await bringTasks(d); return; } if (!d || !Array.isArray(d.entries)) throw 0; } catch (e) { toast("That file isn't a backup from this app."); return; }
     if (await ask("Replace everything with this backup?", `It has ${d.entries.length} entries. What's here now is backed up first.`, "Replace")) { await applyBackup(d); render(); toast("Backup restored"); }
   }});
   const rowsOut = S.entries.filter(e => !e.borrow), fresh = rowsOut.filter(e => !e.copied), cut = shiftPeriod(periodAt(localISO()), -1).start, oldOnes = S.entries.filter(e => e.copied && e.date < cut && !isOwed(e));
@@ -1380,12 +1565,12 @@ function render(){
   sync.pendingRender = false;
   const y = scrollY, openD = [...document.querySelectorAll("#app details[open]>summary")].map(s => s.textContent);
   document.getElementById("app").replaceChildren(...[
-    ...({home:homeView, plan:planView, activity:activityView, more:moreView}[tab])(),
+    ...({home:homeView, plan:planView, activity:activityView, todo:todoView, more:moreView}[tab])(),
     memoryOnly && !DEMO ? h("div",{class:"wrap"}, h("p",{class:"note"},"This browser isn't saving anything (private mode, or storage is blocked). Entries disappear when you close the page.")) : null
   ].flat().filter(Boolean));
   document.querySelectorAll("#app details>summary").forEach(s => { if (openD.includes(s.textContent)) s.parentElement.open = true; });
-  const tb = (id, label, icon) => h("button",{type:"button","aria-current":tab === id ? "page" : null,onclick:() => { tab = id; viewOff = 0; render(); scrollTo(0,0); }}, svg(icon), label);
-  document.getElementById("tabs").replaceChildren(h("div",{}, tb("home","Home",ICON.home), tb("activity","Activity",ICON.list), h("button",{class:"plus",type:"button","aria-label":"Add an entry",onclick:() => openAdd()}, svg(ICON.plus)), tb("plan","Plan",ICON.plan), tb("more","Settings",ICON.more)));
+  const tb = (id, label, icon, n) => h("button",{type:"button","aria-current":tab === id ? "page" : null,"aria-label":n ? `${label}, ${n} to do` : null,onclick:() => { tab = id; viewOff = 0; todo.day = todo.q = ""; todo.sx = null; render(); scrollTo(0,0); }}, svg(icon), label, n ? h("span",{class:"bdg","aria-hidden":"true"}, n > 99 ? "99+" : n) : null);
+  document.getElementById("tabs").replaceChildren(h("div",{}, tb("home","Home",ICON.home), tb("activity","Activity",ICON.list), h("button",{class:"plus",type:"button","aria-label":tab === "todo" ? "Add a task" : "Add an entry",onclick:() => tab === "todo" ? openTask() : openAdd()}, svg(ICON.plus)), tb("plan","Plan",ICON.plan), tb("todo","To-do",ICON.todo,dueCount()), tb("more","Settings",ICON.more)));
   scrollTo(0, y);
 }
 
@@ -1490,12 +1675,14 @@ const cfgFields = () => ({upd:iv(S.cfgUpd), merchantCol:{booleanValue:!!S.mercha
   items:{arrayValue:{values:S.items.map(sv)}}, people:{arrayValue:{values:S.people.map(sv)}}});
 // Marked as deleted so a phone still running the old Budget Log skips it instead of showing a blank entry
 const budgetFields = () => ({id:sv(BUDID), upd:iv(S.budget.upd), deleted:{booleanValue:true}, plan:sv(JSON.stringify(S.budget))});
+const taskFields = t => ({id:sv(TASKP + t.id), upd:iv(t.upd), deleted:{booleanValue:true}, task:sv(JSON.stringify(t))});
 const fStr = (f, k) => f[k] && f[k].stringValue != null ? f[k].stringValue : "";
 const fNum = (f, k) => f[k] && f[k].integerValue != null ? Number(f[k].integerValue) : 0;
 const fArr = (f, k) => ((f[k] && f[k].arrayValue && f[k].arrayValue.values) || []).map(x => x.stringValue || "");
 function decodeDoc(doc){
   const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop();
   if (id === CFGID) return {kind:"cfg", id, upd:fNum(f,"upd"), cfg:{items:fArr(f,"items"), people:fArr(f,"people"), merchantCol:!!(f.merchantCol && f.merchantCol.booleanValue), learned:fStr(f,"learned"), rules:fStr(f,"rules"), upd:fNum(f,"upd")}};
+  if (id.startsWith(TASKP)) { let t = null; try { t = JSON.parse(fStr(f,"task")); } catch (e) {} return {kind:"task", id, upd:fNum(f,"upd"), task:t && t.id ? t : null}; }
   if (id === BUDID) { let b = null; try { b = JSON.parse(fStr(f,"plan")); } catch (e) {} return {kind:"budget", id, upd:fNum(f,"upd"), budget:b && b.meta && b.lines ? b : null}; }
   if (f.deleted && f.deleted.booleanValue) return {kind:"dead", id, upd:fNum(f,"upd")};
   return {kind:"entry", id, upd:fNum(f,"upd"), entry:{id, cents:fNum(f,"cents"), date:fStr(f,"date"), item:fStr(f,"item"), merchant:fStr(f,"merchant"), desc:fStr(f,"desc"),
@@ -1532,13 +1719,14 @@ async function pushLocal(){
     if (S.pushed[e.id] !== (e.upd || 0)) add(e.id, entryFields(Object.assign({}, e, {upd: e.upd || 0})), e.upd || 0);
   }
   for (const [id, upd] of Object.entries(S.dead)) {
-    if (id === BUDID) continue;
+    if (id === BUDID || id.startsWith(TASKP)) continue;
     const e = byId.get(id);
     if (e && (e.upd || 0) > upd) continue;
     if (S.pushed[id] !== upd) add(id, tombFields(id, upd), upd);
   }
   if (S.cfgUpd > 0 && S.pushed[CFGID] !== S.cfgUpd) add(CFGID, cfgFields(), S.cfgUpd);
   if (S.budget.upd > 0 && S.pushed[BUDID] !== S.budget.upd) add(BUDID, budgetFields(), S.budget.upd);
+  for (const t of Object.values(S.tasks)) if (S.pushed[TASKP + t.id] !== t.upd) add(TASKP + t.id, taskFields(t), t.upd);
   for (let i = 0; i < writes.length; i += 200) {
     await api(":commit", {writes: writes.slice(i, i + 200)});
     marks.slice(i, i + 200).forEach(([id, upd]) => { S.pushed[id] = upd; });
@@ -1551,12 +1739,13 @@ async function syncNow(){
   let next = "offline";
   try {
     const docs = await pull();
-    const m = {entries:[], dead:{}, cfg:null, budget:null};
+    const m = {entries:[], dead:{}, cfg:null, budget:null, tasks:[]};
     for (const d of docs) {
       S.pushed[d.id] = d.upd;
       if (d.kind === "entry") m.entries.push(d.entry);
       else if (d.kind === "dead") m.dead[d.id] = d.upd;
       else if (d.kind === "budget") m.budget = d.budget;
+      else if (d.kind === "task") { if (d.task) m.tasks.push(d.task); }
       else if (d.cfg.people.length) m.cfg = d.cfg;
     }
     applyRemote(m);
@@ -1591,6 +1780,7 @@ function applyRemote(m){
     const e = byId.get(k);
     if (e && t >= (e.upd || 0)) { byId.delete(k); changed = true; }
   }
+  if (applyTasks(m.tasks || [])) changed = true;
   if (m.budget) {
     const merged = mergeBudget(S.budget, m.budget), all = partsOf(merged);
     if (all !== partsOf(S.budget)) changed = true;
