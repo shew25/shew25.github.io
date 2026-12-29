@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>To-do list</title>
+<meta name="theme-color" content="#b8f5d0" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0e3a26" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Our Home">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<script src="../config.js"></script>
+<style>
+@font-face{font-family:"Space Grotesk";src:url(../fonts/space-grotesk-ext.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:"Space Grotesk";src:url(../fonts/space-grotesk.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2191,U+2193,U+2212}
+:root{color-scheme:light;--bg:#fff;--ink:#0c0f0d;--mute:#59615c;--line:#dfe3e0;--soft:#f3f5f3;--field:#b8f5d0;--fieldink:#0c0f0d;--fieldmute:#23513a;--track:#8fdcb0;
+  --btn:#0c0f0d;--btnink:#fff;--good:#0a7040;--bad:#b3261e;--spent:#177a4b;--fspent:#177a4b;--aside:#fff;--shade:rgba(0,0,0,.45)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--fspent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b0d0c;--ink:#eef3f0;--mute:#a0aaa4;--line:#2a302d;--soft:#181c1a;--field:#0e3a26;--fieldink:#d6ffe6;--fieldmute:#a3dcbc;--track:#1f5a3f;
+  --btn:#b8f5d0;--btnink:#0c0f0d;--good:#7be0a8;--bad:#ff9a90;--spent:#4fc98a;--fspent:#4fc98a;--aside:#7d9c8c;--shade:rgba(0,0,0,.65)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+h1,h2,h3,.num,.hero b{font-family:"Space Grotesk",-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:22px;margin:0;line-height:1.2}
+h2{font-size:20px;margin:0;line-height:1.2}
+h3{font-size:20px;margin:0 0 12px;line-height:1.2}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+section.s{padding-top:26px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.sh span{color:var(--mute);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--spent);outline-offset:2px}
+/* hero */
+.hero{--spent:var(--fspent);background:var(--field);color:var(--fieldink);padding:calc(env(safe-area-inset-top) + 14px) 0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.pn{display:flex;align-items:center;gap:2px;margin:10px 0 0 -10px;font-weight:600}
+.pn button{width:44px;height:44px;border:0;background:none;font-size:24px;line-height:1}
+.hero p{margin:6px 0 0;color:var(--fieldmute);font-size:15px}
+.hero b.big{display:block;font-size:clamp(40px,13vw,64px);line-height:1.02;letter-spacing:-.03em;font-weight:700;margin-top:2px;white-space:nowrap}
+.hero .per{font-size:17px;color:var(--fieldink);font-weight:600;margin-top:8px}
+.flow{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--track);margin-top:18px}
+.flow i{display:block}
+.flow .f1{background:var(--fieldink)}.flow .f2{background:var(--spent)}.flow .f3{background:var(--aside)}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:8px;margin-top:8px;font-size:13px;color:var(--fieldmute)}
+.legend strong{display:block;color:var(--fieldink);font-size:15px;font-variant-numeric:tabular-nums}
+.legend div::before{content:"";display:block;width:18px;height:4px;border-radius:2px;background:var(--c);margin-bottom:4px}
+.sync{display:block;border:0;background:none;color:var(--fieldmute);font-size:13px;padding:2px 0;text-align:left;min-height:24px}
+.have{font-size:16px;color:var(--fieldink);text-decoration:underline;text-underline-offset:3px;min-height:44px;margin-bottom:-12px}
+.sync.bad{color:var(--fieldink);font-weight:600;text-decoration:underline}
+/* rows */
+.r{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0;min-height:60px}
+.r .m{flex:1}.r .t{font-weight:600;overflow-wrap:anywhere}.r .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.r .a{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.r .a small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.r.done .t,.r.done .a{color:var(--mute);font-weight:500}
+.ck{width:28px;height:28px;flex:none;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-size:15px;line-height:1}
+.done .ck{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+.bad{color:var(--bad)!important}.good{color:var(--good)!important}
+.bar{height:10px;border-radius:5px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;background:var(--spent)}.bar i.over{background:var(--bad)}
+.day{font-family:"Space Grotesk",-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;font-weight:700;color:var(--fieldink);background:var(--field);border-radius:10px;padding:9px 12px;margin:22px 0 2px}
+/* forms */
+label.f{display:block;margin-bottom:12px}
+label.f>span{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:10px;padding:10px 12px;min-height:48px}
+textarea{min-height:120px;resize:vertical}.notes{min-height:48px;height:48px}
+.amount{font-family:"Space Grotesk",sans-serif;font-size:32px;font-weight:700;min-height:64px}
+.chk{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;font-size:15px}
+.chk input{width:22px;min-height:22px;height:22px;flex:none;margin:0;accent-color:var(--spent)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;height:48px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
+select{-webkit-appearance:none;appearance:none;padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;margin-bottom:12px;border:1px solid var(--mute);border-radius:10px;overflow:hidden}
+.seg button{min-height:46px;border:0;background:none;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chips button{border:1px solid var(--mute);background:none;border-radius:999px;padding:0 14px;min-height:44px;font-size:15px}
+.chips.sm{gap:6px;margin-top:-4px}.chips.sm button{min-height:36px;padding:0 11px;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;border:0;background:var(--btn);color:var(--btnink);font-weight:700;padding:6px 16px;text-align:center}
+.btn.sec{background:none;color:var(--ink);border:1px solid var(--mute);font-weight:600}
+.btn.danger{background:none;color:var(--bad);border:1px solid var(--bad);font-weight:600}
+.btn:disabled{opacity:.45}.btn+.btn{margin-top:10px}
+.link{border:0;background:none;padding:0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.muted{color:var(--mute);font-size:14px}
+.err{color:var(--bad);font-size:14px;margin:0 0 8px}.err:empty{display:none}
+details{border-bottom:1px solid var(--line)}summary{padding:14px 0;font-weight:600;cursor:pointer;min-height:50px}
+details>div{padding-bottom:16px}form details{border:0}
+.quick{display:flex;gap:8px;margin-top:16px}
+.quick input{background:var(--bg);border-color:var(--fieldink);flex:1}
+.quick .btn{width:auto;margin:0;background:var(--fieldink);color:var(--field)}
+.quick .mic{width:50px;flex:none;padding:0;background:none;color:var(--fieldink);border:1px solid var(--fieldink)}
+.quick .mic[aria-pressed=true]{background:var(--fieldink);color:var(--field)}
+.hero .err{color:var(--fieldink);margin:8px 0 0;font-weight:600}
+.overlay{position:fixed;inset:0;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet:focus{outline:none}
+.shh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.shh h3{margin:0}
+.x{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:var(--soft);font-size:22px;line-height:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 90px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;width:max-content;max-width:90vw;text-align:center}
+.toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:44px;margin:-10px -6px -10px 8px;padding:0 8px}
+.pop{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:20px;padding:18px 28px;z-index:30;text-align:center;pointer-events:none;width:max-content;max-width:80vw}
+.pop .tick{font-size:34px;line-height:1}.pop b{display:block;font-size:18px;margin-top:6px}.pop span{display:block;font-size:15px;overflow-wrap:anywhere}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar>div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+.tabbar button{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;min-height:64px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabbar button[aria-current=page]{color:var(--ink)}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .plus{width:54px;height:54px;min-height:54px;border-radius:50%;background:var(--btn);color:var(--btnink);justify-self:center}
+.proj{display:grid;grid-template-columns:minmax(0,7.2em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.proj .bar{height:18px;margin:0;background:none;box-shadow:none;border-radius:4px}
+.empty{color:var(--mute);padding:20px 0}
+.lr{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,8.2em) 44px;gap:8px}
+.lr .w{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}.lr .w select{width:auto;min-height:44px}
+.lr .x{align-self:center;background:none}
+.shades{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.shades button{background:none;border:1px solid var(--line);border-radius:12px;padding:10px 6px;min-height:84px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.shades i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.shades button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
+.kv{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv div{white-space:pre-line;overflow-wrap:anywhere}
+.chg{display:block;margin-bottom:8px}.chg s{color:var(--mute)}
+/* the way back to the homepage */
+.apps{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 14px 0 11px;border-radius:22px;border:1px solid var(--fieldink);color:var(--fieldink);font-size:14px;font-weight:600;text-decoration:none}
+.apps svg,.door1 svg,.fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* homepage */
+.door{padding-top:calc(env(safe-area-inset-top) + 34px);padding-bottom:34px}.door h1{font-size:clamp(30px,9vw,44px);line-height:1.08;letter-spacing:-.02em;margin-top:4px;overflow-wrap:anywhere}
+.doors{display:grid;gap:12px;padding:20px 0 6px}
+.door1{display:flex;align-items:center;gap:16px;min-height:116px;padding:18px 16px;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none}
+.door1:active{background:var(--soft)}.door1 .m{flex:1;display:grid;gap:2px}.door1 strong{font-family:"Space Grotesk",sans-serif;font-size:23px;line-height:1.2}
+.door1 .l1{font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}.door1 .l2{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}.door1>svg{color:var(--mute)}
+.door1 .ic{width:58px;height:58px;flex:none;border-radius:17px;background:var(--field);color:var(--fieldink);display:grid;place-items:center}.door1 .ic svg{width:28px;height:28px}
+/* to-do */
+.fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:5;width:58px;height:58px;border:0;border-radius:50%;background:var(--btn);color:var(--btnink);display:grid;place-items:center;box-shadow:0 3px 12px rgba(0,0,0,.25)}.fab svg{width:26px;height:26px}
+.dayrow{display:flex;gap:8px;padding:16px 0 6px}.days{flex:1;display:flex;gap:8px;overflow-x:auto;margin-left:-16px;padding-left:16px;scrollbar-width:none;overscroll-behavior-x:contain}.days::-webkit-scrollbar{display:none}
+.dayrow button{flex:none;width:60px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 6px 9px;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:13px;color:var(--mute);line-height:1.2}
+.dayrow b{font-family:"Space Grotesk",sans-serif;font-size:21px;color:var(--ink);line-height:1.15}
+.dayrow i{display:block;width:34px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}.dayrow i.no{visibility:hidden}.dayrow u{display:block;height:100%;background:var(--spent)}
+.dayrow button[aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnink)}.dayrow [aria-pressed=true] b{color:var(--btnink)}.dayrow [aria-pressed=true] i{background:color-mix(in srgb,var(--btnink) 35%,transparent)}.dayrow [aria-pressed=true] u{background:var(--btnink)}
+.dayrow>button b{font-size:17px;line-height:1.4}
+.late{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:4px 14px}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr);border-bottom:1px solid var(--line);padding:6px 0}
+.task button{border:0;background:none;padding:0;text-align:left}
+.tk{min-height:48px;display:flex;align-items:center}.to{min-height:48px;padding:8px 0!important}
+.to .t{font-weight:600;overflow-wrap:anywhere}.to .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}
+.task.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}
+.subs{grid-column:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
+.subs button{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere;font-size:15px;line-height:1.25}
+.subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
+.bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
+.subs [aria-checked=true] .bx{background:var(--spent);border-color:var(--spent);color:var(--bg)}
+.steps{display:flex;gap:6px;margin-bottom:16px}.steps i{height:6px;flex:1;border-radius:3px;background:var(--line)}.steps i.on{background:var(--spent)}
+.foot{position:sticky;bottom:calc(-1*env(safe-area-inset-bottom) - 20px);background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 20px);margin-bottom:calc(-1*env(safe-area-inset-bottom) - 20px)}
+.foot p{margin:0 0 10px;font-weight:600}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px;margin-top:14px}
+@media (prefers-reduced-motion:no-preference){.bar i,.flow i{transition:width .35s ease-out}.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+"use strict";
+/* ---------- tiny helpers ---------- */
+const DEMO = !!window.BUDGET_DEMO;
+const KEY = "budget-log-v1";              // same key as before, so entries already on a phone carry over
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs || {})) {
+    if (k.startsWith("aria-") && typeof v === "boolean") { e.setAttribute(k, String(v)); continue; }
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else if (k === "value") e.value = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const pad = n => String(n).padStart(2,"0");
+const localISO = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const money = c => nf.format(Math.abs(c)/100);
+const cleanText = s => String(s || "").replace(/[\t\r\n]+/g," ").trim();
+// Notes may span lines; only tabs are flattened, and blank edges removed
+const normText = s => String(s || "").replace(/\r\n?/g,"\n").replace(/\t+/g," ").replace(/[ ]*\n[ ]*/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+const oneLine = s => normText(s).replace(/\n+/g," / ");
+/* dates */
+const toDate = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (iso, n) => { const d = toDate(iso); d.setDate(d.getDate() + n); return localISO(d); };
+const diffDays = (a, b) => { const u = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((u(b) - u(a)) / 864e5); };
+function dayInMonth(iso, shift, day){        // the given day, `shift` months from iso's month, never past the month's end
+  const d = toDate(iso), y = d.getFullYear(), m = d.getMonth() + shift;
+  return localISO(new Date(y, m, Math.min(day, new Date(y, m + 1, 0).getDate())));
+}
+const shortDay = iso => toDate(iso).toLocaleDateString("en-PH", {day:"numeric", month:"short"});
+// one text for equal contents, whatever order the keys are in
+const canon = o => o && typeof o === "object" ? Array.isArray(o) ? "[" + o.map(canon) + "]" : "{" + Object.keys(o).sort().map(k => k + ":" + canon(o[k])) + "}" : JSON.stringify(o);
+
+/* ---------- to-do list ----------
+   S.tasks = {id: {id, title, date, time, who ("" = anyone, "*" = everyone, or a name), cat, pri: high|normal|low, rep: ""|daily|weekly|monthly,
+              note, items: [{t, x, u}], done, doneAt, ord, upd, del}}
+   Each task syncs on its own. u and doneAt are when a tick changed, so two phones ticking the same shopping list both count. */
+const TASKP = "_t_";
+const CATS = ["Home","Errands","Shopping","Party","Money","Work","Rest","Other"], PRI = {high:0, normal:1, low:2}, REP = {daily:"Every day", weekly:"Every week", monthly:"Every month"};
+const tasks = () => Object.values(S.tasks).filter(t => !t.del);
+const byOrd = (a, b) => (a.ord || 0) - (b.ord || 0) || (a.id < b.id ? -1 : 1);
+const taskSig = t => canon(Object.assign({}, t, {upd:0}));
+const topOrd = () => tasks().reduce((m, t) => Math.max(m, t.ord || 0), 0) + 1;
+const nextRepeat = (iso, rep, first) => rep === "daily" ? addDays(iso, 1) : rep === "weekly" ? addDays(iso, 7) : dayInMonth(iso, 1, Number((first || iso).slice(8)));
+const whoText = w => w === "*" ? S.people.join(" and ") : w;
+function mergeTask(a, b){
+  if (!a || !b) return a || b;
+  const [n, o] = (b.upd || 0) > (a.upd || 0) ? [b, a] : [a, b], r = Object.assign({}, n);
+  if (n.del || o.del) return r;
+  if ((o.doneAt || 0) > (n.doneAt || 0)) { r.done = o.done; r.doneAt = o.doneAt; }
+  r.items = (n.items || []).map(i => { const j = (o.items || []).find(x => x.t === i.t); return j && (j.u || 0) > (i.u || 0) ? Object.assign({}, i, {x:j.x, u:j.u}) : i; });
+  return r;
+}
+function applyTasks(list){                    // from the other phone; true when something here changed
+  let changed = false;
+  for (const r of list) {
+    const l = S.tasks[r.id], x = mergeTask(l, r);
+    if (!l || taskSig(x) !== taskSig(l)) changed = true;
+    if (taskSig(x) !== taskSig(r) && x.upd <= r.upd) x.upd = Math.max(Date.now(), r.upd + 1);      // the mix of both has to go back out
+    S.tasks[r.id] = x;
+  }
+  return changed;
+}
+function putTask(id, v){                      // v = null deletes
+  const cur = S.tasks[id] || {}, now = Date.now(), t = v ? Object.assign({}, v, {id}) : {id, del:true};
+  t.upd = Math.max(now, (cur.upd || 0) + 1);
+  if (v) {
+    delete t.del; t.doneAt = !!cur.done !== !!t.done ? now : t.doneAt || 0;
+    t.items = (t.items || []).map(i => { const c = (cur.items || []).find(x => x.t === i.t); return c && !!c.x !== !!i.x ? Object.assign({}, i, {u:now}) : i; });
+  }
+  S.tasks[id] = t;
+}
+function changeTasks(list, msg){              // [[id, new task or null]], with Undo
+  const before = list.map(([id]) => [id, S.tasks[id] && !S.tasks[id].del ? S.tasks[id] : null]);
+  list.forEach(([id, v]) => putTask(id, v)); save(); render();
+  if (msg) toast(msg, "Undo", () => { before.forEach(([id, v]) => putTask(id, v)); save(); render(); toast("Undone"); });
+}
+function setDone(t, x, items){
+  const out = [[t.id, Object.assign({}, t, {done:x}, items ? {items} : {})]];
+  if (t.rep) {                                // a repeating task leaves a fresh copy on its next day; the id is the same on both phones, so there's only ever one
+    const d = nextRepeat(t.date, t.rep, t.first), id = t.id.split("_r")[0] + "_r" + d, n = S.tasks[id];
+    if (x && !(n && !n.del)) out.push([id, Object.assign({}, t, {done:false, doneAt:0, date:d, first:t.first || t.date, items:(t.items || []).map(i => ({t:i.t, x:false, u:0}))})]);
+    if (!x && n && !n.del && !n.done) out.push([id, null]);
+  }
+  changeTasks(out, x ? "Done: " + short(t.title) : "Back on the list");
+}
+const short = s => s.length > 34 ? s.slice(0, 32).trim() + "…" : s;
+
+/* a list brought in from a file: {todo:1, tasks:[...]}. Ones already here, or deleted here, are left as they are. */
+// A file saved here with "Save a copy" (copy:1) also brings back tasks that were deleted since.
+const isTodo = d => !!d && d.todo === 1 && Array.isArray(d.tasks);
+async function bringTasks(d){
+  const list = d.tasks.filter(t => t && t.id && t.title && /^\d{4}-\d\d-\d\d$/.test(t.date)), fresh = list.filter(t => !S.tasks[t.id] || (d.copy && S.tasks[t.id].del));
+  if (!fresh.length) { toast("Everything in that list is already here."); return; }
+  if (!await ask("Bring in this to-do list?", `${fresh.length} task${fresh.length === 1 ? "" : "s"} will be added${fresh.length < list.length ? `. ${list.length - fresh.length} already here won't change` : ""}. Nothing else changes.`, "Add them")) return;
+  let o = topOrd(); fresh.sort(byOrd).forEach(t => putTask(t.id, {title:cleanText(t.title), date:t.date, time:t.time || "", who:t.who || "", cat:CATS.includes(t.cat) ? t.cat : "Other", pri:t.pri in PRI ? t.pri : "normal", rep:t.rep in REP ? t.rep : "", note:t.note || "", items:(t.items || []).map(i => ({t:cleanText(i.t), x:!!i.x, u:0})), done:!!t.done, ord:o++}));
+  save(); todo.day = ""; render(); scrollTo(0, 0); toast(`${fresh.length} task${fresh.length === 1 ? "" : "s"} added`);
+}
+function fileButton(label, cls){
+  const i = h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:async ev => { const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    let d = null; try { d = JSON.parse(await f.text()); } catch (e) {} if (isTodo(d)) bringTasks(d); else toast("That isn't a to-do list file."); }});
+  return h("label",{class:cls,style:"cursor:pointer;display:inline-flex;align-items:center"}, label, i);
+}
+
+/* ---------- to-do screen ---------- */
+const todo = {day:"", q:"", cat:"", who:"", doneOpen:false, sx:null};          // day: "" = today, "all", or a date
+const dayTitle = iso => toDate(iso).toLocaleDateString("en-PH",{weekday:"long",month:"short",day:"numeric"});
+const clockText = t => { const [hh, m] = t.split(":").map(Number); return `${hh % 12 || 12}:${pad(m)} ${hh < 12 ? "AM" : "PM"}`; };
+const dueCount = () => { const now = localISO(); return tasks().filter(t => !t.done && t.date <= now).length; };
+function newYearText(now){
+  if (now.slice(5) === "01-01") return "Happy New Year!";
+  const n = diffDays(now, Number(now.slice(0, 4)) + 1 + "-01-01"); return n > 31 ? "" : n === 1 ? "New Year is tomorrow" : `${n} days to New Year`;
+}
+const TSORT = {order:byOrd, time:(a, b) => (a.time || "99").localeCompare(b.time || "99") || byOrd(a, b), pri:(a, b) => PRI[a.pri] - PRI[b.pri] || byOrd(a, b), cat:(a, b) => CATS.indexOf(a.cat) - CATS.indexOf(b.cat) || byOrd(a, b)};
+const taskSort = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) || (TSORT[S.todoSort] || byOrd)(a, b);
+const taskFilter = t => (!todo.cat || t.cat === todo.cat) && (!todo.who || (todo.who === "-" ? !t.who : t.who === todo.who || t.who === "*"));
+function shownTasks(){
+  const now = localISO(), q = todo.q.trim().toLowerCase(), day = todo.day || now;
+  return tasks().filter(t => (q ? [t.title, t.note, ...(t.items || []).map(i => i.t)].join(" ").toLowerCase().includes(q) : day === "all" || t.date === day) && taskFilter(t)).sort(taskSort);
+}
+function taskRow(t){
+  const it = t.items || [], late = !t.done && t.date < localISO();
+  const meta = [late ? h("span",{class:"bad"},"Overdue") : "", t.pri === "high" ? h("span",{class:"bad"},"High priority") : t.pri === "low" ? "Low priority" : "", t.time ? clockText(t.time) : "", whoText(t.who), t.cat === "Other" ? "" : t.cat, REP[t.rep] || "", it.length ? `${it.filter(i => i.x).length} of ${it.length} items` : ""].filter(Boolean);
+  return h("div",{class:"task" + (t.done ? " done" : "")},
+    h("button",{class:"tk",type:"button",role:"checkbox","aria-checked":!!t.done,"aria-label":"Done: " + t.title,onclick:() => setDone(t, !t.done)}, h("span",{class:"ck","aria-hidden":"true"}, t.done ? "✓" : "")),
+    h("button",{class:"to",type:"button",onclick:() => openTask(t)}, h("div",{class:"t"},t.title), meta.length ? h("div",{class:"d"}, meta.flatMap((m, i) => i ? [" · ", m] : [m])) : null, t.note ? h("div",{class:"d"},t.note) : null),
+    it.length && !t.done ? h("div",{class:"subs"}, it.map((i, n) => h("button",{type:"button",role:"checkbox","aria-checked":!!i.x,onclick:() => {
+      const items = it.map((x, k) => k === n ? Object.assign({}, x, {x:!x.x}) : x);
+      if (items.every(x => x.x)) setDone(t, true, items); else changeTasks([[t.id, Object.assign({}, t, {items})]]); }}, h("span",{class:"bx","aria-hidden":"true"}, i.x ? "✓" : ""), h("span",{},i.t)))) : null);
+}
+function todoView(){
+  const now = localISO(), day = todo.day || now, all = tasks(), isAll = day === "all";
+  const of = d => all.filter(t => t.date === d), scope = isAll ? all.filter(t => !t.done || t.date >= now) : of(day), done = scope.filter(t => t.done).length, left = scope.length - done, late = all.filter(t => !t.done && t.date < now);
+  /* quick add */
+  const add = h("input",{"aria-label":"New task",placeholder:"Add a task",autocomplete:"off",maxlength:"200",enterkeyhint:"done"});
+  const quick = h("form",{class:"quick",onsubmit:ev => { ev.preventDefault(); const v = cleanText(add.value); if (!v) return; add.value = ""; add.blur(); const d = isAll ? now : day;
+    changeTasks([[uid(), blankTask({title:v, date:d, who:todo.who === "-" ? "" : todo.who, cat:todo.cat || "Other"})]], isAll || d !== now ? "Added to " + shortDay(d) : "Added"); }}, add, h("button",{class:"btn",type:"submit"},"Add"));
+  /* days: today and the week ahead, plus any other day that has tasks */
+  const set = new Set([now, ...Array.from({length:6}, (_, i) => addDays(now, i + 1)), ...all.filter(t => t.date >= addDays(now, -3) || !t.done).map(t => t.date)]); if (!isAll) set.add(day);
+  const dayBtn = (d, a, b, l, label) => { const p = l.length ? l.filter(t => t.done).length / l.length * 100 : 0; return h("button",{type:"button","aria-pressed":(isAll ? "all" : day) === d,"aria-label":label,onclick:() => { todo.day = d === now ? "" : d; todo.q = ""; render(); }}, h("span",{},a), h("b",{},b), h("i",{class:l.length ? "" : "no","aria-hidden":"true"}, h("u",{style:`width:${p}%`}))); };
+  const strip = h("div",{class:"days",onscroll:() => { todo.sx = strip.scrollLeft; }}, [...set].sort().map(d => { const l = of(d); return dayBtn(d, d === now ? "Today" : toDate(d).toLocaleDateString("en-PH",{weekday:"short"}), String(Number(d.slice(8))), l, `${dayTitle(d)}, ${l.filter(t => !t.done).length} to do`); })), allBtn = dayBtn("all", "All", "days", all.filter(t => !t.done || t.date >= now), "All days");
+  queueMicrotask(() => { if (todo.sx == null) { const b = [...set].sort().indexOf(now); strip.scrollLeft = b > 0 ? strip.children[b].offsetLeft - strip.offsetLeft - 60 : 0; } else strip.scrollLeft = todo.sx; });
+  /* the list */
+  const box = h("div",{});
+  const draw = () => {
+    const q = todo.q.trim(), l = shownTasks(), multi = isAll || !!q, open = q ? l : l.filter(t => !t.done), fin = q ? [] : l.filter(t => t.done).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : byOrd(a, b));
+    const group = list => { let prev = ""; return list.flatMap(t => { const head = multi && t.date !== prev ? [h("h3",{class:"day"}, t.date === now ? "Today" : dayTitle(t.date))] : []; prev = t.date; return [...head, taskRow(t)]; }); };
+    const filtered = q || todo.cat || todo.who;
+    box.replaceChildren(...[
+      ...group(open),
+      !open.length && !fin.length ? h("p",{class:"empty"}, filtered ? "Nothing matches. Clear the search or the filters." : all.length ? "Nothing planned for this day." : "No tasks yet. Type one above, or bring in a list.") : null,
+      !all.length ? fileButton("Bring in a list","btn sec") : null,
+      !open.length && fin.length && !q ? h("p",{class:"empty"}, isAll ? "Everything is done." : "All done for this day.") : null,
+      fin.length ? (() => { const d = h("details",{ontoggle:() => { todo.doneOpen = d.open; }}, h("summary",{},`Done (${fin.length})`), h("div",{}, group(fin.slice(0, 100)))); d.open = todo.doneOpen; return d; })() : null].filter(Boolean));
+  };
+  const pickr = (key, label, opts, get, put) => { const s = h("select",{"aria-label":label,onchange:() => { put(s.value); draw(); }}, opts.map(([v, n]) => h("option",{value:v},n))); s.value = get; return h("label",{class:"f"}, h("span",{},label), s); };
+  const search = h("input",{type:"search","aria-label":"Search tasks",placeholder:"Search all days",autocomplete:"off",value:todo.q,oninput:() => { todo.q = search.value; draw(); }});
+  draw();
+  return [h("div",{class:"hero"}, h("div",{class:"wrap"}, header("To-do list"),
+      h("p",{style:"margin-top:14px"}, [isAll ? "All days" : dayTitle(day), newYearText(now)].filter(Boolean).join(" · ")),
+      h("b",{class:"big"}, !scope.length ? "Nothing yet" : left ? `${left} to do` : "All done"),
+      scope.length ? [h("div",{class:"flow",style:"height:12px"}, h("i",{class:"f2",style:`width:${done / scope.length * 100}%`})), h("p",{},`${done} of ${scope.length} done`)] : null, quick)),
+    h("div",{class:"wrap"}, h("div",{class:"dayrow"}, strip, allBtn),
+      late.length && !todo.day ? h("div",{class:"note late"}, h("span",{},`${late.length} unfinished from earlier days`), h("button",{class:"link",type:"button",onclick:() => changeTasks(late.map(t => [t.id, Object.assign({}, t, {date:now})]), `Moved ${late.length} to today`)},"Move to today")) : null,
+      box,
+      h("details",{style:"margin-top:18px"}, h("summary",{},"Search and filter"), h("div",{}, h("label",{class:"f"}, h("span",{},"Search"), search),
+        h("div",{class:"row2"}, pickr("cat","Category",[["","All"], ...CATS.map(c => [c, c])], todo.cat, v => { todo.cat = v; }), pickr("who","Who",[["","Everyone"], ...S.people.map(n => [n, n]), ["-","Not assigned"]], todo.who, v => { todo.who = v; })),
+        pickr("sort","Sort by",[["order","My order"],["time","Time"],["pri","Priority"],["cat","Category"]], S.todoSort || "order", v => { S.todoSort = v; saveLocal(); }))),
+      h("details",{}, h("summary",{},"Copy, save or bring in"), h("div",{}, h("p",{class:"muted",style:"margin-top:0"},"Copy this list to paste in a chat. Save a copy keeps every task in a file, which you can bring back in here."),
+        h("button",{class:"btn sec",type:"button",disabled:!all.length,onclick:copyTasks},"Copy this list"), h("button",{class:"btn sec",type:"button",disabled:!all.length,onclick:saveCopy},"Save a copy"), all.length ? fileButton("Bring in a list","btn sec") : null))),
+    h("button",{class:"fab",type:"button","aria-label":"Add a task with details",onclick:() => openTask()}, svg(ICON.plus))];
+}
+function saveCopy(){
+  if (DEMO) { toast("Saving a file works on your own site, not in this preview."); return; }
+  const a = h("a",{href:URL.createObjectURL(new Blob([JSON.stringify({todo:1, copy:1, tasks:tasks()}, null, 1)], {type:"application/json"})),download:`to-do-list-${localISO()}.json`});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function copyTasks(){
+  const now = localISO(), day = todo.day || now, multi = day === "all" || !!todo.q.trim(); let prev = "";
+  const text = (multi ? "To-do list" : dayTitle(day)) + "\n" + shownTasks().map(t => (multi && t.date !== prev ? `\n${dayTitle(prev = t.date)}\n` : "") + `${t.done ? "✓" : "-"} ${t.title}` + (t.items || []).map(i => `\n   ${i.x ? "✓" : "-"} ${i.t}`).join("")).join("\n");
+  try { await navigator.clipboard.writeText(text); toast("Copied. Paste it into any chat."); } catch (e) { toast("Copying isn't available here."); }
+}
+const blankTask = o => Object.assign({title:"", date:localISO(), time:"", who:"", cat:"Other", pri:"normal", rep:"", note:"", items:[], done:false, doneAt:0, ord:topOrd()}, o);
+function openTask(t){
+  const id = t ? t.id : uid(), v = t || blankTask({date:todo.day && todo.day !== "all" ? todo.day : localISO(), who:todo.who === "-" ? "" : todo.who, cat:todo.cat || "Other"});
+  openSheet(t ? "Edit task" : "Add a task", close => {
+    const sel = (label, opts, val) => { const s = h("select",{"aria-label":label}, opts.map(([k, n]) => h("option",{value:k},n))); if (!opts.some(o => o[0] === val)) s.append(h("option",{value:val},val)); s.value = val; return s; }, f = (label, el) => h("label",{class:"f"}, h("span",{},label), el);
+    const title = h("input",{"aria-label":"Task",maxlength:"200",autocomplete:"off",value:v.title}), date = h("input",{type:"date","aria-label":"Day",value:v.date}), time = h("input",{type:"time","aria-label":"Time",value:v.time || ""});
+    const who = sel("Who", [["","Anyone"], ...S.people.map(n => [n, n]), ...(S.people.length > 1 ? [["*", S.people.length === 2 ? "Both" : "Everyone"]] : [])], v.who || ""), cat = sel("Category", CATS.map(c => [c, c]), v.cat), pri = sel("Priority", [["high","High"],["normal","Normal"],["low","Low"]], v.pri), rep = sel("Repeat", [["","Never"], ...Object.entries(REP)], v.rep || "");
+    const items = h("textarea",{"aria-label":"Checklist",rows:"4",style:"min-height:104px",placeholder:"One item per line"}, (v.items || []).map(i => i.t).join("\n")), note = h("textarea",{class:"notes",rows:"1","aria-label":"Note",placeholder:"Optional",maxlength:"400"}, v.note || ""), err = h("p",{class:"err",role:"alert"});
+    const collect = () => {
+      const n = cleanText(title.value); if (!n) { err.textContent = "What needs to be done?"; title.focus(); return null; } if (!date.value) { err.textContent = "Pick a day."; return null; }
+      const cur = S.tasks[id] && !S.tasks[id].del ? S.tasks[id] : v, old = [...(cur.items || [])];               // ticks that arrived from the other phone meanwhile are kept
+      return Object.assign({}, cur, {title:n, date:date.value, first:rep.value === cur.rep && date.value === cur.date ? cur.first || "" : "", time:time.value, who:who.value, cat:cat.value, pri:pri.value, rep:rep.value, note:normText(note.value),
+        items:items.value.split("\n").map(cleanText).filter(Boolean).map(s => { const i = old.findIndex(o => o.t === s); return i >= 0 ? old.splice(i, 1)[0] : {t:s, x:false, u:0}; })});
+    };
+    const store = (fn, msg) => { const n = collect(); if (!n) return; if (fn) fn(n); close(); changeTasks([[id, n]], msg(n)); };
+    const shift = k => { const me = S.tasks[id], l = tasks().filter(x => x.date === me.date && !x.done === !me.done).sort(byOrd), o = l[l.findIndex(x => x.id === id) + k]; close(); if (!o) { toast(k < 0 ? "Already at the top" : "Already at the bottom"); return; }
+      S.todoSort = "order"; changeTasks([[id, Object.assign({}, me, {ord:o.ord})], [o.id, Object.assign({}, o, {ord:me.ord})]], k < 0 ? "Moved up" : "Moved down"); };
+    const b = (label, fn, cls) => h("button",{class:"btn " + (cls || "sec"),type:"button",style:"margin:0",onclick:fn},label);
+    return h("form",{novalidate:"",onsubmit:ev => { ev.preventDefault(); store(null, n => t ? "Saved" : "Added to " + shortDay(n.date)); }},
+      f("Task", title), h("div",{class:"row2"}, f("Day", date), f("Time (optional)", time)), h("div",{class:"row2"}, f("Who", who), f("Category", cat)), f("Checklist", items),
+      h("div",{class:"row2"}, f("Priority", pri), f("Repeat", rep)), f("Note", note), err, h("button",{class:"btn",type:"submit"}, t ? "Save" : "Add"),
+      t ? h("div",{class:"row2",style:"margin-top:10px"}, b("Move to next day", () => store(n => { n.date = addDays(n.date, 1); }, n => "Moved to " + shortDay(n.date))), b("Delete", () => { close(); changeTasks([[id, null]], "Deleted: " + short(v.title)); }, "danger"), t.done ? null : [b("Move up", () => shift(-1)), b("Move down", () => shift(1))]) : null);
+  });
+}
+
+/* ---------- storage: the list has its own place on the phone, apart from the budget ---------- */
+const TKEY = "home-todo-v1";
+let memoryOnly = false;
+const freshState = () => ({v:1, tasks:{}, pushed:{}, cursor:"", people:[], peopleUpd:0, todoSort:"order", look:null});
+function load(){
+  if (DEMO) return freshState();
+  try { const s = JSON.parse(localStorage.getItem(TKEY) || "null"); return s && s.tasks ? Object.assign(freshState(), s) : freshState(); }
+  catch (e) { memoryOnly = true; return freshState(); }
+}
+let S = load();
+function saveLocal(){
+  if (DEMO) return;
+  try { localStorage.setItem(TKEY, JSON.stringify(S)); memoryOnly = false; } catch (e) { memoryOnly = true; }
+}
+function save(){ saveLocal(); scheduleSync(); }
+/* Names and colours come from the budget on the same phone. For one version the list itself lived there too, so tasks still in there are picked up. */
+(function fromBudget(){
+  let b = null; if (!DEMO) try { b = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  if (!b) return;
+  if (Array.isArray(b.people) && b.people.length && (b.cfgUpd || 0) >= S.peopleUpd) { S.people = b.people; S.peopleUpd = b.cfgUpd || 0; }
+  S.look = b.look || null;
+  for (const t of Object.values(b.tasks || {})) {
+    const l = S.tasks[t.id], x = mergeTask(l, t);
+    if (l && taskSig(x) !== taskSig(l) && x.upd <= l.upd) x.upd = Math.max(Date.now(), l.upd + 1);
+    S.tasks[t.id] = x;
+  }
+  saveLocal();
+})();
+
+/* ---------- shared by the pages of this site ---------- */
+const svg = d => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); const p = document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); s.append(p); return s; };
+const ICON = {home:"M4 11l8-7 8 7v9h-5v-6H9v6H4z",plan:"M4 6h16M4 12h10M4 18h6",list:"M5 4h14v17l-3.5-2-3.5 2-3.5-2L5 21zM9 9h6M9 13h6",todo:"M4 6.5l1.5 1.5L8 5M4 12.5l1.5 1.5L8 11M4 18.5l1.5 1.5L8 17M12 6.5h8M12 12.5h8M12 18.5h8",more:"M5 12h.01M12 12h.01M19 12h.01",grid:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",plus:"M12 5v14M5 12h14"};
+const HOME_URL = "../";
+// Every page has a way back to the homepage; an app opened from the home screen has no back button of its own
+const homeLink = () => h("a",{class:"apps",href:HOME_URL,onclick:ev => { if (DEMO) { ev.preventDefault(); parent.postMessage({home:1}, "*"); } }}, svg(ICON.grid), "Homepage");
+function header(title){
+  return h("div",{class:"top"}, h("div",{id:"hd"}, h("h1",{},title), DEMO ? h("div",{class:"sync"},"Sample data. Changes reset when you reopen.") : syncStatusEl()), homeLink());
+}
+// Coming back with the phone's back gesture can show a frozen copy of the page. Reload it, so an old copy never saves over newer data.
+window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
+
+/* ---------- theme: a colour and light/dark, kept on this phone only (never synced), the same on every page of this site ----------
+   Mint is what the stylesheet has. A pink shade replaces its colours: sw = the shade itself, deep = buttons, night = the same shade a little softer for dark mode. */
+const SHADES = {
+  mint:  {name:"Mint", sw:"#b8f5d0"},
+  baby:  {name:"Baby pink", sw:"#f8c8d8", track:"#e79bb3", deep:"#96385a", night:"#efb4c8", nTrack:"#cf8099"},
+  blush: {name:"Blush", sw:"#fde3e8", track:"#efb9c5", deep:"#9a4258", night:"#f3d0d8", nTrack:"#d79eac"},
+  candy: {name:"Cotton candy", sw:"#ffb3d6", track:"#ee85b3", deep:"#a02e64", night:"#f79dc6", nTrack:"#d56a99"},
+  rose:  {name:"Dusty rose", sw:"#e3adb9", track:"#c98797", deep:"#7d3648", night:"#cf96a4", nTrack:"#ab6d7d"}
+};
+const root = document.documentElement, hostMode = root.dataset.theme || "", nightQuery = window.matchMedia ? matchMedia("(prefers-color-scheme:dark)") : null;
+const isNight = () => root.dataset.theme ? root.dataset.theme === "dark" : !!(nightQuery && nightQuery.matches);
+function shadeVars(s, night){
+  return night
+    ? {"--bg":"#0f0b0c","--ink":"#f6eef0","--mute":"#b5a5aa","--line":"#35292c","--soft":"#1f1719","--field":s.night,"--fieldink":"#260b15","--fieldmute":"#4f2030","--track":s.nTrack,"--btn":s.night,"--btnink":"#210b12","--spent":"#dc8fc0","--fspent":"#7a3163","--aside":"#fff","--bad":"#ff8f6b"}
+    : {"--bg":"#fff","--ink":"#1c1014","--mute":"#685a5f","--line":"#ecdfe3","--soft":"#fbf3f5","--field":s.sw,"--fieldink":"#2b0f18","--fieldmute":"#64303f","--track":s.track,"--btn":s.deep,"--btnink":"#fff","--spent":"#8c3f74","--fspent":"#8c3f74","--aside":"#fff","--bad":"#b3261e"};
+}
+const VAR_NAMES = Object.keys(shadeVars(SHADES.baby, false));
+const LOOK_KEY = "home-look";
+function getLook(){ try { const l = JSON.parse(localStorage.getItem(LOOK_KEY) || "null"); if (l && l.color) return l; } catch (e) {} return S.look || {}; }
+function applyTheme(){
+  const look = getLook(), s = SHADES[look.color] || SHADES.mint, mode = look.mode === "light" || look.mode === "dark" ? look.mode : hostMode;
+  if (mode) root.dataset.theme = mode; else delete root.dataset.theme;
+  const night = isNight(), vars = s === SHADES.mint ? {} : shadeVars(s, night);
+  VAR_NAMES.forEach(k => vars[k] ? root.style.setProperty(k, vars[k]) : root.style.removeProperty(k));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = s === SHADES.mint ? (night ? "#0e3a26" : "#b8f5d0") : vars["--field"]; });      // the phone's status bar
+}
+if (nightQuery && nightQuery.addEventListener) nightQuery.addEventListener("change", applyTheme);
+function themePicker(){
+  const look = Object.assign({color:"mint", mode:"auto"}, getLook()), set = x => { S.look = Object.assign({}, look, x); try { localStorage.setItem(LOOK_KEY, JSON.stringify(S.look)); } catch (e) {} saveLocal(); applyTheme(); render(); };
+  return [h("p",{class:"muted",style:"margin-top:0"},"Changes every page, on this phone only. Auto follows your phone's light or dark setting."),
+    h("div",{class:"shades",role:"group","aria-label":"Colour"}, Object.entries(SHADES).map(([k, s]) => h("button",{type:"button","aria-pressed":String(look.color === k),onclick:() => set({color:k})}, h("i",{style:`background:${s.sw}`,"aria-hidden":"true"}), h("span",{},s.name)))),
+    h("div",{class:"seg",role:"group","aria-label":"Light or dark",style:"margin:14px 0 0"}, [["auto","Auto"],["light","Light"],["dark","Dark"]].map(([k, t]) => h("button",{type:"button","aria-pressed":String(look.mode === k),onclick:() => set({mode:k})}, t)))];
+}
+
+/* ---------- toast ---------- */
+let toastEl, toastTimer;
+function toast(msg, action, onAction){       // action: an optional button such as Undo, which keeps it up longer
+  if (toastEl) toastEl.remove();
+  toastEl = h("div",{class:"toast",role:"status"},msg, action ? h("button",{type:"button",onclick:() => { toastEl.remove(); onAction(); }},action) : null);
+  document.body.append(toastEl);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl && toastEl.remove(), action ? 10000 : 3200);
+}
+
+/* ---------- sheets ---------- */
+function openSheet(title, body, keep, onClose){          // keep: a tap outside doesn't close it (setup)
+  if (toastEl) toastEl.remove();                          // an old message must not sit on top of the new buttons
+  const back = document.activeElement;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (back && back.isConnected) back.focus({preventScroll:true}); if (onClose) onClose(); };
+  const onKey = e => { if (e.key === "Escape" && [...document.querySelectorAll(".overlay")].pop() === ov) { e.stopImmediatePropagation(); close(); } };
+  const sheet = h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title,tabindex:"-1"});
+  const ov = h("div",{class:"overlay",onclick:e => { if (e.target === ov && !keep) close(); }}, sheet);
+  sheet.append(h("div",{class:"shh"}, h("h3",{},title), h("button",{class:"x",type:"button","aria-label":"Close",onclick:close},"×")), body(close));
+  document.addEventListener("keydown", onKey);
+  document.body.append(ov); sheet.focus({preventScroll:true});
+  return close;
+}
+function ask(title, text, yes, danger){
+  return new Promise(res => {
+    let answered = false; const done = (v, close) => { answered = true; close(); res(v); };
+    const close = openSheet(title, c => h("div",{}, text ? h("p",{style:"margin-top:0"},text) : null,
+      h("button",{class:"btn" + (danger ? " danger" : ""),type:"button",onclick:() => done(true, c)},yes), h("button",{class:"btn sec",type:"button",onclick:() => done(false, c)},"Cancel")));
+    const ov = [...document.querySelectorAll(".overlay")].pop();
+    new MutationObserver((_, o) => { if (!ov.isConnected) { o.disconnect(); if (!answered) res(false); } }).observe(document.body, {childList:true});
+  });
+}
+
+function render(){
+  sync.pendingRender = false;
+  const y = scrollY, openD = [...document.querySelectorAll("#app details[open]>summary")].map(s => s.textContent);
+  document.getElementById("app").replaceChildren(...[...todoView(),
+    memoryOnly && !DEMO ? h("div",{class:"wrap"}, h("p",{class:"note"},"This browser isn't saving anything (private mode, or storage is blocked). Tasks disappear when you close the page.")) : null].flat().filter(Boolean));
+  document.querySelectorAll("#app details>summary").forEach(s => { if (openD.includes(s.textContent)) s.parentElement.open = true; });
+  scrollTo(0, y);
+}
+/* ---------- shared sync through Firebase (Firestore + sign-in), plain REST calls, no library ---------- */
+const FB = window.FIREBASE || {};
+const fbOn = !DEMO && !!(FB.apiKey && FB.projectId) && /^https?:$/.test(location.protocol);
+const AUTH_KEY = "budget-log-auth";
+const IDENTITY = FB.identityUrl || "https://identitytoolkit.googleapis.com";
+const SECURETOKEN = FB.tokenUrl || "https://securetoken.googleapis.com";
+const DOCS = (FB.firestoreUrl || "https://firestore.googleapis.com") + "/v1/projects/" + encodeURIComponent(FB.projectId || "x") + "/databases/(default)/documents";
+const DOCPATH = "projects/" + (FB.projectId || "x") + "/databases/(default)/documents";
+const COLL = "log", CFGID = "_cfg";
+const sync = {state: fbOn ? "idle" : "off", err: "", auth: null, idToken: "", exp: 0, busy: false, again: false, timer: 0, pendingRender: false, asked: false};
+try { sync.auth = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
+const STATUS = {idle:["",false], syncing:["Syncing…",false], ok:["Synced ✓",false], offline:["Offline · saved on this phone, will sync later",true], login:["Tap to sign in and sync",true], denied:["This account isn't allowed. Tap to sign in again",true], off:["",false]};
+function syncStatusEl(){
+  let [label, bad] = STATUS[sync.state] || ["", false];
+  if (sync.state === "error") [label, bad] = [`Sync problem: ${sync.err}. Tap to retry`, true];
+  if (!label) return null;
+  return h("button",{type:"button",id:"syncstat",class:"sync" + (bad ? " bad" : ""),onclick:() => (sync.state === "login" || sync.state === "denied") ? openLogin() : syncNow()}, label);
+}
+function setSync(state){
+  sync.state = state;
+  const old = document.getElementById("syncstat"), next = syncStatusEl();
+  if (old && next) old.replaceWith(next);
+  else if (old) old.remove();
+  else if (next) { const hd = document.getElementById("hd"); if (hd) hd.append(next); }
+}
+function scheduleSync(){
+  if (sync.state === "off") return;
+  clearTimeout(sync.timer); sync.timer = setTimeout(syncNow, 700);
+}
+function signOut(){
+  sync.auth = null; sync.idToken = ""; sync.exp = 0;
+  try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  setSync("login");
+}
+class NeedLogin extends Error {}
+class Denied extends Error {}
+const post = (url, body, headers) => fetch(url, {method:"POST", headers: Object.assign({"Content-Type":"application/json"}, headers || {}), body: JSON.stringify(body)});
+function friendlyAuthError(code){
+  if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND|INVALID_EMAIL/.test(code)) return "Wrong email or password.";
+  if (/TOO_MANY_ATTEMPTS/.test(code)) return "Too many tries. Wait a few minutes.";
+  if (/USER_DISABLED/.test(code)) return "That account is disabled.";
+  return "Couldn't sign in (" + code + ").";
+}
+async function fbSignIn(email, password){
+  const r = await post(IDENTITY + "/v1/accounts:signInWithPassword?key=" + encodeURIComponent(FB.apiKey), {email, password, returnSecureToken:true});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(friendlyAuthError((d.error && d.error.message) || String(r.status)));
+  sync.idToken = d.idToken; sync.exp = Date.now() + (Number(d.expiresIn) || 3600) * 1000;
+  sync.auth = {refresh: d.refreshToken, email};
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(sync.auth)); } catch (e) {}
+}
+async function getToken(force){
+  if (!sync.auth) throw new NeedLogin();
+  if (!force && sync.idToken && Date.now() < sync.exp - 60000) return sync.idToken;
+  const r = await fetch(SECURETOKEN + "/v1/token?key=" + encodeURIComponent(FB.apiKey), {method:"POST",
+    headers:{"Content-Type":"application/x-www-form-urlencoded"}, body:"grant_type=refresh_token&refresh_token=" + encodeURIComponent(sync.auth.refresh)});
+  if (r.status === 400 || r.status === 401) throw new NeedLogin();        // password changed, account removed, token revoked
+  if (!r.ok) throw new Error("token " + r.status);
+  const d = await r.json();
+  sync.idToken = d.id_token; sync.exp = Date.now() + (Number(d.expires_in) || 3600) * 1000;
+  if (d.refresh_token && d.refresh_token !== sync.auth.refresh) {
+    sync.auth.refresh = d.refresh_token;
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(sync.auth)); } catch (e) {}
+  }
+  return sync.idToken;
+}
+async function api(path, body){
+  for (let tries = 0; tries < 2; tries++) {
+    const tok = await getToken(tries > 0);
+    const r = await post(DOCS + path, body, {Authorization: "Bearer " + tok});
+    if (r.status === 401 && tries === 0) continue;
+    if (r.status === 401) throw new NeedLogin();
+    if (r.status === 403) throw new Denied();
+    if (!r.ok) {
+      let why = "";
+      try { const j = await r.json(); why = (j.error && (j.error.message || j.error.status)) || ""; } catch (e) {}
+      throw new Error(("Firestore " + r.status + (why ? " " + why : "")).slice(0, 110));
+    }
+    return r.json();
+  }
+}
+/* Tasks sit in the same Firestore collection as the budget, one record each (id starts with _t_), so the rules stay the same.
+   They are marked as deleted, so a phone still running an older version skips them. */
+const sv = v => ({stringValue: String(v || "")}), iv = v => ({integerValue: String(Math.trunc(v || 0))});
+const taskFields = t => ({id:sv(TASKP + t.id), upd:iv(t.upd), deleted:{booleanValue:true}, task:sv(JSON.stringify(t))});
+const fStr = (f, k) => f[k] && f[k].stringValue != null ? f[k].stringValue : "", fNum = (f, k) => f[k] && f[k].integerValue != null ? Number(f[k].integerValue) : 0;
+function decodeDoc(doc){
+  const f = doc.fields || {}, id = fStr(f, "id") || doc.name.split("/").pop(), upd = fNum(f, "upd");
+  if (id === CFGID) return {kind:"cfg", id, upd, people:((f.people && f.people.arrayValue && f.people.arrayValue.values) || []).map(x => x.stringValue || "").filter(Boolean)};
+  if (!id.startsWith(TASKP)) return {kind:"budget"};
+  let t = null; try { t = JSON.parse(fStr(f, "task")); } catch (e) {} return {kind:"task", id, upd, task:t && t.id ? t : null};
+}
+const srvMs = doc => { const t = doc.fields && doc.fields.srv && doc.fields.srv.timestampValue; return t ? Date.parse(t) : 0; };
+
+/* Pull everything changed since the last sync. Delivery uses the server's own clock (srv), so phones with wrong clocks still receive each other's entries. */
+async function pull(){
+  const got = [];
+  let after = S.cursor ? Date.parse(S.cursor) - 5000 : 0, maxSrv = S.cursor ? Date.parse(S.cursor) : 0;
+  for (let page = 0; page < 40; page++) {
+    const q = {from:[{collectionId:COLL}], orderBy:[{field:{fieldPath:"srv"},direction:"ASCENDING"}], limit:500};
+    if (after) q.where = {fieldFilter:{field:{fieldPath:"srv"},op:"GREATER_THAN",value:{timestampValue:new Date(after).toISOString()}}};
+    const rows = (await api(":runQuery", {structuredQuery:q})).filter(x => x.document);
+    let top = after;
+    for (const x of rows) { got.push(decodeDoc(x.document)); top = Math.max(top, srvMs(x.document)); maxSrv = Math.max(maxSrv, srvMs(x.document)); }
+    if (rows.length < 500 || top <= after) break;
+    after = top;
+  }
+  if (maxSrv) S.cursor = new Date(maxSrv).toISOString();
+  return got;
+}
+async function syncNow(){
+  if (sync.state === "off") return;
+  if (sync.busy) { sync.again = true; return; }
+  sync.busy = true; setSync("syncing");
+  let next = "offline", changed = false;
+  try {
+    const got = [];
+    for (const d of await pull()) {
+      if (d.kind === "task") { S.pushed[d.id] = d.upd; if (d.task) got.push(d.task); }
+      else if (d.kind === "cfg" && d.people.length && d.upd > S.peopleUpd) { S.people = d.people; S.peopleUpd = d.upd; changed = true; }
+    }
+    if (applyTasks(got)) changed = true;
+    saveLocal();
+    const out = Object.values(S.tasks).filter(t => S.pushed[TASKP + t.id] !== t.upd).map(t => [TASKP + t.id, t.upd, taskFields(t)]);
+    for (let i = 0; i < out.length; i += 200) {
+      const part = out.slice(i, i + 200);
+      await api(":commit", {writes: part.map(([id, , fields]) => ({update:{name:`${DOCPATH}/${COLL}/${id}`, fields}, updateTransforms:[{fieldPath:"srv", setToServerValue:"REQUEST_TIME"}]}))});
+      part.forEach(([id, upd]) => { S.pushed[id] = upd; });
+    }
+    saveLocal(); next = "ok";
+  } catch (e) {
+    if (e instanceof NeedLogin) { next = "login"; if (sync.auth) signOut(); if (!sync.asked) { sync.asked = true; setTimeout(openLogin, 0); } }
+    else if (e instanceof Denied) next = "denied";
+    else if (e instanceof TypeError || !navigator.onLine) next = "offline";
+    else { next = "error"; sync.err = String(e && e.message || e).slice(0, 110); }
+  }
+  sync.busy = false; setSync(next);
+  if (sync.again) { sync.again = false; scheduleSync(); }
+  if (changed || sync.pendingRender) renderIfIdle();
+}
+// Don't rebuild the screen under someone's thumb: wait while a sheet is open, a field is focused or the new-entry form has text in it.
+function renderIfIdle(){
+  const a = document.activeElement;
+  const typing = a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
+  const dirty = [...document.querySelectorAll("#app form input[maxlength]")].some(f => f.value);
+  if (document.querySelector(".overlay") || typing || dirty) { sync.pendingRender = true; return; }
+  render();
+}
+function openLogin(){
+  if (document.querySelector(".overlay")) return;
+  openSheet("Sign in", close => {
+    const err = h("p",{class:"err",role:"alert"});
+    const email = h("input",{type:"email",autocomplete:"username",autocapitalize:"none",autocorrect:"off",spellcheck:"false",enterkeyhint:"next","aria-label":"Email",value:(sync.auth && sync.auth.email) || ""});
+    const pass = h("input",{type:"password",autocomplete:"current-password",enterkeyhint:"go","aria-label":"Password"});
+    const go = async ev => {
+      ev.preventDefault();
+      if (!email.value.trim() || !pass.value) { err.textContent = "Enter the email and password."; return; }
+      err.textContent = "";
+      try { await fbSignIn(email.value.trim(), pass.value); close(); toast("Signed in"); syncNow(); }
+      catch (e) { err.textContent = /Failed to fetch|NetworkError|Load failed/i.test(String(e.message)) ? "Can't reach the internet." : e.message; }
+    };
+    return h("form",{onsubmit:go},
+      h("p",{class:"muted",style:"margin-top:0"},"Use the same account as the budget. Your tasks stay on this phone and sync once you're signed in."),
+      h("label",{class:"f"}, h("span",{},"Email"), email),
+      h("label",{class:"f"}, h("span",{},"Password"), pass), err,
+      h("button",{class:"btn",type:"submit"},"Sign in"));
+  });
+}
+
+
+function loadDemo(){}
+if (DEMO) loadDemo();
+applyTheme();
+render();
+syncNow();
+setInterval(() => { if (!document.hidden) syncNow(); }, 30000);
+window.addEventListener("online", () => syncNow());
+let shownDay = localISO();                         // left open past midnight: redraw for the new day
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (shownDay !== localISO()) { shownDay = localISO(); renderIfIdle(); }  syncNow(); });
+if (!DEMO && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("../sw.js").catch(() => {});
+</script>
+</body>
+</html>

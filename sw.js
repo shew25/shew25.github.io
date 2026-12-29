@@ -1,6 +1,6 @@
 // Keeps the app opening offline: serve the saved copy first, refresh it in the background.
-const CACHE = "home-budget-19";
-const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/icon.svg", "fonts/space-grotesk.woff2", "fonts/space-grotesk-ext.woff2"];
+const CACHE = "home-budget-20";
+const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/icon.svg", "budget/", "todo/", "fonts/space-grotesk.woff2", "fonts/space-grotesk-ext.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

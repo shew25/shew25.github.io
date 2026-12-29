@@ -1,6 +1,6 @@
 {
-  "name": "Home Budget",
-  "short_name": "Home Budget",
+  "name": "Our Home",
+  "short_name": "Our Home",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
