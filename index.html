@@ -125,6 +125,7 @@ details>div{padding-bottom:16px}form details{border:0}
 .shades i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.shades button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
 .kv{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv div{white-space:pre-line;overflow-wrap:anywhere}
 .chg{display:block;margin-bottom:8px}.chg s{color:var(--mute)}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:15;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px);background:var(--field);color:var(--fieldink);border:1.5px solid var(--fieldink);border-radius:16px;padding:7px 8px 7px 16px;font-size:15px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.22)}.upd button{border:0;border-radius:11px;background:var(--fieldink);color:var(--field);font-weight:700;min-height:42px;padding:0 16px;font-size:15px}
 /* the way back to the homepage */
 .apps{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 14px 0 11px;border-radius:22px;border:1px solid var(--fieldink);color:var(--fieldink);font-size:14px;font-weight:600;text-decoration:none}
 .apps svg,.door1 svg,.fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -172,16 +173,18 @@ details>div{padding-bottom:16px}form details{border:0}
 .cal b{font-weight:600;font-size:16px;line-height:26px;width:28px;height:26px;border-radius:13px;font-variant-numeric:tabular-nums}.cal .hol b{color:var(--cho)}.cal .out{opacity:.45}
 .cal .now b{box-shadow:inset 0 0 0 2px currentColor}.cal [aria-pressed=true]{background:var(--btn);color:var(--btnink)}.cal [aria-pressed=true] b{color:var(--btnink)}
 .cal button>span{display:flex;gap:3px;height:7px}.cal [aria-pressed=true] .dot{background:var(--btnink)}
-.legend{display:flex;flex-wrap:wrap;gap:0 4px;margin:4px -8px 0}.legend button{display:flex;align-items:center;gap:7px;border:0;background:none;color:var(--ink);font-size:14px;min-height:40px;padding:0 8px}.legend [aria-pressed=false]{color:var(--mute);text-decoration:line-through}.legend [aria-pressed=false] .dot{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.shows{display:flex;flex-wrap:wrap;gap:0 4px;margin:4px -8px 0}.shows button{display:flex;align-items:center;gap:7px;border:0;background:none;color:var(--ink);font-size:14px;min-height:40px;padding:0 8px}.shows [aria-pressed=false]{color:var(--mute);text-decoration:line-through}.shows [aria-pressed=false] .dot{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
 .cr{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;text-decoration:none;font-size:16px}.cr .dot{width:10px;height:10px;margin-left:2px}.cr .m{flex:1;display:grid}.cr .t{font-weight:600;overflow-wrap:anywhere}.cr .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}.cr .d.bad{color:var(--bad)}.cr .q{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
 .cr.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.cr.done .q{color:var(--mute);font-weight:500}
+/* month summary */
+.rv{font-size:17px;margin:22px 0 4px}.rvrow{margin-top:14px;border:1px solid var(--line)!important;border-radius:16px;padding:12px 14px!important;background:var(--soft)}.rvrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}
 /* baby prep */
 .seg.three{margin:12px 0 4px;grid-auto-columns:auto}.seg.three button{font-size:15px;padding:0 6px;white-space:nowrap;min-height:44px}
 @media (max-width:359px){.seg.three small{display:none}}
 .tally .due{margin-left:auto;font-size:14px;color:var(--fieldink);min-height:32px}.seg small{font-size:13px;font-weight:600;opacity:.75}
 .vd{flex:none;width:46px;border-radius:11px;background:var(--field);color:var(--fieldink);text-align:center;padding:4px 0 5px;align-self:flex-start;margin-top:2px}.vd span{display:block;font-size:12px;line-height:1.3;font-weight:600}.vd b{display:block;font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1.1}
 /* grocery */
-.sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
+h3.sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
 .gi{display:flex;border-bottom:1px solid var(--line)}.gi button{border:0;background:none;padding:0}
 .gt{flex:1;display:flex;align-items:center;gap:14px;min-height:50px;padding:6px 0!important;text-align:left}.gt .m{flex:1;display:grid}.gt .t{font-weight:600;overflow-wrap:anywhere}.gt .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}.gt .q{flex:none;max-width:40%;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ge{width:44px;flex:none;display:grid;place-items:center;color:var(--mute)}.ge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -234,6 +237,110 @@ const shortDay = iso => toDate(iso).toLocaleDateString("en-PH", {day:"numeric", 
 const canon = o => o && typeof o === "object" ? Array.isArray(o) ? "[" + o.map(canon) + "]" : "{" + Object.keys(o).sort().map(k => k + ":" + canon(o[k])) + "}" : JSON.stringify(o);
 
 const svg = d => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); s.setAttribute("aria-hidden","true"); const p = document.createElementNS("http://www.w3.org/2000/svg","path"); p.setAttribute("d",d); s.append(p); return s; };
+/* ---------- the whole site: backups of every page, new versions, and tabs that fell behind ---------- */
+const VERSION = "home-budget-25";
+const BG = !DEMO && window.parent !== window;          // opened unseen by the homepage, only to fetch what's new
+const STORES = {budget:KEY, todo:"home-todo-v1", grocery:"home-grocery-v1", calendar:"home-calendar-v1", baby:"home-baby-v1"};
+const readStore = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+const kept = s => Object.values((s && s.tasks) || {}).filter(t => !t.del);
+
+/* Everything worth keeping. The sign-in is never part of it. */
+function siteData(){
+  const out = {};
+  for (const [n, k] of Object.entries(STORES)) {
+    const s = readStore(k); if (!s) continue;
+    if (n !== "budget") { const l = kept(s); if (l.length) out[n] = {tasks:Object.fromEntries(l.map(t => [t.id, t]))}; continue; }
+    if (!Array.isArray(s.entries) || !(s.entries.length || (s.budget && s.budget.meta && s.budget.meta.set))) continue;
+    const c = Object.assign({}, s); ["cursor","rev","tasks"].forEach(x => delete c[x]); out.budget = c;
+  }
+  return out;
+}
+const siteCount = d => { const w = (n, a, b) => n ? `${n} ${n === 1 ? a : b}` : "", c = n => kept(d[n]).length; return [w(d.budget ? d.budget.entries.length : 0, "entry", "entries"), w(c("todo"), "task", "tasks"), w(c("grocery"), "grocery item", "grocery items"), w(c("calendar"), "event", "events"), w(kept(d.baby).filter(t => t.k !== "info").length, "baby item", "baby items")].filter(Boolean).join(", "); };
+function siteSig(d){                                   // the same content gives the same mark, so nothing is stored twice
+  const b = d.budget, by = (x, y) => x.id < y.id ? -1 : 1, t = JSON.stringify([b ? [b.items, b.people, [...b.entries].sort(by), b.budget] : 0, ...["todo","grocery","calendar","baby"].map(n => kept(d[n]).sort(by))]);
+  let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return t.length + ":" + (x >>> 0);
+}
+const SB_MAX = 20, sbDo = (mode, f) => new Promise((res, rej) => {
+  const o = indexedDB.open("home-backups", 1); o.onupgradeneeded = () => o.result.createObjectStore("snaps", {keyPath:"at"}); o.onerror = () => rej(o.error);
+  o.onsuccess = () => { const db = o.result, tx = db.transaction("snaps", mode), r = f(tx.objectStore("snaps")); tx.oncomplete = () => { db.close(); res(r && r.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; };
+});
+const siteBackups = async () => (await sbDo("readonly", s => s.getAll())).sort((a, b) => b.at - a.at);
+/* Automatic: at most every 2 hours, and only when something changed. Kept: all from the last 2 days, then the last one of each day, 20 in all. */
+async function siteBackup(label, force){
+  if (DEMO || BG || !window.indexedDB) return false;
+  try {
+    const last = readStore("home-bk-last") || {at:0, sig:""}, now = Date.now(); if (!force && now - last.at < 72e5 && now >= last.at) return false;
+    const d = siteData(); if (!Object.keys(d).length) return false;
+    const sig = siteSig(d); if (sig === last.sig) return false;
+    await sbDo("readwrite", s => s.put({at:now, label, count:siteCount(d), json:JSON.stringify(d)}));
+    try { localStorage.setItem("home-bk-last", JSON.stringify({at:now, sig})); } catch (e) {}
+    const days = new Set(), old = (await siteBackups()).filter((x, i) => { const k = localISO(new Date(x.at)); if (i >= SB_MAX) return true; if (now - x.at < 1728e5) return false; if (days.has(k)) return true; days.add(k); return false; });
+    if (old.length) await sbDo("readwrite", s => { old.forEach(x => s.delete(x.at)); });
+    return true;
+  } catch (e) { return false; }
+}
+/* Put one list page back the way it was in a backup. Everything gets a new time, so the other phone follows. */
+function restoreStore(name, data){
+  const s = Object.assign({v:1, pushed:{}, cursor:"", people:[], peopleUpd:0, todoSort:"order", look:null, tasks:{}}, readStore(STORES[name])), now = Date.now(), want = (data && data.tasks) || {}, core = t => JSON.stringify(Object.entries(Object.assign({}, t, {upd:0, doneAt:0, items:(t.items || []).map(i => [i.t, !!i.x])})).sort());
+  let n = 0; const at = id => Math.max(now, ((s.tasks[id] || {}).upd || 0) + 1);
+  for (const id in s.tasks) if (!s.tasks[id].del && !(want[id] && !want[id].del)) { s.tasks[id] = {id, del:true, upd:at(id)}; n++; }
+  for (const [id, t] of Object.entries(want)) if (!t.del && !(s.tasks[id] && !s.tasks[id].del && core(s.tasks[id]) === core(t))) { s.tasks[id] = Object.assign({}, t, {id, upd:at(id), doneAt:now, items:(t.items || []).map(i => Object.assign({}, i, {u:now}))}); n++; }
+  s.rev = uid(); localStorage.setItem(STORES[name], JSON.stringify(s)); return n;
+}
+
+/* A new version was put online while this page was open, or this page came from the old saved copy */
+let updBar = null;
+async function checkVersion(){
+  try {
+    const now = (await caches.keys()).filter(k => /^home-budget-\d+$/.test(k)).sort((a, b) => Number(a.slice(12)) - Number(b.slice(12))).pop(); if (!now || now === VERSION || updBar) return;
+    const go = h("button",{type:"button",onclick:async () => { go.textContent = "Updating…"; try { const c = await caches.open(now); await c.add(new Request(location.pathname, {cache:"reload"})); } catch (e) {} location.reload(); }},"Update");
+    updBar = h("div",{class:"upd",role:"status"}, h("span",{},"A new version is ready"), go); document.body.append(updBar);
+  } catch (e) {}
+}
+function startSite(sw, key){
+  // Another tab may have saved something since this one was last looked at. Start again from what's saved, so an old copy never writes over it.
+  document.addEventListener("visibilitychange", ev => { if (document.hidden || DEMO || !key) return; const s = readStore(key); if (s && S.rev && s.rev && s.rev !== S.rev && !document.querySelector(".overlay")) { ev.stopImmediatePropagation(); location.reload(); } });
+  if (DEMO || BG) return;
+  siteBackup("Automatic"); document.addEventListener("visibilitychange", () => { if (!document.hidden) siteBackup("Automatic"); });
+  if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  navigator.serviceWorker.addEventListener("controllerchange", () => setTimeout(checkVersion, 300));
+  navigator.serviceWorker.register(sw).then(r => { let last = Date.now(); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 6e5) { last = Date.now(); r.update().catch(() => {}); } }); }).catch(() => {});
+  setTimeout(checkVersion, 1500);
+}
+
+/* ---------- toast ---------- */
+let toastEl, toastTimer;
+function toast(msg, action, onAction){       // action: an optional button such as Undo, which keeps it up longer
+  if (toastEl) toastEl.remove();
+  toastEl = h("div",{class:"toast",role:"status"},msg, action ? h("button",{type:"button",onclick:() => { toastEl.remove(); onAction(); }},action) : null);
+  document.body.append(toastEl);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl && toastEl.remove(), action ? 10000 : 3200);
+}
+
+/* ---------- sheets ---------- */
+function openSheet(title, body, keep, onClose){          // keep: a tap outside doesn't close it (setup)
+  if (toastEl) toastEl.remove();                          // an old message must not sit on top of the new buttons
+  const back = document.activeElement;
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey); if (back && back.isConnected) back.focus({preventScroll:true}); if (onClose) onClose(); };
+  const onKey = e => { if (e.key === "Escape" && [...document.querySelectorAll(".overlay")].pop() === ov) { e.stopImmediatePropagation(); close(); } };
+  const sheet = h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title,tabindex:"-1"});
+  const ov = h("div",{class:"overlay",onclick:e => { if (e.target === ov && !keep) close(); }}, sheet);
+  sheet.append(h("div",{class:"shh"}, h("h3",{},title), h("button",{class:"x",type:"button","aria-label":"Close",onclick:close},"×")), body(close));
+  document.addEventListener("keydown", onKey);
+  document.body.append(ov); sheet.focus({preventScroll:true});
+  return close;
+}
+function ask(title, text, yes, danger){
+  return new Promise(res => {
+    let answered = false; const done = (v, close) => { answered = true; close(); res(v); };
+    const close = openSheet(title, c => h("div",{}, text ? h("p",{style:"margin-top:0"},text) : null,
+      h("button",{class:"btn" + (danger ? " danger" : ""),type:"button",onclick:() => done(true, c)},yes), h("button",{class:"btn sec",type:"button",onclick:() => done(false, c)},"Cancel")));
+    const ov = [...document.querySelectorAll(".overlay")].pop();
+    new MutationObserver((_, o) => { if (!ov.isConnected) { o.disconnect(); if (!answered) res(false); } }).observe(document.body, {childList:true});
+  });
+}
+
 /* ---------- theme: a colour and light/dark, kept on this phone only (never synced), the same on every page of this site ----------
    Mint is what the stylesheet has. A pink shade replaces its colours: sw = the shade itself, deep = buttons, night = the same shade a little softer for dark mode. */
 const SHADES = {
@@ -270,7 +377,7 @@ function themePicker(){
 
 /* ---------- the homepage: a door to each page of this site ----------
    To add another one, make its folder and add a line to PAGES. */
-const read = k => { if (DEMO) return null; try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+const read = k => DEMO ? null : readStore(k);
 let S = {look:(read(KEY) || {}).look || null};
 const saveLocal = () => {};
 const count = (n, one, many) => n + " " + (n === 1 ? one : many);
@@ -303,24 +410,83 @@ const PAGES = [
 // The calendar isn't in the list: it's the small page with today's date, top right
 const CAL = {name:"Calendar", url:"calendar/"};
 const door = (p, attrs, ...body) => h("a",Object.assign({href:p.url,onclick:ev => { if (DEMO) { ev.preventDefault(); openPage(p); } }}, attrs), ...body);
+/* Live numbers: the pages themselves are opened unseen, one after the other. Each one syncs as usual and saves what it got on this phone; the homepage redraws when that changes. */
+const frames = new Map(), got = {}; let queue = [], wait = 0, redraw = 0;
+const liveText = () => {
+  const v = PAGES.map(p => got[p.url]);
+  if (v.includes("off")) return ["", false]; if (!read("budget-log-auth") || v.includes("login") || v.includes("denied")) return ["Sign in to see the latest", true];
+  return v.includes("offline") ? ["Offline. These are the last numbers.", false] : v.includes("error") ? ["Couldn't check for changes just now", false] : v.every(x => x === "ok") ? ["Up to date ✓", false] : ["Checking for changes…", false];
+};
+function liveEl(){ const [text, sign] = liveText(); return h(sign ? "a" : "div", {class:"sync",id:"live",role:"status",href:sign ? "budget/" : null}, text); }
+const showLive = () => { const e = document.getElementById("live"); if (e) e.replaceWith(liveEl()); };
+function nextFrame(){
+  clearTimeout(wait); const url = queue.shift(); if (!url) return;
+  const f = h("iframe",{src:url,title:"",style:"display:none",tabindex:"-1","aria-hidden":"true"}); frames.set(url, f); document.body.append(f); wait = setTimeout(nextFrame, 8000);
+}
+function startLive(){ if (DEMO || !read("budget-log-auth")) return; queue = PAGES.map(p => p.url); nextFrame(); }
+function stopLive(){ clearTimeout(wait); queue = []; frames.forEach(f => f.remove()); frames.clear(); }
+window.addEventListener("message", e => {
+  if (DEMO || e.origin !== location.origin || !e.data || !e.data.sync) return;
+  const url = [...frames.keys()].find(u => frames.get(u).contentWindow === e.source); if (!url || e.data.sync === "syncing" || e.data.sync === "idle") return;
+  const first = !(url in got) || !frames.get(url).done; got[url] = e.data.sync; showLive(); if (first) { frames.get(url).done = true; nextFrame(); }
+});
+window.addEventListener("storage", e => { if (DEMO || !(Object.values(STORES).includes(e.key) || e.key === "home-glance" || e.key === LOOK_KEY)) return; clearTimeout(redraw); redraw = setTimeout(() => { applyTheme(); render(); }, 120); });
+
+/* ---------- backups of every page ---------- */
+const NAMES = {budget:"Budget", todo:"To-do list", grocery:"Grocery checklist", calendar:"Calendar", baby:"Baby prep"};
+const stamp = at => new Date(at).toLocaleString("en-PH",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+function saveSite(){
+  if (DEMO) { toast("Saving a file works on your own site, not in this preview."); return; }
+  const d = siteData(); if (!Object.keys(d).length) { toast("There's nothing to back up yet."); return; }
+  const a = h("a",{href:URL.createObjectURL(new Blob([JSON.stringify({site:1, at:Date.now(), data:d})], {type:"application/json"})),download:`our-home-backup-${localISO()}.json`}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  try { localStorage.setItem("home-bk-file", JSON.stringify(Date.now())); } catch (e) {} fillSite();
+}
+async function readSite(ev){
+  const f = ev.target.files[0]; ev.target.value = ""; if (!f) return; let d = null; try { d = JSON.parse(await f.text()); } catch (e) {}
+  if (d && d.site === 1 && d.data) openRestore(d.data, d.at ? "the file from " + stamp(d.at) : "the file"); else if (d && Array.isArray(d.entries)) openRestore({budget:d}, "the budget file"); else toast("That isn't a backup from this site.");
+}
+function openRestore(d, from){
+  const have = Object.keys(NAMES).filter(n => n === "budget" ? d.budget && Array.isArray(d.budget.entries) : kept(d[n]).length); if (!have.length) { toast("That backup is empty."); return; }
+  openSheet("Bring back a backup", close => {
+    const on = new Set(), go = h("button",{class:"btn",type:"button",disabled:true,onclick:async () => {
+      const l = have.filter(n => on.has(n)), names = l.map(n => NAMES[n]).join(", "); if (!await ask("Replace what's there now?", `${names} will go back to ${from}, on both phones. What's there now is backed up first.`, "Bring it back")) return;
+      close(); stopLive(); await siteBackup("Before bringing one back", true); let n = 0;
+      try { for (const k of l) if (k !== "budget") n += restoreStore(k, d[k]); } catch (e) { toast("Couldn't bring that back. This phone's storage may be full."); return; }
+      if (on.has("budget")) { try { sessionStorage.setItem("home-restore", JSON.stringify(d.budget)); } catch (e) { toast("The budget is too big to bring back from here. Use Budget, Settings, Backups."); return; } location.href = "budget/#restore"; return; }
+      for (const k in got) delete got[k]; render(); fillSite(); startLive(); toast(n ? names + " brought back" : "Nothing was different");
+    }}, "Choose at least one");
+    return h("div",{}, h("p",{class:"muted",style:"margin-top:0"},`Choose what to bring back from ${from}. The rest stays as it is.`),
+      have.map(n => { const i = h("input",{type:"checkbox",onchange:() => { i.checked ? on.add(n) : on.delete(n); go.disabled = !on.size; go.textContent = on.size ? "Bring back" : "Choose at least one"; }}); return h("label",{class:"r chk",style:"margin:0;align-items:center"}, i, h("span",{class:"m"}, h("div",{class:"t"},NAMES[n]), h("div",{class:"d"}, siteCount({[n]:d[n]})))); }),
+      h("div",{style:"height:16px"}), go);
+  });
+}
+async function fillSite(){
+  const box = document.getElementById("bks"); if (!box) return; let l = null; try { if (!DEMO) l = await siteBackups(); } catch (e) {}
+  const at = read("home-bk-file");
+  box.replaceChildren(...[h("p",{class:"muted",style:"margin:10px 0 4px"}, at ? `Last saved to a file: ${stamp(at)}` : "Not saved to a file yet."), h("h3",{class:"sec",style:"padding:12px 0 2px"},"Automatic backups on this phone"),
+    ...(!l ? [h("p",{class:"muted",style:"margin:4px 0"}, DEMO ? "They show here on your own site." : "Not available in this browser.")] : !l.length ? [h("p",{class:"muted",style:"margin:4px 0"},"None yet. The first one is made the next time you open a page.")]
+      : l.map(x => h("button",{class:"cr",type:"button",onclick:() => { let d = null; try { d = JSON.parse(x.json); } catch (e) {} if (d) openRestore(d, stamp(x.at)); }}, h("span",{class:"m"}, h("span",{class:"t"},stamp(x.at)), h("span",{class:"d"}, x.count + (x.label === "Automatic" ? "" : " · " + x.label))))))]);
+}
+const backupsBox = () => h("div",{}, h("p",{class:"muted",style:"margin-top:0"},"Every page is backed up on this phone by itself, up to 20 times. Save a file now and then too, in case you lose the phone."),
+  h("button",{class:"btn",type:"button",onclick:saveSite},"Save a backup file"), h("label",{class:"btn sec",style:"cursor:pointer;display:flex;align-items:center;justify-content:center"}, "Bring back from a file", h("input",{type:"file",accept:"application/json,.json",style:"display:none",onchange:readSite})), h("div",{id:"bks"}));
+
 function render(){
   const hr = new Date().getHours(), me = DEMO ? window.HOME_DEMO.me : (read(KEY) || {}).me;
-  const open = [...document.querySelectorAll("#app details[open]")].length > 0;
+  const open = [...document.querySelectorAll("#app details[open]>summary")].map(s => s.textContent);
   document.getElementById("app").replaceChildren(
     h("div",{class:"hero door"}, h("div",{class:"wrap hi"}, h("div",{}, h("p",{}, new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric"})),
-      h("h1",{}, `Good ${hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening"}${me ? ", " + me : ""}`), DEMO ? h("div",{class:"sync"},"Sample data. Changes reset when you reopen.") : null),
+      h("h1",{}, `Good ${hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening"}${me ? ", " + me : ""}`), DEMO ? h("div",{class:"sync"},"Sample data. Changes reset when you reopen.") : liveEl()),
       door(CAL, {class:"today","aria-label":"Calendar, today is " + new Date().toLocaleDateString("en-PH",{month:"long",day:"numeric"})}, h("span",{"aria-hidden":"true"}, new Date().toLocaleDateString("en-US",{month:"short"})), h("b",{"aria-hidden":"true"}, String(new Date().getDate()))))),
     h("div",{class:"wrap"}, h("nav",{class:"doors","aria-label":"Pages"}, PAGES.map(p => { const [a, b] = p.line(); return door(p, {class:"door1"},
         h("span",{class:"ic"}, svg(p.icon)), h("span",{class:"m"}, h("strong",{},p.name), h("span",{class:"l1"},a), b ? h("span",{class:"l2"},b) : null), svg("M9 5l7 7-7 7")); })),
-      h("p",{class:"muted"},"The numbers are from the last time each page was open on this phone."),
-      h("details",{}, h("summary",{},"Theme"), h("div",{}, themePicker()))));
-  if (open) document.querySelector("#app details").open = true;
+      h("details",{style:"margin-top:10px"}, h("summary",{},"Theme"), h("div",{}, themePicker())), h("details",{ontoggle:ev => { if (ev.target.open) fillSite(); }}, h("summary",{},"Backups"), backupsBox())));
+  document.querySelectorAll("#app details>summary").forEach(s => { if (open.includes(s.textContent)) s.parentElement.open = true; });
 }
 function openPage(){}
-applyTheme(); render();
-window.addEventListener("pageshow", e => { if (e.persisted) { S = {look:(read(KEY) || {}).look || null}; applyTheme(); render(); } });
+applyTheme(); render(); startSite("sw.js", ""); startLive();
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { applyTheme(); render(); } });
-if (!DEMO && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (!DEMO && navigator.storage && navigator.storage.persist && /Chrome/.test(navigator.userAgent)) navigator.storage.persist().catch(() => {});          // asks the browser not to clear this site's data; Chrome decides without a prompt
 </script>
 </body>
 </html>

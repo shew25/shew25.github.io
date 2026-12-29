@@ -125,6 +125,7 @@ details>div{padding-bottom:16px}form details{border:0}
 .shades i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}.shades button[aria-pressed=true]{border:2px solid var(--ink);font-weight:700}
 .kv{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--mute)}.kv div{white-space:pre-line;overflow-wrap:anywhere}
 .chg{display:block;margin-bottom:8px}.chg s{color:var(--mute)}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 88px);z-index:15;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100vw - 24px);background:var(--field);color:var(--fieldink);border:1.5px solid var(--fieldink);border-radius:16px;padding:7px 8px 7px 16px;font-size:15px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.22)}.upd button{border:0;border-radius:11px;background:var(--fieldink);color:var(--field);font-weight:700;min-height:42px;padding:0 16px;font-size:15px}
 /* the way back to the homepage */
 .apps{display:flex;align-items:center;gap:7px;flex:none;min-height:44px;padding:0 14px 0 11px;border-radius:22px;border:1px solid var(--fieldink);color:var(--fieldink);font-size:14px;font-weight:600;text-decoration:none}
 .apps svg,.door1 svg,.fab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -172,16 +173,18 @@ details>div{padding-bottom:16px}form details{border:0}
 .cal b{font-weight:600;font-size:16px;line-height:26px;width:28px;height:26px;border-radius:13px;font-variant-numeric:tabular-nums}.cal .hol b{color:var(--cho)}.cal .out{opacity:.45}
 .cal .now b{box-shadow:inset 0 0 0 2px currentColor}.cal [aria-pressed=true]{background:var(--btn);color:var(--btnink)}.cal [aria-pressed=true] b{color:var(--btnink)}
 .cal button>span{display:flex;gap:3px;height:7px}.cal [aria-pressed=true] .dot{background:var(--btnink)}
-.legend{display:flex;flex-wrap:wrap;gap:0 4px;margin:4px -8px 0}.legend button{display:flex;align-items:center;gap:7px;border:0;background:none;color:var(--ink);font-size:14px;min-height:40px;padding:0 8px}.legend [aria-pressed=false]{color:var(--mute);text-decoration:line-through}.legend [aria-pressed=false] .dot{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
+.shows{display:flex;flex-wrap:wrap;gap:0 4px;margin:4px -8px 0}.shows button{display:flex;align-items:center;gap:7px;border:0;background:none;color:var(--ink);font-size:14px;min-height:40px;padding:0 8px}.shows [aria-pressed=false]{color:var(--mute);text-decoration:line-through}.shows [aria-pressed=false] .dot{background:none;box-shadow:inset 0 0 0 1.5px var(--mute)}
 .cr{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;text-decoration:none;font-size:16px}.cr .dot{width:10px;height:10px;margin-left:2px}.cr .m{flex:1;display:grid}.cr .t{font-weight:600;overflow-wrap:anywhere}.cr .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}.cr .d.bad{color:var(--bad)}.cr .q{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
 .cr.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}.cr.done .q{color:var(--mute);font-weight:500}
+/* month summary */
+.rv{font-size:17px;margin:22px 0 4px}.rvrow{margin-top:14px;border:1px solid var(--line)!important;border-radius:16px;padding:12px 14px!important;background:var(--soft)}.rvrow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--mute)}
 /* baby prep */
 .seg.three{margin:12px 0 4px;grid-auto-columns:auto}.seg.three button{font-size:15px;padding:0 6px;white-space:nowrap;min-height:44px}
 @media (max-width:359px){.seg.three small{display:none}}
 .tally .due{margin-left:auto;font-size:14px;color:var(--fieldink);min-height:32px}.seg small{font-size:13px;font-weight:600;opacity:.75}
 .vd{flex:none;width:46px;border-radius:11px;background:var(--field);color:var(--fieldink);text-align:center;padding:4px 0 5px;align-self:flex-start;margin-top:2px}.vd span{display:block;font-size:12px;line-height:1.3;font-weight:600}.vd b{display:block;font-family:"Space Grotesk",sans-serif;font-size:20px;line-height:1.1}
 /* grocery */
-.sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
+h3.sec{font-size:14px;line-height:1.3;font-weight:700;color:var(--mute);margin:0;padding:14px 0 0}
 .gi{display:flex;border-bottom:1px solid var(--line)}.gi button{border:0;background:none;padding:0}
 .gt{flex:1;display:flex;align-items:center;gap:14px;min-height:50px;padding:6px 0!important;text-align:left}.gt .m{flex:1;display:grid}.gt .t{font-weight:600;overflow-wrap:anywhere}.gt .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere}.gt .q{flex:none;max-width:40%;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ge{width:44px;flex:none;display:grid;place-items:center;color:var(--mute)}.ge svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -477,7 +480,7 @@ function calendarView(){
   return [h("div",{class:"hero slim"}, h("div",{class:"wrap"}, header("Calendar"),
       h("div",{class:"mon"}, nav(-1, "Month before", "M15 5l-7 7 7 7"), h("b",{},monthTitle(first)), nav(1, "Next month", "M9 5l7 7-7 7"), day !== now || first.slice(0, 7) !== now.slice(0, 7) ? h("button",{class:"link",type:"button",onclick:() => goDay(now)},"Today") : null), quick)),
     h("div",{class:"wrap"}, grid,
-      keys.length > 1 ? h("div",{class:"legend",role:"group","aria-label":"Show on the calendar"}, keys.map(k => h("button",{type:"button","aria-pressed":!hide[k],onclick:() => { S.hide = Object.assign({}, hide, {[k]:!hide[k]}); saveLocal(); render(); }}, h("i",{class:"dot k-" + k,"aria-hidden":"true"}), SHOW[k]))) : null,
+      keys.length > 1 ? h("div",{class:"shows",role:"group","aria-label":"Show on the calendar"}, keys.map(k => h("button",{type:"button","aria-pressed":!hide[k],onclick:() => { S.hide = Object.assign({}, hide, {[k]:!hide[k]}); saveLocal(); render(); }}, h("i",{class:"dot k-" + k,"aria-hidden":"true"}), SHOW[k]))) : null,
       h("h3",{class:"day"}, (day === now ? "Today, " : "") + dayTitle(day)), mine.length ? mine.map(x => calRow(x)) : h("p",{class:"empty",style:"padding:14px 0"},"Nothing on this day."),
       h("button",{class:"link",type:"button",onclick:() => openEvent(null, day)},"Add with details"),
       soon.length ? [h("h3",{class:"day"},"Coming up"), ...few.map(x => calRow(x, true)), soon.length > few.length ? h("button",{class:"link",type:"button",onclick:() => { cal.all = true; render(); }},`Show ${soon.length - few.length} more`) : null] : null,
@@ -513,6 +516,7 @@ function load(){
 let S = load();
 function saveLocal(){
   if (DEMO) return;
+  S.rev = uid();                              // so another tab can tell that this changed
   try { localStorage.setItem(TKEY, JSON.stringify(S)); memoryOnly = false; } catch (e) { memoryOnly = true; }
 }
 function save(){ saveLocal(); scheduleSync(); }
@@ -543,6 +547,77 @@ function header(title){
 }
 // Coming back with the phone's back gesture can show a frozen copy of the page. Reload it, so an old copy never saves over newer data.
 window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
+
+/* ---------- the whole site: backups of every page, new versions, and tabs that fell behind ---------- */
+const VERSION = "home-budget-25";
+const BG = !DEMO && window.parent !== window;          // opened unseen by the homepage, only to fetch what's new
+const STORES = {budget:KEY, todo:"home-todo-v1", grocery:"home-grocery-v1", calendar:"home-calendar-v1", baby:"home-baby-v1"};
+const readStore = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+const kept = s => Object.values((s && s.tasks) || {}).filter(t => !t.del);
+
+/* Everything worth keeping. The sign-in is never part of it. */
+function siteData(){
+  const out = {};
+  for (const [n, k] of Object.entries(STORES)) {
+    const s = readStore(k); if (!s) continue;
+    if (n !== "budget") { const l = kept(s); if (l.length) out[n] = {tasks:Object.fromEntries(l.map(t => [t.id, t]))}; continue; }
+    if (!Array.isArray(s.entries) || !(s.entries.length || (s.budget && s.budget.meta && s.budget.meta.set))) continue;
+    const c = Object.assign({}, s); ["cursor","rev","tasks"].forEach(x => delete c[x]); out.budget = c;
+  }
+  return out;
+}
+const siteCount = d => { const w = (n, a, b) => n ? `${n} ${n === 1 ? a : b}` : "", c = n => kept(d[n]).length; return [w(d.budget ? d.budget.entries.length : 0, "entry", "entries"), w(c("todo"), "task", "tasks"), w(c("grocery"), "grocery item", "grocery items"), w(c("calendar"), "event", "events"), w(kept(d.baby).filter(t => t.k !== "info").length, "baby item", "baby items")].filter(Boolean).join(", "); };
+function siteSig(d){                                   // the same content gives the same mark, so nothing is stored twice
+  const b = d.budget, by = (x, y) => x.id < y.id ? -1 : 1, t = JSON.stringify([b ? [b.items, b.people, [...b.entries].sort(by), b.budget] : 0, ...["todo","grocery","calendar","baby"].map(n => kept(d[n]).sort(by))]);
+  let x = 2166136261; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 16777619); } return t.length + ":" + (x >>> 0);
+}
+const SB_MAX = 20, sbDo = (mode, f) => new Promise((res, rej) => {
+  const o = indexedDB.open("home-backups", 1); o.onupgradeneeded = () => o.result.createObjectStore("snaps", {keyPath:"at"}); o.onerror = () => rej(o.error);
+  o.onsuccess = () => { const db = o.result, tx = db.transaction("snaps", mode), r = f(tx.objectStore("snaps")); tx.oncomplete = () => { db.close(); res(r && r.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; };
+});
+const siteBackups = async () => (await sbDo("readonly", s => s.getAll())).sort((a, b) => b.at - a.at);
+/* Automatic: at most every 2 hours, and only when something changed. Kept: all from the last 2 days, then the last one of each day, 20 in all. */
+async function siteBackup(label, force){
+  if (DEMO || BG || !window.indexedDB) return false;
+  try {
+    const last = readStore("home-bk-last") || {at:0, sig:""}, now = Date.now(); if (!force && now - last.at < 72e5 && now >= last.at) return false;
+    const d = siteData(); if (!Object.keys(d).length) return false;
+    const sig = siteSig(d); if (sig === last.sig) return false;
+    await sbDo("readwrite", s => s.put({at:now, label, count:siteCount(d), json:JSON.stringify(d)}));
+    try { localStorage.setItem("home-bk-last", JSON.stringify({at:now, sig})); } catch (e) {}
+    const days = new Set(), old = (await siteBackups()).filter((x, i) => { const k = localISO(new Date(x.at)); if (i >= SB_MAX) return true; if (now - x.at < 1728e5) return false; if (days.has(k)) return true; days.add(k); return false; });
+    if (old.length) await sbDo("readwrite", s => { old.forEach(x => s.delete(x.at)); });
+    return true;
+  } catch (e) { return false; }
+}
+/* Put one list page back the way it was in a backup. Everything gets a new time, so the other phone follows. */
+function restoreStore(name, data){
+  const s = Object.assign({v:1, pushed:{}, cursor:"", people:[], peopleUpd:0, todoSort:"order", look:null, tasks:{}}, readStore(STORES[name])), now = Date.now(), want = (data && data.tasks) || {}, core = t => JSON.stringify(Object.entries(Object.assign({}, t, {upd:0, doneAt:0, items:(t.items || []).map(i => [i.t, !!i.x])})).sort());
+  let n = 0; const at = id => Math.max(now, ((s.tasks[id] || {}).upd || 0) + 1);
+  for (const id in s.tasks) if (!s.tasks[id].del && !(want[id] && !want[id].del)) { s.tasks[id] = {id, del:true, upd:at(id)}; n++; }
+  for (const [id, t] of Object.entries(want)) if (!t.del && !(s.tasks[id] && !s.tasks[id].del && core(s.tasks[id]) === core(t))) { s.tasks[id] = Object.assign({}, t, {id, upd:at(id), doneAt:now, items:(t.items || []).map(i => Object.assign({}, i, {u:now}))}); n++; }
+  s.rev = uid(); localStorage.setItem(STORES[name], JSON.stringify(s)); return n;
+}
+
+/* A new version was put online while this page was open, or this page came from the old saved copy */
+let updBar = null;
+async function checkVersion(){
+  try {
+    const now = (await caches.keys()).filter(k => /^home-budget-\d+$/.test(k)).sort((a, b) => Number(a.slice(12)) - Number(b.slice(12))).pop(); if (!now || now === VERSION || updBar) return;
+    const go = h("button",{type:"button",onclick:async () => { go.textContent = "Updating…"; try { const c = await caches.open(now); await c.add(new Request(location.pathname, {cache:"reload"})); } catch (e) {} location.reload(); }},"Update");
+    updBar = h("div",{class:"upd",role:"status"}, h("span",{},"A new version is ready"), go); document.body.append(updBar);
+  } catch (e) {}
+}
+function startSite(sw, key){
+  // Another tab may have saved something since this one was last looked at. Start again from what's saved, so an old copy never writes over it.
+  document.addEventListener("visibilitychange", ev => { if (document.hidden || DEMO || !key) return; const s = readStore(key); if (s && S.rev && s.rev && s.rev !== S.rev && !document.querySelector(".overlay")) { ev.stopImmediatePropagation(); location.reload(); } });
+  if (DEMO || BG) return;
+  siteBackup("Automatic"); document.addEventListener("visibilitychange", () => { if (!document.hidden) siteBackup("Automatic"); });
+  if (!("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
+  navigator.serviceWorker.addEventListener("controllerchange", () => setTimeout(checkVersion, 300));
+  navigator.serviceWorker.register(sw).then(r => { let last = Date.now(); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 6e5) { last = Date.now(); r.update().catch(() => {}); } }); }).catch(() => {});
+  setTimeout(checkVersion, 1500);
+}
 
 /* ---------- theme: a colour and light/dark, kept on this phone only (never synced), the same on every page of this site ----------
    Mint is what the stylesheet has. A pink shade replaces its colours: sw = the shade itself, deep = buttons, night = the same shade a little softer for dark mode. */
@@ -638,7 +713,7 @@ function syncStatusEl(){
   return h("button",{type:"button",id:"syncstat",class:"sync" + (bad ? " bad" : ""),onclick:() => (sync.state === "login" || sync.state === "denied") ? openLogin() : syncNow()}, label);
 }
 function setSync(state){
-  sync.state = state;
+  sync.state = state; if (BG) parent.postMessage({sync:state}, location.origin);          // tell the homepage
   const old = document.getElementById("syncstat"), next = syncStatusEl();
   if (old && next) old.replaceWith(next);
   else if (old) old.remove();
@@ -793,15 +868,16 @@ function openLogin(){
 
 
 function loadDemo(){}
+if (BG) sync.asked = true;                         // nobody can see a sign-in form here
+startSite("../sw.js", TKEY);
 if (DEMO) loadDemo();
 applyTheme();
 render();
 syncNow();
-setInterval(() => { if (!document.hidden) syncNow(); }, 30000);
+setInterval(() => { if (!document.hidden) syncNow(); }, BG ? 60000 : 30000);
 window.addEventListener("online", () => syncNow());
 let shownDay = localISO();                         // left open past midnight: redraw for the new day
-document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (shownDay !== localISO()) { shownDay = localISO(); renderIfIdle(); }  syncNow(); });
-if (!DEMO && "serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("../sw.js").catch(() => {});
+document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (shownDay !== localISO()) { shownDay = localISO(); renderIfIdle(); } syncNow(); });
 </script>
 </body>
 </html>

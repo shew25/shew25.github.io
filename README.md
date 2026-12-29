@@ -13,7 +13,12 @@ One website, one sign-in, six pages:
 
 `config.js`, `fonts`, `icons` and `sw.js` (which keeps every page opening offline) are shared. To add a page, make its folder, add a line to `PAGES` in `index.html` and add the folder to `SHELL` in `sw.js`.
 
+* Homepage numbers: the homepage opens each page unseen, so every page syncs by itself and the numbers stay current while you look.
+* Backups (homepage): each phone keeps up to 20 automatic backups of every page, and "Save a backup file" puts everything in one file. You choose which pages to bring back. The sign-in is never in a backup.
+* New versions: after an upload, open pages show "A new version is ready". For that to work, change `CACHE` in `sw.js` and `VERSION` in every page to the same new number.
+
 # Budget
+* Month summary: on Home near the end and start of a month, and as a link the rest of the time.
 
 Replaces Budget Log at the same web address. Your logged entries, sign-in and sync carry over. No new cost, no Firebase changes.
 
