@@ -351,7 +351,8 @@ function summary(p, today = localISO()){
 /* Paying each other back: when a person pays for something shared, the shared account owes them until it's marked as paid back.
    Money in that went to a person (a salary they still hold, a refund) counts the other way, so the two are netted.
    settledOn = the day it was paid back; settledAt = when that was marked (0 = it had been paid back earlier, outside the app). */
-/* Borrowing: {cents:0, borrow:500000, paidBy:who}. It is neither spending nor income, so cents stays 0; it only comes off what that person is owed,
+/* Money lent TO the shared account is the same record with a minus: {cents:0, borrow:-500000, paidBy:who}, so it adds to what that person is owed.
+   Borrowing: {cents:0, borrow:500000, paidBy:who}. It is neither spending nor income, so cents stays 0; it only comes off what that person is owed,
    which lowers what should be in the shared account by the same amount until it is settled. */
 
 /* ---------- reading typed dates and times (calendar, baby prep) ---------- */
@@ -551,7 +552,7 @@ function header(title){
 window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
 
 /* ---------- the whole site: backups of every page, new versions, and tabs that fell behind ---------- */
-const VERSION = "home-budget-26";
+const VERSION = "home-budget-27";
 const BG = !DEMO && window.parent !== window;          // opened unseen by the homepage, only to fetch what's new
 const STORES = {budget:KEY, todo:"home-todo-v1", grocery:"home-grocery-v1", calendar:"home-calendar-v1", baby:"home-baby-v1"};
 const readStore = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };

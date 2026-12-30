@@ -48,6 +48,7 @@ To go back, upload the old `index.html` and `sw.js` again. Your entries stay.
 * To-do list: a separate page with its own storage on the phone. It syncs through the same `log` collection (one record per task), so the Firebase rules stay the same. "Save a copy" and "Bring in a list" use a small JSON file. Tasks can be dragged by the handle on the right; in All days, dropping one under another day moves it there.
 * Paying back any amount: under To pay back, choose "Type an amount". It covers the oldest purchases first, and what is left over counts toward the next ones.
 * Balances (Plan): savings and investments show what is in them and an optional goal. A bill with "Payments left" is a loan and shows what is left. Both move with what you log.
-* Borrowing: "Borrow from shared account" is not spending. It lowers the shared account and comes off what that person is owed until you settle.
+* Receivable (+, Borrow, "Receivable from"): someone takes money out of the shared account. It is not spending. It lowers the shared account and comes off what that person is owed until you settle.
+* Payable (+, Borrow, "Payable to"): the other direction. Someone puts their own money into the shared account, and it is added to what you have to pay back. It is not income. Anyone can be named, not only the people in Settings. If they bought something instead, log it as Spent and choose them under Paid by.
 * Cash recon: type what each account really has. The app takes the last count, adds what was logged since, and shows the difference. Adding a missing entry later updates it.
 * Leftover money is not added to the next month's "left to spend". It shows in "Money you have now".

@@ -366,7 +366,8 @@ function summary(p, today = localISO()){
 /* Paying each other back: when a person pays for something shared, the shared account owes them until it's marked as paid back.
    Money in that went to a person (a salary they still hold, a refund) counts the other way, so the two are netted.
    settledOn = the day it was paid back; settledAt = when that was marked (0 = it had been paid back earlier, outside the app). */
-/* Borrowing: {cents:0, borrow:500000, paidBy:who}. It is neither spending nor income, so cents stays 0; it only comes off what that person is owed,
+/* Money lent TO the shared account is the same record with a minus: {cents:0, borrow:-500000, paidBy:who}, so it adds to what that person is owed.
+   Borrowing: {cents:0, borrow:500000, paidBy:who}. It is neither spending nor income, so cents stays 0; it only comes off what that person is owed,
    which lowers what should be in the shared account by the same amount until it is settled. */
 const toward = e => e.cents + (e.borrow || 0);
 const isOwed = e => !!e.paidBy && !e.settledOn;
@@ -537,7 +538,7 @@ function header(title){
 window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
 
 /* ---------- the whole site: backups of every page, new versions, and tabs that fell behind ---------- */
-const VERSION = "home-budget-26";
+const VERSION = "home-budget-27";
 const BG = !DEMO && window.parent !== window;          // opened unseen by the homepage, only to fetch what's new
 const STORES = {budget:KEY, todo:"home-todo-v1", grocery:"home-grocery-v1", calendar:"home-calendar-v1", baby:"home-baby-v1"};
 const readStore = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
@@ -968,13 +969,34 @@ function addEntry(rec){
   S.entries.push(e); save(); return e;
 }
 const amountInput = (cents, label, big) => { const i = bindAmount(h("input",{class:big ? "amount" : null,inputmode:"decimal",autocomplete:"off",placeholder:"0","aria-label":label,value:cents ? fmtAmount((cents/100).toFixed(2).replace(/\.00$/,"")) : ""})); return i; };
-const paidSelect = v => { const s = h("select",{"aria-label":"Paid by"}, h("option",{value:SHARED},"Shared account"), S.people.map(n => h("option",{value:n},n))); if (v && !S.people.includes(v)) s.append(h("option",{value:v},v)); s.value = v || SHARED; return s; };
+/* Someone outside the household can be owed too (a parent, a friend). Names still owed, or borrowed from before, are offered again; "Someone else…" asks for a new one. */
+const OTHER = "*other", outsiders = () => [...new Set(S.entries.filter(e => e.paidBy && !S.people.includes(e.paidBy) && (isOwed(e) || e.borrow)).map(e => e.paidBy))].sort();
+function askName(){
+  return new Promise(res => {
+    let name = ""; const inp = h("input",{maxlength:"40",autocomplete:"off","aria-label":"Name"}), err = h("p",{class:"err",role:"alert"});
+    openSheet("Who is it?", close => h("form",{novalidate:"",onsubmit:ev => {
+      ev.preventDefault(); const n = cleanText(inp.value), same = x => x.toLowerCase() === n.toLowerCase();
+      if (!n || same(SHARED) || same("Shared account")) { err.textContent = "Type a name, like Mama."; inp.focus(); return; }
+      name = [...S.people, ...outsiders()].find(same) || n; close();
+    }}, h("label",{class:"f"}, h("span",{},"Name"), inp), err, h("button",{class:"btn",type:"submit"},"Use this name")), false, () => res(name));
+    inp.focus();
+  });
+}
+function whoSelect(label, first, names, v){
+  const s = h("select",{"aria-label":label}, first, names.map(n => h("option",{value:n},n))), other = h("option",{value:OTHER},"Someone else…"); s.append(other);
+  const add = n => { if (![...s.options].some(o => o.value === n)) s.insertBefore(h("option",{value:n},n), other); }; if (v) add(v); s.value = v || first.value; let last = s.value;
+  s.addEventListener("focus", () => { if (s.value !== OTHER) last = s.value; });
+  s.addEventListener("change", async () => { if (s.value !== OTHER) { last = s.value; return; } s.value = last; const n = await askName(); if (!n) return; add(n); s.value = last = n; s.dispatchEvent(new Event("change")); });
+  return s;
+}
+const paidSelect = v => whoSelect("Paid by", h("option",{value:SHARED},"Shared account"), [...S.people, ...outsiders()], v);
 const daySelect = (v, label) => { const s = h("select",{"aria-label":label}, Array.from({length:31}, (_, i) => h("option",{value:i+1}, i === 30 ? "Last day" : String(i+1)))); s.value = String(v || 15); return s; };
 
+const borrowTitle = e => (e.borrow < 0 ? "Payable to " : "Receivable from ") + e.paidBy;
 function entryRow(e, showDate){
   if (e.pay) return h("div",{class:"r"}, h("span",{class:"m"}, h("div",{class:"t"},"Part payment"), h("div",{class:"d"},`Left over from the ${peso(e.pay)} paid on ${shortDay(e.date)}`)), h("span",{class:"a good"},"−₱" + money(e.borrow)));
   if (e.borrow) return h("button",{class:"r",type:"button",onclick:() => openEntry(e)},
-    h("span",{class:"m"}, h("div",{class:"t"},`${e.paidBy} borrowed`), h("div",{class:"d"},[showDate ? shortDay(e.date) : "", oneLine(e.desc), isOwed(e) ? "From the shared account" : "Settled " + shortDay(e.settledOn)].filter(Boolean).join(" · "))), h("span",{class:"a"},"₱" + money(e.borrow)));
+    h("span",{class:"m"}, h("div",{class:"t"},borrowTitle(e)), h("div",{class:"d"},[showDate ? shortDay(e.date) : "", oneLine(e.desc), isOwed(e) ? (e.borrow < 0 ? "Into the shared account" : "From the shared account") : "Settled " + shortDay(e.settledOn)].filter(Boolean).join(" · "))), h("span",{class:"a"},"₱" + money(e.borrow)));
   const main = e.item || e.sub || "Not in the plan";
   const bits = [showDate ? shortDay(e.date) : "", !e.item && e.sub ? "Not in the plan" : "", e.merchant, oneLine(e.desc), isOwed(e) ? e.paidBy + (e.cents < 0 ? ", to pay back" : ", still holding it") : e.paidBy].filter(Boolean);
   return h("button",{class:"r",type:"button",onclick:() => openEntry(e)},
@@ -1058,7 +1080,7 @@ function homeView(){
     h("span",{class:"ck","aria-hidden":"true"}), h("span",{class:"m"}, h("div",{class:"t"},o.cents < 0 ? `${o.who} holds shared money` : "Pay back " + o.who), h("div",{class:"d"}, (() => { const k = o.list.filter(e => !e.pay).length, part = o.list.reduce((t,e) => e.pay ? t + e.borrow : t, 0); return `From ${k} entr${k === 1 ? "y" : "ies"}${part ? `, less ${peso(part)} already paid` : ""}. Tap to see.`; })())), h("span",{class:"a"},peso(Math.abs(o.cents))))),
     batches.length ? h("details",{}, h("summary",{},`Already paid back (${batches.length})`), h("div",{style:"padding:0"}, batches.map(b => h("button",{class:"r done",type:"button",onclick:() => openBatch(b)},
       h("span",{class:"ck","aria-hidden":"true"},"✓"), h("span",{class:"m"}, h("div",{class:"t"},b.who), h("div",{class:"d"},`${shortDay(b.on)}. Tap to see or undo.`)), h("span",{class:"a"},peso(Math.abs(b.cents))))))) : null,
-    h("button",{class:"link",type:"button",onclick:() => openBorrow()},"Borrow from shared account")));
+    h("button",{class:"link",type:"button",onclick:() => openBorrow()},"Add a receivable"), h("br"), h("button",{class:"link",type:"button",onclick:() => openBorrow(null, {owe:true})},"Add a payable")));
   // No allowance: shown only in months with spending, as a plain total
   const tracked = s.day.filter(x => !x.plan && x.got.length).map(x => h("button",{class:"r",type:"button",onclick:() => openList(x.line, x.got, x)}, h("span",{class:"m"}, h("div",{class:"t"},x.line.name), h("div",{class:"d"},`${x.got.length} entr${x.got.length === 1 ? "y" : "ies"}, no allowance`)), h("span",{class:"a"},peso(x.spent))));
   const dayRows = s.day.filter(x => x.plan).map(x => {
@@ -1137,7 +1159,7 @@ function welcome(){
 /* the shared account pays someone back */
 function openSettle(who){
   openSheet("Settle with " + who, close => {
-    const list = S.entries.filter(e => isOwed(e) && e.paidBy === who).sort(byNewest), on = new Set(list), total = -list.reduce((t,e) => t + toward(e), 0);
+    const list = S.entries.filter(e => isOwed(e) && e.paidBy === who).sort(byNewest), thing = list.some(e => e.borrow < 0) ? "entr" : "purchase", things = thing === "entr" ? "entries" : "purchases", on = new Set(list), total = -list.reduce((t,e) => t + toward(e), 0);
     const date = h("input",{type:"date","aria-label":"Date paid",value:localISO(),max:localISO()}), dateL = h("label",{class:"f"}, h("span",{},"Date paid"), date), err = h("p",{class:"err",role:"alert"});
     const day = () => { const ok = date.value && date.value <= localISO(); err.textContent = ok ? "" : "Pick today or an earlier date."; return ok ? date.value : null; };
     const undo = (at, d) => () => { const ok = undoBatch(who, at, d); render(); toast(ok ? "Undone" : "Undo the later payback first."); };
@@ -1150,19 +1172,19 @@ function openSettle(who){
     const all = h("button",{class:"link",type:"button",onclick:() => { const v = on.size < list.length; list.forEach((e,k) => { boxes[k].checked = v; v ? on.add(e) : on.delete(e); }); upd(); }});
     upd();
     const pick = h("div",{}, h("p",{class:"muted",style:"margin:0"},`Move the money between the shared account and ${who}, then mark it here. Money ${who} received and still holds is taken off.`), all,
-      list.map((e,k) => h("label",{class:"r chk",style:"margin:0;align-items:center"}, boxes[k], h("span",{class:"m"}, h("div",{class:"t"},e.pay ? "Part payment" : e.borrow ? "Borrowed" : e.item || e.sub || "Not in the plan"), h("div",{class:"d"},[shortDay(e.date), e.merchant, oneLine(e.desc)].filter(Boolean).join(" · "))), h("span",{class:"a" + (toward(e) > 0 ? " good" : "")},(toward(e) > 0 ? "−₱" : "₱") + money(toward(e))))));
+      list.map((e,k) => h("label",{class:"r chk",style:"margin:0;align-items:center"}, boxes[k], h("span",{class:"m"}, h("div",{class:"t"},e.pay ? "Part payment" : e.borrow < 0 ? "Money lent to us" : e.borrow ? "Borrowed" : e.item || e.sub || "Not in the plan"), h("div",{class:"d"},[shortDay(e.date), e.merchant, oneLine(e.desc)].filter(Boolean).join(" · "))), h("span",{class:"a" + (toward(e) > 0 ? " good" : "")},(toward(e) > 0 ? "−₱" : "₱") + money(toward(e))))));
     /* the other way: type any amount, oldest purchases first */
     const amt = amountInput(0, "Amount paid back", true), note = h("p",{class:"note",role:"status",style:"margin:0 0 12px"}), pay = h("button",{class:"btn",type:"button",onclick:() => {
       const c = toCents(amt.value), d = day(); if (!c || c > total || !d) return;
       const n = payPart(who, c, d); close(); render(); toast(`₱${money(c)} paid back to ${who}`, "Undo", undo(n, d)); }});
     const draw = () => {
       const c = toCents(amt.value) || 0, p = c && c <= total ? partPlan(who, c) : null; pay.disabled = !p; pay.textContent = p ? `Mark ${peso(c)} as paid back` : "Mark as paid back";
-      note.textContent = !c ? `The shared account owes ${who} ${peso(total)}. Type how much you're paying now.` : !p ? `That's more than the ${peso(total)} owed. Log the extra as Borrow from shared account.`
-        : c === total ? "This pays back everything." : `${p.cover.length ? `Covers ${p.cover.length} of ${p.buys.length} purchases, oldest first.` : "Goes toward the oldest purchase."}${p.cover.length && p.rest ? ` ${peso(p.rest)} goes toward the next one.` : ""} Still owed after this: ${peso(total - c)}.`; };
+      note.textContent = !c ? `The shared account owes ${who} ${peso(total)}. Type how much you're paying now.` : !p ? `That's more than the ${peso(total)} owed.${S.people.includes(who) ? " Log the extra as a receivable." : ""}`
+        : c === total ? "This pays back everything." : `${p.cover.length ? `Covers ${p.cover.length} of ${p.buys.length} ${things}, oldest first.` : `Goes toward the oldest ${thing === "entr" ? "entry" : thing}.`}${p.cover.length && p.rest ? ` ${peso(p.rest)} goes toward the next one.` : ""} Still owed after this: ${peso(total - c)}.`; };
     amt.addEventListener("input", draw); draw();
     const typed = h("div",{style:"display:none"}, h("label",{class:"f"}, h("span",{},"Amount (₱)"), amt), note);
     const foot = h("div",{class:"foot"}, dateL, err, go, old), foot2 = h("div",{style:"display:none"});
-    const a = h("button",{type:"button","aria-pressed":"true",onclick:() => mode(false)},"Choose purchases"), b = h("button",{type:"button","aria-pressed":"false",onclick:() => mode(true)},"Type an amount");
+    const a = h("button",{type:"button","aria-pressed":"true",onclick:() => mode(false)},"Choose " + things), b = h("button",{type:"button","aria-pressed":"false",onclick:() => mode(true)},"Type an amount");
     const mode = m => { a.setAttribute("aria-pressed", String(!m)); b.setAttribute("aria-pressed", String(m)); pick.style.display = foot.style.display = m ? "none" : ""; typed.style.display = foot2.style.display = m ? "" : "none"; (m ? foot2 : foot).prepend(dateL, err); if (m) { foot2.append(pay); amt.focus(); } };
     return h("div",{}, total > 0 ? h("div",{class:"seg"}, a, b) : null, pick, typed, foot, foot2);
   });
@@ -1204,34 +1226,39 @@ function openList(line, list, x){
 function openAdd(item, type){
   openSheet("Add", close => entryForm(null, (msg, e) => { close(); render(); popup(msg, entryLine(e)); }, {item, type, borrow: a => { close(); openBorrow(null, {amount:a}); }}));
 }
-/* someone takes money out of the shared account for themselves */
+/* borrow > 0: someone takes money out of the shared account for themselves, and owes it back.
+   borrow < 0: someone puts their own money into the shared account, and is owed it back. Neither is spending or income. */
 function openBorrow(e, start){
-  start = start || {};
-  openSheet(e ? "Edit borrowing" : "Borrow from shared account", close => {
-    const amt = amountInput(e ? e.borrow : 0, "Amount borrowed", true), err = h("p",{class:"err",role:"alert"}), after = h("p",{class:"note",role:"status",style:"margin:0 0 12px"});
+  start = start || {}; const owe = e ? e.borrow < 0 : !!start.owe;
+  openSheet(`${e ? "Edit" : "Add a"} ${owe ? "payable" : "receivable"}`, close => {
+    const amt = amountInput(e ? Math.abs(e.borrow) : 0, owe ? "Amount payable" : "Amount receivable", true), err = h("p",{class:"err",role:"alert"}), after = h("p",{class:"note",role:"status",style:"margin:0 0 12px"});
     if (!e && start.amount) amt.value = start.amount;
-    const who = h("select",{"aria-label":"Who borrowed"}, S.people.map(n => h("option",{value:n},n))); if (e && !S.people.includes(e.paidBy)) who.append(h("option",{value:e.paidBy},e.paidBy)); who.value = e ? e.paidBy : meOr() || S.people[0];
+    const who = owe ? whoSelect("Payable to", h("option",{value:""},"Choose"), [...S.people, ...outsiders()], e ? e.paidBy : "") : h("select",{"aria-label":"Receivable from"}, S.people.map(n => h("option",{value:n},n))); if (!owe) { if (e && !S.people.includes(e.paidBy)) who.append(h("option",{value:e.paidBy},e.paidBy)); who.value = e ? e.paidBy : meOr() || S.people[0]; }
     const date = h("input",{type:"date","aria-label":"Date",value:e ? e.date : localISO()}), note = h("input",{maxlength:"80",autocomplete:"off",placeholder:"Optional","aria-label":"Note",value:e ? e.desc || "" : ""});
     const draw = () => {
       const c = toCents(amt.value) || 0, w = who.value; if (e && !isOwed(e)) { after.textContent = `Settled with ${e.paidBy} on ${shortDay(e.settledOn)}. `; after.append(h("button",{class:"link",type:"button",onclick:() => { unsettle([e]); close(); render(); toast("Back on the pay-back list"); }},"Undo")); return; }
-      const owed = -S.entries.filter(x => isOwed(x) && x.paidBy === w && x !== e).reduce((t, x) => t + toward(x), 0), left = owed - c;
+      const owed = -S.entries.filter(x => isOwed(x) && x.paidBy === w && x !== e).reduce((t, x) => t + toward(x), 0), left = owe ? owed + c : owed - c;
+      if (owe && !w) { after.textContent = ""; return; }
+      if (owe && !c) { after.textContent = owed > 0 ? `The shared account already owes ${w} ${peso(owed)}. This adds to it.` : owed < 0 ? `${w} owes the shared account ${peso(-owed)}. This comes off that.` : `The shared account will owe ${w} this amount.`; return; }
       after.textContent = !c ? (owed > 0 ? `The shared account owes ${w} ${peso(owed)}. What ${w} borrows comes off that.` : `${w} will owe the shared account this amount.`)
-        : left > 0 ? `After this, the shared account still owes ${w} ${peso(left)}.` : left < 0 ? `After this, ${w} owes the shared account ${peso(-left)}.` : `After this, ${w} and the shared account are even.`; };
-    amt.addEventListener("input", draw); who.addEventListener("change", draw); draw();
+        : left > 0 ? `After this, the shared account ${owe ? "" : "still "}owes ${w} ${peso(left)}.` : left < 0 ? `After this, ${w} ${owe ? "still " : ""}owes the shared account ${peso(-left)}.` : `After this, ${w} and the shared account are even.`; };
+    amt.addEventListener("input", draw); who.addEventListener("change", () => { err.textContent = ""; draw(); }); draw();
     return h("form",{novalidate:"",onsubmit:async ev => {
       ev.preventDefault(); const c = toCents(amt.value);
       if (c == null) { err.textContent = "Enter an amount above zero."; amt.focus(); return; }
+      if (!who.value) { err.textContent = "Choose who it's payable to."; who.focus(); return; }
       if (!date.value) { err.textContent = "Pick a date."; return; }
-      const rec = {borrow:c, cents:0, item:"", sub:"", date:date.value, paidBy:who.value, desc:cleanText(note.value)};
+      const rec = {borrow:owe ? -c : c, cents:0, item:"", sub:"", date:date.value, paidBy:who.value, desc:cleanText(note.value)};
       if (e && ["borrow","date","paidBy","desc"].every(k => (e[k] || "") === (rec[k] || ""))) { close(); toast("Nothing changed"); return; }
       if (e && !await okMoney(e, rec)) return;
       const t = Date.now(), was = e ? copyOf(e) : null;
       if (!e) addEntry(rec);
       else { if (rec.paidBy !== e.paidBy) { e.settledOn = ""; e.settledAt = 0; } Object.assign(e, rec, {upd:t, modAt:t, modBy:meOr() || e.modBy || e.addedBy || ""}); save(); }
-      close(); render(); if (e) toast(`Saved: ₱${money(c)} · ${who.value}`, "Undo", () => putBack(was)); else popup("Borrowed", `₱${money(c)} · ${who.value}`);
-    }}, h("p",{class:"muted",style:"margin-top:0"},"This isn't counted as spending."), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amt),
-      h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{},"Who"), who), h("label",{class:"f"}, h("span",{},"Date"), date)), h("label",{class:"f"}, h("span",{},"Note"), note), after, err,
-      h("button",{class:"btn",type:"submit"}, e ? "Save changes" : "Log the borrowing"),
+      close(); render(); if (e) toast(`Saved: ₱${money(c)} · ${who.value}`, "Undo", () => putBack(was)); else popup("Added", `${owe ? "Payable to" : "Receivable from"} ${who.value} · ₱${money(c)}`);
+    }}, e ? null : h("div",{class:"seg"}, [["Receivable from", false], ["Payable to", true]].map(([t, v]) => h("button",{type:"button","aria-pressed":String(v === owe),onclick:() => { if (v === owe) return; const a = amt.value; close(); openBorrow(null, {amount:a, owe:v}); }},t))),
+      h("p",{class:"muted",style:"margin-top:0"}, owe ? "Someone put their money into the shared account and you'll pay it back. It isn't counted as income. If they bought something for you instead, log it under Spent and choose them in Paid by." : "Someone took money from the shared account for themselves and will return it. It isn't counted as spending."), h("label",{class:"f"}, h("span",{},"Amount (₱)"), amt),
+      h("div",{class:"row2"}, h("label",{class:"f"}, h("span",{}, owe ? "Payable to" : "Receivable from"), who), h("label",{class:"f"}, h("span",{},"Date"), date)), h("label",{class:"f"}, h("span",{},"Note"), note), after, err,
+      h("button",{class:"btn",type:"submit"}, e ? "Save changes" : owe ? "Add payable" : "Add receivable"),
       e ? h("button",{class:"btn danger",type:"button",onclick:() => deleteEntry(e, close)},"Delete") : null);
   });
 }
@@ -1240,11 +1267,11 @@ function openBorrow(e, start){
 const when = ts => new Date(ts).toLocaleString("en-PH",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
 function openEntry(e){
   const kv = (k, v) => v ? h("div",{class:"kv"}, h("span",{},k), h("div",{},v)) : null;
-  openSheet(e.borrow ? `${e.paidBy} borrowed` : e.item || e.sub || "Not in the plan", close => h("div",{},
+  openSheet(e.borrow ? borrowTitle(e) : e.item || e.sub || "Not in the plan", close => h("div",{},
     h("div",{class:"num" + (e.cents > 0 ? " good" : ""),style:"font-size:32px;font-weight:700;margin-bottom:8px"}, (e.borrow ? "₱" : e.cents < 0 ? "−₱" : "+₱") + money(e.borrow || e.cents)),
     e.borrow ? null : kv("Category", e.item || "Not in the plan"), e.item ? null : kv("What for", e.sub), kv("Shop", e.merchant), kv("Note", e.desc), kv("Date", niceDay(e.date)),
     e.borrow ? null : kv(e.cents > 0 ? "Went to" : "Paid by", e.paidBy || "Shared account"),
-    e.paidBy ? kv("Pay back", isOwed(e) ? (e.borrow ? "Not settled yet" : e.cents < 0 ? "Not paid back yet" : "Still holding it") : "Settled " + shortDay(e.settledOn)) : null,
+    e.paidBy ? kv("Pay back", isOwed(e) ? (e.borrow > 0 ? "Not settled yet" : e.cents < 0 || e.borrow < 0 ? "Not paid back yet" : "Still holding it") : "Settled " + shortDay(e.settledOn)) : null,
     e.ts && !/^sheet/.test(e.id) ? kv("Logged", when(e.ts) + (e.addedBy ? " by " + e.addedBy : "")) : null, e.modAt && e.modAt - e.ts > 60000 ? kv("Changed", when(e.modAt) + (e.modBy ? " by " + e.modBy : "")) : null,
     h("button",{class:"btn sec",type:"button",style:"margin-top:18px",onclick:() => { close(); e.borrow ? openBorrow(e) : openEdit(e); }},"Edit")));
 }
@@ -1269,7 +1296,7 @@ function putBack(was, phrase){
 const copyOf = e => JSON.parse(JSON.stringify(e));
 function deleteEntry(e, close){
   const was = copyOf(e);
-  return ask(e.borrow ? "Delete this borrowing?" : "Delete this entry?", e.borrow ? `₱${money(e.borrow)} · ${e.paidBy}` : entryLine(e), "Delete", true).then(yes => {
+  return ask(e.borrow < 0 ? "Delete this payable?" : e.borrow ? "Delete this receivable?" : "Delete this entry?", e.borrow ? `₱${money(e.borrow)} · ${e.paidBy}` : entryLine(e), "Delete", true).then(yes => {
     if (!yes) return;
     S.entries = S.entries.filter(x => x.id !== e.id); S.dead[e.id] = Date.now(); save(); close(); render(); toast("Deleted", "Undo", () => putBack(was));
   });
@@ -1519,7 +1546,7 @@ function activityView(){
   const box = h("div",{});
   const update = () => {
     const q = hist.q.trim().toLowerCase();
-    const list = S.entries.filter(e => !e.pay && (!hist.month || e.date.startsWith(hist.month)) && (hist.kind === "all" || (!e.borrow && (hist.kind === "out") === (e.cents < 0))) && (!q || [e.borrow ? "borrowed" : "", e.item, e.sub, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q))).sort(byNewest);
+    const list = S.entries.filter(e => !e.pay && (!hist.month || e.date.startsWith(hist.month)) && (hist.kind === "all" || (!e.borrow && (hist.kind === "out") === (e.cents < 0))) && (!q || [e.borrow ? "borrowed" : "", e.borrow < 0 ? "owe owed payable utang" : e.borrow ? "receivable" : "", e.item, e.sub, e.merchant, e.desc, e.paidBy].join(" ").toLowerCase().includes(q))).sort(byNewest);
     const inc = list.filter(e => e.cents > 0).reduce((t,e) => t + e.cents, 0), out = -list.filter(e => e.cents < 0).reduce((t,e) => t + e.cents, 0);
     const group = f => { const o = {}; list.filter(e => e.cents < 0).forEach(e => { const k = f(e); o[k] = (o[k] || 0) - e.cents; }); return Object.entries(o).sort((a,b) => b[1] - a[1]); };
     const cats = group(e => e.item || e.sub || "Not in the plan"), who = group(e => e.paidBy || "Shared account"), top = cats.length ? cats[0][1] : 1;

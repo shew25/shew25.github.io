@@ -511,7 +511,7 @@ function header(title){
 window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
 
 /* ---------- the whole site: backups of every page, new versions, and tabs that fell behind ---------- */
-const VERSION = "home-budget-26";
+const VERSION = "home-budget-27";
 const BG = !DEMO && window.parent !== window;          // opened unseen by the homepage, only to fetch what's new
 const STORES = {budget:KEY, todo:"home-todo-v1", grocery:"home-grocery-v1", calendar:"home-calendar-v1", baby:"home-baby-v1"};
 const readStore = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
