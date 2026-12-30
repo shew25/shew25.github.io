@@ -154,10 +154,12 @@ details>div{padding-bottom:16px}form details{border:0}
 .late{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:4px 14px}
 .task{display:grid;grid-template-columns:44px minmax(0,1fr);border-bottom:1px solid var(--line);padding:6px 0}
 .task button{border:0;background:none;padding:0;text-align:left}
+.task.drags{grid-template-columns:44px minmax(0,1fr) 44px}.task .grip{display:grid;place-items:center;min-height:48px;color:var(--mute);touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.grip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.dragging{user-select:none;-webkit-user-select:none;overscroll-behavior:none}.dragging .task,.dragging h3.day{transition:transform .16s}.dragging .task.lift{position:relative;z-index:4;transition:none;background:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.22);border-radius:12px;border-bottom-color:transparent}.dragging .fab{opacity:0;pointer-events:none}
 .tk{min-height:48px;display:flex;align-items:center}.to{min-height:48px;padding:8px 0!important}
 .to .t{font-weight:600;overflow-wrap:anywhere}.to .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}
 .task.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}
-.subs{grid-column:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
+.subs{grid-column:2/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .subs button{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere;font-size:15px;line-height:1.25}
 .subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
 .bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
@@ -423,7 +425,7 @@ function header(title){
 window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
 
 /* ---------- the whole site: backups of every page, new versions, and tabs that fell behind ---------- */
-const VERSION = "home-budget-25";
+const VERSION = "home-budget-26";
 const BG = !DEMO && window.parent !== window;          // opened unseen by the homepage, only to fetch what's new
 const STORES = {budget:KEY, todo:"home-todo-v1", grocery:"home-grocery-v1", calendar:"home-calendar-v1", baby:"home-baby-v1"};
 const readStore = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
@@ -715,7 +717,7 @@ function renderIfIdle(){
   const a = document.activeElement;
   const waiting = !!(a && a.matches && a.matches(".quick input") && !a.value), typing = !waiting && a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
   const dirty = [...document.querySelectorAll("#app form input[maxlength]")].some(f => f.value);
-  if (document.querySelector(".overlay") || typing || dirty) { sync.pendingRender = true; return; }
+  if (document.querySelector(".overlay, .lift") || typing || dirty) { sync.pendingRender = true; return; }
   render();
   if (waiting) { const i = document.querySelector(".quick input"); if (i) i.focus({preventScroll:true}); }
 }

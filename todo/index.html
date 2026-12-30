@@ -154,10 +154,12 @@ details>div{padding-bottom:16px}form details{border:0}
 .late{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;padding:4px 14px}
 .task{display:grid;grid-template-columns:44px minmax(0,1fr);border-bottom:1px solid var(--line);padding:6px 0}
 .task button{border:0;background:none;padding:0;text-align:left}
+.task.drags{grid-template-columns:44px minmax(0,1fr) 44px}.task .grip{display:grid;place-items:center;min-height:48px;color:var(--mute);touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.grip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.dragging{user-select:none;-webkit-user-select:none;overscroll-behavior:none}.dragging .task,.dragging h3.day{transition:transform .16s}.dragging .task.lift{position:relative;z-index:4;transition:none;background:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.22);border-radius:12px;border-bottom-color:transparent}.dragging .fab{opacity:0;pointer-events:none}
 .tk{min-height:48px;display:flex;align-items:center}.to{min-height:48px;padding:8px 0!important}
 .to .t{font-weight:600;overflow-wrap:anywhere}.to .d{font-size:14px;color:var(--mute);overflow-wrap:anywhere;white-space:pre-line}
 .task.done .t{color:var(--mute);font-weight:500;text-decoration:line-through}
-.subs{grid-column:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
+.subs{grid-column:2/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:0 12px}
 .subs button{display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere;font-size:15px;line-height:1.25}
 .subs [aria-checked=true] span:last-child{color:var(--mute);text-decoration:line-through}
 .bx{width:22px;height:22px;flex:none;border-radius:6px;border:2px solid var(--mute);display:grid;place-items:center;font-size:13px;line-height:1}
@@ -328,15 +330,66 @@ function shownTasks(){
   const now = localISO(), q = todo.q.trim().toLowerCase(), day = todo.day || now;
   return tasks().filter(t => (q ? [t.title, t.note, ...(t.items || []).map(i => i.t)].join(" ").toLowerCase().includes(q) : day === "all" || t.date === day) && taskFilter(t)).sort(taskSort);
 }
-function taskRow(t){
+/* ---------- dragging a task by its handle ----------
+   Within a day it changes the order. In All days it can also be dropped under another day, which moves it to that day. */
+// Where a task was dropped: seq = that day's tasks from top to bottom, with this one in its new place. Usually only this one task changes.
+function dropTask(id, date, seq, all){
+  const t = S.tasks[id]; if (!t || t.del) return; const i = seq.indexOf(id), ord = x => S.tasks[x].ord || 0, a = i > 0 ? ord(seq[i - 1]) : null, b = i < seq.length - 1 ? ord(seq[i + 1]) : null, mine = Object.assign({}, t, date === t.date ? {} : {date, first:""}), out = new Map();
+  const mid = a != null && b != null ? (a + b) / 2 : a != null ? a + 1 : b != null ? b - 1 : t.ord || 0;
+  if ((S.todoSort || "order") === "order" && (a == null || mid > a) && (b == null || mid < b)) out.set(id, Object.assign(mine, {ord:mid}));
+  else {                                              // the list was sorted another way, or two share a place: number what's on screen as it looks now
+    out.set(id, mine);
+    for (const g of all) { const o = g.map(ord).sort((x, y) => x - y); for (let k = 1; k < o.length; k++) if (o[k] <= o[k - 1]) o[k] = o[k - 1] + 1; g.forEach((x, k) => { if (x === id || ord(x) !== o[k]) out.set(x, Object.assign(out.get(x) || Object.assign({}, S.tasks[x]), {ord:o[k]})); }); }
+    S.todoSort = "order";
+  }
+  changeTasks([...out], date === t.date ? "" : "Moved to " + shortDay(date));
+}
+function dragRows(row){                               // the rows and day headings around it, top to bottom, without the finished ones
+  const l = [...row.parentElement.children].filter(e => e.dataset.id || e.dataset.day), i = l.indexOf(row), min = l[0].dataset.day ? 1 : 0;
+  return {l, i, min};
+}
+function dropRow(row, l, to){
+  const now = l.filter(e => e !== row); now.splice(to, 0, row);
+  const groups = []; let g = null; for (const e of now) { if (e.dataset.day || !g) groups.push(g = {day:e.dataset.day || "", ids:[]}); if (e.dataset.id) g.ids.push(e.dataset.id); }
+  const mine = groups.find(g => g.ids.includes(row.dataset.id)); dropTask(row.dataset.id, mine.day || S.tasks[row.dataset.id].date, mine.ids, groups.map(g => g.ids));
+}
+function startDrag(ev, row){
+  if (ev.button || document.body.classList.contains("dragging")) return; ev.preventDefault();
+  const grip = ev.currentTarget, {l, i, min} = dragRows(row), top = l.map(e => e.getBoundingClientRect().top + scrollY), hgt = l.map(e => e.offsetHeight), h0 = hgt[i], y0 = ev.clientY + scrollY; let y = ev.clientY, to = i, raf = 0, on = false;
+  try { grip.setPointerCapture(ev.pointerId); } catch (e) {}
+  const place = () => {
+    const lo = top[min] - top[i] - 8, hi = top[l.length - 1] + hgt[l.length - 1] - h0 - top[i] + 8, dy = Math.max(lo, Math.min(hi, y + scrollY - y0));
+    if (!on) { if (Math.abs(y + scrollY - y0) < 4) return; on = true; document.body.classList.add("dragging"); row.classList.add("lift"); if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {} }
+    row.style.transform = `translateY(${dy}px)`; const a = top[i] + dy, b = a + h0; to = i;
+    for (let k = i + 1; k < l.length; k++) if (b > top[k] + hgt[k] / 2) to = k;
+    for (let k = i - 1; k >= min; k--) if (a < top[k] + hgt[k] / 2) to = k;
+    l.forEach((e, k) => { if (k !== i) e.style.transform = k > i && k <= to ? `translateY(${-h0}px)` : k < i && k >= to ? `translateY(${h0}px)` : ""; });
+  };
+  const edge = () => { const up = 90 - y, down = y - (innerHeight - 90), v = up > 0 ? -Math.min(14, up / 5) : down > 0 ? Math.min(14, down / 5) : 0; if (on && v) { scrollBy(0, v); place(); } raf = requestAnimationFrame(edge); };
+  const move = e => { if (e.pointerId !== ev.pointerId) return; y = e.clientY; place(); };
+  const end = e => {
+    if (e.pointerId !== ev.pointerId) return; cancelAnimationFrame(raf); for (const [n, f] of [["pointermove", move], ["pointerup", end], ["pointercancel", end], ["lostpointercapture", end]]) grip.removeEventListener(n, f);
+    document.body.classList.remove("dragging"); row.classList.remove("lift"); l.forEach(x => { x.style.transform = ""; });
+    if (on && e.type === "pointerup" && to !== i && row.isConnected) dropRow(row, l, to); else if (on || sync.pendingRender) render();
+  };
+  grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end); grip.addEventListener("lostpointercapture", end); raf = requestAnimationFrame(edge);
+}
+function gripKeys(ev, row){                           // the same with a keyboard: arrow up or down on the handle
+  const d = ev.key === "ArrowUp" ? -1 : ev.key === "ArrowDown" ? 1 : 0; if (!d) return; ev.preventDefault();
+  const {l, i, min} = dragRows(row), to = i + d, id = row.dataset.id; if (to < min || to >= l.length) return; dropRow(row, l, to);
+  const g = [...document.querySelectorAll(".task[data-id]")].find(e => e.dataset.id === id); if (g) g.querySelector(".grip").focus({preventScroll:true});
+}
+function taskRow(t, grip){
   const it = t.items || [], late = !t.done && t.date < localISO();
   const meta = [late ? h("span",{class:"bad"},"Overdue") : "", t.pri === "high" ? h("span",{class:"bad"},"High priority") : t.pri === "low" ? "Low priority" : "", t.time ? clockText(t.time) : "", whoText(t.who), t.cat === "Other" ? "" : t.cat, REP[t.rep] || "", it.length ? `${it.filter(i => i.x).length} of ${it.length} items` : ""].filter(Boolean);
-  return h("div",{class:"task" + (t.done ? " done" : "")},
+  const row = h("div",{class:"task" + (t.done ? " done" : "") + (grip ? " drags" : ""),"data-id":grip ? t.id : null},
     h("button",{class:"tk",type:"button",role:"checkbox","aria-checked":!!t.done,"aria-label":"Done: " + t.title,onclick:() => setDone(t, !t.done)}, h("span",{class:"ck","aria-hidden":"true"}, t.done ? "✓" : "")),
     h("button",{class:"to",type:"button",onclick:() => openTask(t)}, h("div",{class:"t"},t.title), meta.length ? h("div",{class:"d"}, meta.flatMap((m, i) => i ? [" · ", m] : [m])) : null, t.note ? h("div",{class:"d"},t.note) : null),
+    grip ? h("button",{class:"grip",type:"button","aria-label":`Move ${t.title}. Drag, or use the up and down arrows.`,onpointerdown:ev => startDrag(ev, row),onkeydown:ev => gripKeys(ev, row),oncontextmenu:ev => ev.preventDefault()}, svg("M5 9h14M5 15h14")) : null,
     it.length && !t.done ? h("div",{class:"subs"}, it.map((i, n) => h("button",{type:"button",role:"checkbox","aria-checked":!!i.x,onclick:() => {
       const items = it.map((x, k) => k === n ? Object.assign({}, x, {x:!x.x}) : x);
       if (items.every(x => x.x)) setDone(t, true, items); else changeTasks([[t.id, Object.assign({}, t, {items})]]); }}, h("span",{class:"bx","aria-hidden":"true"}, i.x ? "✓" : ""), h("span",{},i.t)))) : null);
+  return row;
 }
 function todoView(){
   const now = localISO(), day = todo.day || now, all = tasks(), isAll = day === "all";
@@ -354,10 +407,10 @@ function todoView(){
   const box = h("div",{});
   const draw = () => {
     const q = todo.q.trim(), l = shownTasks(), multi = isAll || !!q, open = q ? l : l.filter(t => !t.done), fin = q ? [] : l.filter(t => t.done).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : byOrd(a, b));
-    const group = list => { let prev = ""; return list.flatMap(t => { const head = multi && t.date !== prev ? [h("h3",{class:"day"}, t.date === now ? "Today" : dayTitle(t.date))] : []; prev = t.date; return [...head, taskRow(t)]; }); };
+    const drag = !q && (isAll || open.length > 1), group = (list, grip) => { let prev = ""; return list.flatMap(t => { const head = multi && t.date !== prev ? [h("h3",{class:"day","data-day":grip ? t.date : null}, t.date === now ? "Today" : dayTitle(t.date))] : []; prev = t.date; return [...head, taskRow(t, grip)]; }); };
     const filtered = q || todo.cat || todo.who;
     box.replaceChildren(...[
-      ...group(open),
+      ...group(open, drag),
       !open.length && !fin.length ? h("p",{class:"empty"}, filtered ? "Nothing matches. Clear the search or the filters." : all.length ? "Nothing planned for this day." : "No tasks yet. Type one above, or bring in a list.") : null,
       !all.length ? fileButton("Bring in a list","btn sec") : null,
       !open.length && fin.length && !q ? h("p",{class:"empty"}, isAll ? "Everything is done." : "All done for this day.") : null,
@@ -460,7 +513,7 @@ function header(title){
 window.addEventListener("pageshow", e => { if (e.persisted && !DEMO) location.reload(); });
 
 /* ---------- the whole site: backups of every page, new versions, and tabs that fell behind ---------- */
-const VERSION = "home-budget-25";
+const VERSION = "home-budget-26";
 const BG = !DEMO && window.parent !== window;          // opened unseen by the homepage, only to fetch what's new
 const STORES = {budget:KEY, todo:"home-todo-v1", grocery:"home-grocery-v1", calendar:"home-calendar-v1", baby:"home-baby-v1"};
 const readStore = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
@@ -752,7 +805,7 @@ function renderIfIdle(){
   const a = document.activeElement;
   const waiting = !!(a && a.matches && a.matches(".quick input") && !a.value), typing = !waiting && a && a.matches && a.matches("input,select,textarea") && a.closest("#app, .overlay");
   const dirty = [...document.querySelectorAll("#app form input[maxlength]")].some(f => f.value);
-  if (document.querySelector(".overlay") || typing || dirty) { sync.pendingRender = true; return; }
+  if (document.querySelector(".overlay, .lift") || typing || dirty) { sync.pendingRender = true; return; }
   render();
   if (waiting) { const i = document.querySelector(".quick input"); if (i) i.focus({preventScroll:true}); }
 }
